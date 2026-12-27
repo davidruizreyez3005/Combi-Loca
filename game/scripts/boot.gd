@@ -52,8 +52,18 @@ func _refresh_text() -> void:
 	_info.text = _device_report()
 
 
+## Godot does not report the memory size on every Android phone, so ask the kernel.
+func _physical_memory() -> int:
+	var file := FileAccess.open("/proc/meminfo", FileAccess.READ)
+	if file != null:
+		var line := file.get_line()
+		if line.begins_with("MemTotal:"):
+			return line.to_int() * 1024
+	return int(OS.get_memory_info().get("physical", -1))
+
+
 func _device_report() -> String:
-	var physical := int(OS.get_memory_info().get("physical", -1))
+	var physical := _physical_memory()
 	var memory := "?" if physical <= 0 else "%.1f GB" % (physical / 1073741824.0)
 	var screen := DisplayServer.screen_get_size()
 	# Some systems do not report a refresh rate; Godot then returns -1 or NaN.

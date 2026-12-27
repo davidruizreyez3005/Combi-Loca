@@ -37,10 +37,8 @@ func _test_project_settings() -> void:
 	var version := Engine.get_version_info()
 	_check(version.major == 4 and version.minor == 8, "engine is Godot 4.8")
 	_check(version.status == "stable", "engine is a stable release")
-	_check(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile") == "mobile",
-			"Mobile renderer on phones")
-	_check(ProjectSettings.get_setting("rendering/rendering_device/fallback_to_opengl3") == true,
-			"Compatibility fallback is on")
+	_check(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile") == "gl_compatibility",
+			"Compatibility renderer on phones")
 	_check(ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc") == true,
 			"ETC2/ASTC textures are imported")
 
@@ -103,6 +101,8 @@ func _test_boot_scene() -> void:
 	var button: Button = boot.get_node("%Language")
 	_check(title.text == "NEZA: Puro Barrio", "title is shown")
 	_check(not (boot.get_node("%Info") as Label).text.contains("-"), "no invalid numbers in the device report")
+	_check(not (boot.get_node("%Info") as Label).text.contains("Memoria: ?"),
+			"memory size is known")
 	var spanish := tagline.text
 	button.pressed.emit()
 	_check(tagline.text != spanish, "language button changes the text")

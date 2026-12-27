@@ -23,7 +23,8 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 
 - **World:** a Python tool turns OpenStreetMap data into 250 m chunks in local meters. The baked files are committed.
   The game loads chunks around the player on a background thread. About 63 km² is roughly 1,000 chunks, plus the border.
-- **Drawing:** Mobile renderer, with Compatibility as the fallback. One shared texture atlas per district style,
+- **Drawing:** Compatibility renderer (OpenGL ES 3). The Mobile renderer (Vulkan) showed a black screen on the
+  test phone, a Samsung Galaxy A03s (SM-A037M, PowerVR GE8320, Android 13), and Compatibility worked at 60 FPS. One shared texture atlas per district style,
   MultiMesh for repeated props, simple blocks for far buildings.
 - **Precision:** the city is about 10 km across, so the baker stores positions relative to each chunk.
 - **Driving:** custom arcade physics with ray-cast wheels, not a full simulation.
@@ -49,7 +50,7 @@ tools/osm/           map download and baking tool (milestone 2)
 
 | Risk | Plan |
 |---|---|
-| Frame rate with the whole city at 1:1 is unknown on a real phone. | Measure on your phone from milestone 1. In milestone 4, bring you numbers and options before any cut. |
+| The test phone is entry-level, below the mid-range target, and the whole city at 1:1 is unproven on it. | Tight budgets for triangles, draw calls and shadows. Measure on your phone from milestone 1. In milestone 4, bring you numbers and options before any cut. |
 | APK size grows with the baked map. The empty APK is 27 MB. | Compact binary chunks. Report the size at milestones 2 and 4. |
 | Public map servers can be overloaded. Overpass returned errors on 27 December 2026. | Several servers, small requests, a local cache, and committed baked data. |
 | OpenStreetMap may lack building footprints, heights or street names. | Fill with procedural houses, never with invented streets. List every gap in `VERIFY.md`. |
