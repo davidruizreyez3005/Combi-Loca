@@ -8,7 +8,7 @@ Data: © OpenStreetMap contributors, Open Database License 1.0.
 
 - The municipality: 62.7 km²
 - 1504 km of streets, 1688 different names
-- 19893 mapped buildings, 908 camellones, parks and islands
+- 19849 mapped buildings, 910 camellones, parks and islands
 - 133 traffic lights
 
 ## Businesses and public places
@@ -84,9 +84,9 @@ The positions are from OpenStreetMap. The names are parodies from `tools/osm/pla
 
 ## Generated, not from the map
 
-- 204532 houses, along the real blocks
-- 21931 trees, palms and bushes, 42058 poles, 1324 topes, 2327 potholes
-- 31727 parked vehicles, stalls and things on the sidewalk, 29773 people
+- 204472 houses, along the real blocks
+- 22053 trees, palms and bushes, 42058 poles, 1324 topes, 2327 potholes
+- 31783 parked vehicles, stalls and things on the sidewalk, 29778 people
 
 These numbers include a strip of scenery 300 m wide outside the municipality.
 

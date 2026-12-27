@@ -15,8 +15,12 @@ const MAROON := Color("8a2b4a")
 const LAVA := Color("5a4a5e")
 
 
-static func build(id: String) -> MeshBuilder:
+## "coarse" makes the version for far away, with fewer corners and without the tiny parts.
+static func build(id: String, coarse := false) -> MeshBuilder:
 	var mesh := MeshBuilder.new()
+	if coarse:
+		mesh.max_sides = 5
+		mesh.min_size = 0.3
 	match id:
 		"coyote":
 			MonumentModels.coyote(mesh, COYOTE_HEIGHT)
@@ -33,6 +37,15 @@ static func build(id: String) -> MeshBuilder:
 		"letras_neza": MonumentModels.letters(mesh)
 		"mexico_86": MonumentModels.mexico_86(mesh)
 		"pluricultural": _cultural_center(mesh)
+		"cuitlahuac": MonumentModels.cuitlahuac(mesh)
+		"hidalgo": MonumentModels.hidalgo(mesh)
+		"morelos": MonumentModels.morelos(mesh)
+		"sor_juana": MonumentModels.sor_juana(mesh)
+		"antimonumenta": MonumentModels.antimonumenta(mesh)
+		"pulpo": PlaygroundModels.octopus(mesh)
+		"barquito": PlaygroundModels.ship(mesh)
+		"castillito": PlaygroundModels.castle(mesh)
+		"locomotora": PlaygroundModels.locomotive(mesh)
 	return mesh
 
 
@@ -47,11 +60,20 @@ static func solids(id: String) -> Array[PackedVector2Array]:
 		"parque_pueblo": return [_rect(-6, -0.5, 56, 6), _rect(18, -22, 22, 22)]
 		"ciudad_jardin": return [_rect(-1, -9, 82, 21), _rect(-6, 3.5, 0.8, 0.8), _rect(6, 3.5, 0.8, 0.8)]
 		"estatua_neza": return [_rect(0, 0, 2.6, 2.6)]
-		"fuente_neza": return [_oval(2.9, 2.9)]
+		"fuente_neza": return [_oval(6.6, 6.6)]
 		"cuauhtemoc": return [_rect(0, 0, 6, 6)]
 		"letras_neza": return [_rect(0, 0, 11.4, 1.9)]
 		"mexico_86": return [_rect(0, 0, 11.2, 5.2), _rect(-6.2, 2.6, 4, 0.9)]
 		"pluricultural": return [_rect(0, 0, 57.8, 49.4)]
+		"cuitlahuac": return [_rect(0, 0, 6, 6)]
+		"hidalgo": return [_rect(0, 0, 3.1, 3.1)]
+		"morelos": return [_oval(3.0, 3.0)]
+		"sor_juana": return [_oval(4.3, 4.3)]
+		"antimonumenta": return [_rect(0, 0, 1.0, 0.5), _rect(6.4, -0.5, 0.5, 0.5), _rect(9.0, 0.2, 0.5, 0.5), _rect(11.6, -0.5, 0.5, 0.5)]
+		"pulpo": return [_oval(7.0, 7.0), _rect(-4.4, 9.6, 4.6, 0.3), _rect(4.4, 9.6, 4.6, 0.3)]
+		"barquito": return [_rect(0, 0, 5.6, 12.6), _rect(4.6, 6.4, 0.5, 0.5), _rect(4.2, -12.6, 2.2, 2.2)]
+		"castillito": return [_rect(0, -0.5, 23.2, 10), _rect(0, 4.5, 4.8, 2.2)]
+		"locomotora": return [_rect(0, -0.3, 2.6, 16.4)]
 	return []
 
 
@@ -227,7 +249,7 @@ static func _palace(mesh: MeshBuilder) -> void:
 		var b := foot + Vector3(cos(TAU * (i + 1) / 12) * 2.7, 0.9, sin(TAU * (i + 1) / 12) * 2.7)
 		mesh.box(a, Vector3(0.12, 1.1, 0.12), CREAM)
 		mesh.ribbon(a + Vector3(0, 0.5, 0), b + Vector3(0, 0.5, 0), Vector3(0, 0.12, 0), CREAM)
-	_flag(mesh, foot, 36.0, [Color("1f9a5f"), CREAM, RED], 3.6, steel)
+	_flag(mesh, foot, 30.0, [Color("1f9a5f"), CREAM, RED], 3.6, steel)
 	for x: float in [-34.0, -21.0, 34.0]:
 		_lamp(mesh, Vector3(x, 0.2, 27), 7.0, steel)
 

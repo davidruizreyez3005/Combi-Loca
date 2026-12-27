@@ -159,6 +159,7 @@ static func coyote_garden(mesh: MeshBuilder) -> void:
 
 ## A bent tube through points, with a radius at each one: arms, legs, cords.
 static func _limb(mesh: MeshBuilder, points: Array[Vector3], radii: Array[float], color: Color, sides := 7) -> void:
+	sides = mini(sides, mesh.max_sides)
 	var rings: Array[PackedVector3Array] = []
 	for i in points.size():
 		var along := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized()
@@ -175,6 +176,7 @@ static func _limb(mesh: MeshBuilder, points: Array[Vector3], radii: Array[float]
 ## Oval rings from the ground up as (height, half width, half depth, forward). "folds" makes
 ## pleats like in heavy cloth.
 static func _body(mesh: MeshBuilder, rows: Array, color: Color, sides := 12, folds := 0.0) -> void:
+	sides = mini(sides, mesh.max_sides + 2)
 	var rings: Array[PackedVector3Array] = []
 	for row: Array in rows:
 		var ring := PackedVector3Array()
@@ -205,14 +207,14 @@ static func _cloak(mesh: MeshBuilder, rows: Array, color: Color) -> void:
 	mesh.loft(rings, color)
 
 
-static func _head(mesh: MeshBuilder, at: Vector3, skin: Color, hair: Color) -> void:
+static func _head(mesh: MeshBuilder, at: Vector3, skin: Color, hair: Color, lips := hair) -> void:
 	_limb(mesh, [at + Vector3(0, -0.42, -0.04), at + Vector3(0, -0.15, 0)] as Array[Vector3], [0.13, 0.12] as Array[float], skin)
 	mesh.ball(at, Vector3(0.4, 0.54, 0.46), skin, 10, 7)
 	mesh.ball(at + Vector3(0, -0.13, 0.07), Vector3(0.3, 0.26, 0.34), skin, 8, 5, false)
 	mesh.loft([PackedVector3Array([at + Vector3(-0.06, -0.07, 0.2), at + Vector3(0.06, -0.07, 0.2), at + Vector3(0, -0.06, 0.32)]),
 			PackedVector3Array([at + Vector3(-0.025, 0.1, 0.2), at + Vector3(0.025, 0.1, 0.2), at + Vector3(0, 0.1, 0.235)])] as Array[PackedVector3Array], skin, false, false)
 	mesh.box(at + Vector3(0, 0.1, 0.21), Vector3(0.3, 0.045, 0.06), hair)
-	mesh.box(at + Vector3(0, -0.13, 0.235), Vector3(0.13, 0.03, 0.05), hair)
+	mesh.box(at + Vector3(0, -0.13, 0.235), Vector3(0.13, 0.03, 0.05), lips)
 	for side: float in [-1.0, 1.0]:
 		mesh.box(at + Vector3(side * 0.085, 0.045, 0.215), Vector3(0.07, 0.04, 0.03), DARK)
 		mesh.ball(at + Vector3(side * 0.2, 0.0, 0.0), Vector3(0.07, 0.15, 0.1), skin, 6, 4, false)
@@ -273,74 +275,113 @@ static func _square(x: float, y: float, half: float) -> PackedVector3Array:
 	return PackedVector3Array([Vector3(x - half, y, half), Vector3(x + half, y, half), Vector3(x + half, y, -half), Vector3(x - half, y, -half)])
 
 
-## Nezahualcóyotl on the plaza: green bronze, a robe over one shoulder down to the feet, a
-## painted book in one hand and a quill in the other, and a knotted headdress.
+## Nezahualcóyotl on the plaza, as he looks since the works of 2024: brown skin and green
+## cloth, a tall pointed crown, a sheet of amate paper on one arm and a pen in the other hand.
+## He stands in the middle of a round fountain of dark stone.
 static func fountain(mesh: MeshBuilder) -> void:
-	var patina := Color("5fae92")
-	var cloth := Color("7cc4a4")
-	var dark := Color("3f7f72")
-	mesh.cylinder(Vector3.ZERO, Vector3(0, 0.7, 0), 2.9, 14, LAVA, 2.6, GRAY, true)
-	mesh.loft([_square(0, 0.7, 1.5), _square(0, 0.95, 1.5), _square(0, 1.0, 1.25), _square(0, 3.3, 1.12), _square(0, 3.35, 1.32), _square(0, 3.6, 1.32)] as Array[PackedVector3Array], Color("5c6670"))
-	mesh.box(Vector3(0, 2.2, 1.2), Vector3(1.4, 0.8, 0.08), GOLD)
-	mesh.box(Vector3(0, 2.32, 1.25), Vector3(1.1, 0.07, 0.02), DARK)
-	mesh.box(Vector3(0, 2.1, 1.25), Vector3(0.8, 0.07, 0.02), DARK)
-	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.6), Vector3(0, 3.6, 0))
-	for side: float in [-1.0, 1.0]:
-		_foot(mesh, Vector3(side * 0.17, 0, 0.32 if side < 0 else 0.22), dark)
-	# The robe: deep pleats that swing to one side.
-	_body(mesh, [[0.03, 0.44, 0.38, 0.0], [0.5, 0.38, 0.33, 0.03], [1.0, 0.39, 0.3, 0.02], [1.5, 0.34, 0.25, 0.0], [1.62, 0.31, 0.23, 0.0]], cloth, 18, 0.07)
-	_body(mesh, [[1.5, 0.3, 0.2, 0], [1.8, 0.33, 0.22, 0.02], [2.1, 0.42, 0.25, 0.02], [2.28, 0.35, 0.19, 0], [2.36, 0.14, 0.12, 0]], patina)
-	# Folds that cross the belly, and the sash over the left shoulder.
-	for i in 4:
-		var y := 1.55 - i * 0.24
-		_limb(mesh, [Vector3(-0.38, y - 0.22, 0.08), Vector3(-0.1, y - 0.3, 0.32), Vector3(0.24, y - 0.1, 0.3), Vector3(0.4, y + 0.12, 0.02)] as Array[Vector3], [0.03, 0.055, 0.055, 0.03] as Array[float], cloth.lightened(0.12), 5)
-	_limb(mesh, [Vector3(-0.34, 1.55, 0.06), Vector3(-0.05, 1.8, 0.27), Vector3(0.26, 2.16, 0.24), Vector3(0.36, 2.34, -0.02), Vector3(0.28, 2.0, -0.28), Vector3(0.12, 1.4, -0.32), Vector3(0.1, 0.5, -0.4)] as Array[Vector3],
-			[0.1, 0.13, 0.15, 0.15, 0.15, 0.15, 0.12] as Array[float], cloth, 6)
-	# Arms bent in front, with an arm ring on the bare one.
-	_limb(mesh, [Vector3(-0.4, 2.16, 0.0), Vector3(-0.56, 1.72, 0.1), Vector3(-0.3, 1.66, 0.48)] as Array[Vector3], [0.15, 0.115, 0.075] as Array[float], patina)
-	mesh.cylinder(Vector3(-0.47, 1.98, 0.03), Vector3(-0.5, 1.88, 0.05), 0.155, 8, GOLD)
-	_limb(mesh, [Vector3(0.4, 2.16, 0.0), Vector3(0.52, 1.68, 0.1), Vector3(0.24, 1.5, 0.44)] as Array[Vector3], [0.15, 0.12, 0.08] as Array[float], patina)
-	mesh.ball(Vector3(-0.28, 1.67, 0.52), Vector3(0.15, 0.15, 0.15), patina, 6, 4)
-	mesh.ball(Vector3(0.2, 1.49, 0.48), Vector3(0.15, 0.13, 0.15), patina, 6, 4)
-	# The book opens toward him, and the quill points up.
-	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.6), Vector3(0, 3.6, 0)) * Transform3D(Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.UP, 0.15), Vector3(0.05, 1.5, 0.62))
-	mesh.box(Vector3.ZERO, Vector3(0.56, 0.42, 0.07), dark, true)
-	mesh.box(Vector3(0, 0.0, -0.045), Vector3(0.5, 0.36, 0.03), CREAM)
-	for i in 3:
-		mesh.box(Vector3(-0.16 + i * 0.16, 0, 0.04), Vector3(0.1, 0.26, 0.02), [GOLD, RED, cloth][i])
-	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.6), Vector3(0, 3.6, 0))
-	_limb(mesh, [Vector3(-0.27, 1.6, 0.55), Vector3(-0.36, 1.98, 0.6), Vector3(-0.5, 2.16, 0.58)] as Array[Vector3], [0.015, 0.075, 0.01] as Array[float], CREAM, 5)
-	_head(mesh, Vector3(0, 2.76, 0.04), patina, dark)
-	mesh.cylinder(Vector3(0, 2.84, 0.0), Vector3(0, 2.95, -0.02), 0.25, 10, GOLD, 0.24)
-	# The knot behind the head opens like a fan, with one feather straight up.
-	for side: float in [-1.0, 1.0]:
-		mesh.loft([PackedVector3Array([Vector3(0, 2.95, -0.24), Vector3(0, 3.02, -0.24), Vector3(0, 3.02, -0.18), Vector3(0, 2.95, -0.18)]),
-				PackedVector3Array([Vector3(side * 0.42, 2.86, -0.34), Vector3(side * 0.38, 3.2, -0.34), Vector3(side * 0.38, 3.2, -0.24), Vector3(side * 0.42, 2.86, -0.24)])] as Array[PackedVector3Array], cloth)
-	mesh.loft([PackedVector3Array([Vector3(-0.07, 2.95, -0.16), Vector3(0.07, 2.95, -0.16), Vector3(0.06, 2.95, -0.24), Vector3(-0.06, 2.95, -0.24)]),
-			PackedVector3Array([Vector3(-0.13, 3.25, -0.18), Vector3(0.13, 3.25, -0.18), Vector3(0.12, 3.25, -0.25), Vector3(-0.12, 3.25, -0.25)]),
-			PackedVector3Array([Vector3(0, 3.5, -0.22), Vector3(0, 3.5, -0.22), Vector3(0, 3.5, -0.22), Vector3(0, 3.5, -0.22)])] as Array[PackedVector3Array], cloth)
-	mesh.transform = Transform3D.IDENTITY
-	# Water: thin arcs without an outline that break into drops, and foam where they land.
+	var skin := Color("a8693f")
+	var cloth := Color("4fae92")
+	var light := Color("7fd0b0")
+	var dark := Color("2f7a6c")
+	var stone := Color("5d6472")
+	var pale := Color("8b93a3")
 	var foam := Color("f2fdff")
-	var water := Color("a8e4f4")
+	var water := Color("7fd4ee")
+	# Two rings of dark stone with water between them, and planters outside.
+	mesh.lathe(Vector3.ZERO, [Vector2(6.6, 0), Vector2(6.6, 0.55), Vector2(6.0, 0.55), Vector2(6.0, 0.3)] as Array[Vector2], 24, stone)
+	mesh.lathe(Vector3.ZERO, [Vector2(6.62, 0.55), Vector2(5.98, 0.56)] as Array[Vector2], 24, pale, false)
+	mesh.lathe(Vector3.ZERO, [Vector2(6.0, 0.3), Vector2(0.0, 0.31)] as Array[Vector2], 24, water, false)
+	mesh.lathe(Vector3.ZERO, [Vector2(4.3, 0.3), Vector2(4.3, 0.95), Vector2(3.8, 0.95), Vector2(3.8, 0.7)] as Array[Vector2], 20, stone)
+	mesh.lathe(Vector3.ZERO, [Vector2(4.32, 0.95), Vector2(3.78, 0.96)] as Array[Vector2], 20, pale, false)
+	mesh.lathe(Vector3.ZERO, [Vector2(3.8, 0.7), Vector2(0.0, 0.71)] as Array[Vector2], 20, water.lightened(0.25), false)
+	mesh.loft([_square(0, 0.6, 1.45), _square(0, 1.15, 1.45), _square(0, 1.2, 1.12), _square(0, 3.1, 1.02), _square(0, 3.15, 1.3), _square(0, 3.42, 1.3)] as Array[PackedVector3Array], stone)
+	mesh.box(Vector3(0, 2.25, 1.08), Vector3(1.0, 1.1, 0.08), DARK)
+	for i in 5:
+		mesh.box(Vector3(0, 2.62 - i * 0.18, 1.13), Vector3(0.7 - (i % 2) * 0.2, 0.05, 0.02), GOLD)
+	var place := Transform3D(Basis.from_scale(Vector3.ONE * 1.55), Vector3(0, 3.42, 0))
+	mesh.transform = place
+	# Bare legs with bands under the knee, one a step ahead.
+	for side: float in [-1.0, 1.0]:
+		var ahead := 0.14 if side > 0 else -0.04
+		_limb(mesh, [Vector3(side * 0.15, 1.35, 0), Vector3(side * 0.19, 0.76, ahead * 0.8 + 0.04), Vector3(side * 0.2, 0.52, ahead * 0.8), Vector3(side * 0.2, 0.1, ahead)] as Array[Vector3], [0.2, 0.14, 0.13, 0.085] as Array[float], skin, 8)
+		_foot(mesh, Vector3(side * 0.2, 0, ahead + 0.02), skin.darkened(0.15))
+		mesh.cylinder(Vector3(side * 0.2, 0.5, ahead * 0.85), Vector3(side * 0.195, 0.66, ahead * 0.8 + 0.02), 0.165, 8, light)
+		mesh.cylinder(Vector3(side * 0.2, 0.1, ahead), Vector3(side * 0.2, 0.18, ahead), 0.12, 7, cloth)
+	# Loincloth, wrapped in folds, with a long pointed front.
+	_body(mesh, [[1.08, 0.32, 0.25, 0.0], [1.3, 0.34, 0.26, 0.0], [1.52, 0.29, 0.21, 0.0]], cloth, 12, 0.05)
+	mesh.cutout(PackedVector2Array([Vector2(-0.15, 1.42), Vector2(0.15, 1.42), Vector2(0.17, 0.92), Vector2(0.0, 0.62), Vector2(-0.17, 0.92)]), 0.3, 0.05, light, cloth)
+	mesh.box(Vector3(0, 1.14, 0.34), Vector3(0.2, 0.04, 0.02), dark)
+	mesh.box(Vector3(0, 1.0, 0.34), Vector3(0.2, 0.04, 0.02), dark)
+	# Bare chest.
+	_body(mesh, [[1.48, 0.28, 0.19, 0], [1.76, 0.31, 0.22, 0.02], [2.05, 0.43, 0.26, 0.02], [2.25, 0.37, 0.19, 0], [2.36, 0.14, 0.12, 0]], skin)
+	for side: float in [-1.0, 1.0]:
+		mesh.ball(Vector3(side * 0.17, 2.03, 0.18), Vector3(0.3, 0.22, 0.17), skin.lightened(0.1), 8, 5, false)
+	# The cape covers the back, is tied on one shoulder, and swings out at the hem.
+	mesh.loft([PackedVector3Array([Vector3(-0.42, 0.06, -0.1), Vector3(-0.3, 0.04, -0.42), Vector3(0.1, 0.04, -0.5), Vector3(0.55, 0.04, -0.4), Vector3(0.6, 0.06, -0.05), Vector3(0.1, 0.06, -0.28)]),
+			PackedVector3Array([Vector3(-0.5, 0.95, -0.06), Vector3(-0.36, 0.95, -0.4), Vector3(0.1, 0.95, -0.46), Vector3(0.74, 1.1, -0.36), Vector3(0.84, 1.15, 0.08), Vector3(0.12, 0.95, -0.24)]),
+			PackedVector3Array([Vector3(-0.52, 1.75, -0.02), Vector3(-0.36, 1.75, -0.32), Vector3(0.1, 1.75, -0.36), Vector3(0.62, 1.75, -0.28), Vector3(0.7, 1.75, 0.02), Vector3(0.1, 1.75, -0.18)]),
+			PackedVector3Array([Vector3(-0.42, 2.3, 0.04), Vector3(-0.3, 2.36, -0.22), Vector3(0.0, 2.4, -0.26), Vector3(0.34, 2.36, -0.2), Vector3(0.46, 2.3, 0.06), Vector3(0.0, 2.32, -0.08)])] as Array[PackedVector3Array], cloth)
+	_limb(mesh, [Vector3(-0.42, 2.27, 0.04), Vector3(-0.2, 2.2, 0.22), Vector3(0.1, 2.2, 0.25), Vector3(0.36, 2.32, 0.08)] as Array[Vector3], [0.08, 0.075, 0.08, 0.1] as Array[float], light, 6)
+	_limb(mesh, [Vector3(0.32, 2.3, 0.14), Vector3(0.22, 1.98, 0.28), Vector3(0.06, 1.72, 0.27)] as Array[Vector3], [0.1, 0.1, 0.07] as Array[float], light, 6)
+	mesh.ball(Vector3(0.33, 2.3, 0.16), Vector3(0.2, 0.2, 0.16), GOLD, 8, 5)
+	# His left arm carries the paper, his right hand holds the pen over it.
+	for side: float in [-1.0, 1.0]:
+		mesh.cylinder(Vector3(side * 0.49, 1.98, 0.02), Vector3(side * 0.52, 1.84, 0.04), 0.165, 8, light)
+	_limb(mesh, [Vector3(0.42, 2.16, 0.0), Vector3(0.58, 1.7, 0.08), Vector3(0.18, 1.6, 0.46)] as Array[Vector3], [0.16, 0.125, 0.08] as Array[float], skin, 8)
+	_limb(mesh, [Vector3(-0.42, 2.16, 0.0), Vector3(-0.58, 1.74, 0.14), Vector3(-0.2, 1.86, 0.48)] as Array[Vector3], [0.16, 0.125, 0.08] as Array[float], skin, 8)
+	mesh.ball(Vector3(0.12, 1.6, 0.5), Vector3(0.18, 0.14, 0.15), skin, 6, 4)
+	mesh.ball(Vector3(-0.14, 1.87, 0.52), Vector3(0.17, 0.15, 0.15), skin, 6, 4)
+	mesh.loft([PackedVector3Array([Vector3(-0.42, 1.3, 0.6), Vector3(-0.42, 1.3, 0.56), Vector3(0.0, 1.36, 0.62), Vector3(0.0, 1.36, 0.66)]),
+			PackedVector3Array([Vector3(-0.4, 1.66, 0.62), Vector3(-0.4, 1.66, 0.57), Vector3(0.02, 1.7, 0.62), Vector3(0.02, 1.7, 0.67)]),
+			PackedVector3Array([Vector3(-0.32, 1.74, 0.36), Vector3(-0.32, 1.7, 0.34), Vector3(0.12, 1.72, 0.36), Vector3(0.12, 1.77, 0.38)])] as Array[PackedVector3Array], light)
+	for i in 3:
+		mesh.box(Vector3(-0.3 + i * 0.11, 1.46 + i * 0.015, 0.655), Vector3(0.06, 0.2, 0.02), dark)
+	_limb(mesh, [Vector3(-0.08, 1.76, 0.6), Vector3(-0.22, 2.02, 0.56), Vector3(-0.46, 2.14, 0.5)] as Array[Vector3], [0.014, 0.05, 0.01] as Array[float], light, 5)
+	# Head up, a short beard, big earrings, and the tall crown with a knot behind.
+	var head := Vector3(0, 2.76, 0.05)
+	_head(mesh, head, skin, dark)
+	mesh.lathe(head + Vector3(0, -0.36, 0.17), [Vector2(0.0, 0.0), Vector2(0.06, 0.06), Vector2(0.09, 0.16)] as Array[Vector2], 6, dark, false)
+	for side: float in [-1.0, 1.0]:
+		mesh.cylinder(head + Vector3(side * 0.21, -0.1, 0.03), head + Vector3(side * 0.27, -0.1, 0.03), 0.075, 8, light)
+	mesh.cylinder(head + Vector3(0, 0.08, 0.0), head + Vector3(0, 0.18, -0.01), 0.255, 10, GOLD, 0.25)
+	mesh.loft([PackedVector3Array([head + Vector3(-0.23, 0.16, 0.14), head + Vector3(0.23, 0.16, 0.14), head + Vector3(0.23, 0.16, -0.16), head + Vector3(-0.23, 0.16, -0.16)]),
+			PackedVector3Array([head + Vector3(-0.19, 0.42, 0.15), head + Vector3(0.19, 0.42, 0.15), head + Vector3(0.19, 0.42, -0.1), head + Vector3(-0.19, 0.42, -0.1)]),
+			PackedVector3Array([head + Vector3(-0.02, 0.72, 0.1), head + Vector3(0.02, 0.72, 0.1), head + Vector3(0.02, 0.7, 0.0), head + Vector3(-0.02, 0.7, 0.0)])] as Array[PackedVector3Array], cloth, false, true, [light, cloth, dark, cloth] as Array[Color])
+	mesh.ball(head + Vector3(0, 0.33, 0.17), Vector3(0.13, 0.15, 0.06), GOLD, 7, 4, false)
+	for i in 3:
+		mesh.ball(head + Vector3(0.05 * (i - 1), 0.12 - i * 0.12, -0.27), Vector3(0.2, 0.16, 0.16), light, 6, 4)
+	mesh.transform = Transform3D.IDENTITY
+	# Water that jumps straight up and falls apart.
+	for i in 10:
+		var angle := TAU * (i + 0.5) / 10
+		var at := Vector3(cos(angle) * 5.1, 0.3, sin(angle) * 5.1)
+		var tall := 2.6 if i % 2 == 0 else 1.7
+		mesh.lathe(at, [Vector2(0.09, 0.0), Vector2(0.12, tall * 0.55), Vector2(0.2, tall * 0.85), Vector2(0.0, tall)] as Array[Vector2], 5, foam, false)
+		for k in 2:
+			var spin := PI * k + angle
+			mesh.ball(at + Vector3(cos(spin) * 0.26, tall * (0.55 + 0.25 * k), sin(spin) * 0.26), Vector3(0.11, 0.17, 0.11), water.lightened(0.5), 4, 3, false)
+		mesh.lathe(at, [Vector2(0.5, 0.02), Vector2(0.3, 0.14), Vector2(0.0, 0.2)] as Array[Vector2], 6, foam, false)
 	for i in 12:
 		var angle := TAU * (i + 0.5) / 12
-		var out := Vector3(cos(angle), 0, sin(angle))
-		var arc := func(t: float) -> Vector3: return out * lerpf(6.4, 3.7, t) + Vector3(0, sin(t * PI) * 1.9 + 0.15, 0)
-		for k in 7:
-			var a: Vector3 = arc.call(k / 7.0)
-			var b: Vector3 = arc.call((k + 0.86) / 7.0)
-			mesh.cylinder(a, b, 0.05 + k * 0.012, 4, foam if k % 2 == 0 else water, 0.06 + k * 0.012)
-		mesh.lathe(arc.call(1.0) + Vector3(0, -0.12, 0), [Vector2(0.5, 0), Vector2(0.28, 0.16), Vector2(0.0, 0.34)] as Array[Vector2], 6, foam, false)
-		mesh.lathe(out * 6.4, [Vector2(0.2, 0), Vector2(0.12, 0.2)] as Array[Vector2], 6, LAVA, false)
-	for i in 16:
-		var angle := TAU * i / 16
-		mesh.ball(Vector3(cos(angle) * 2.15, 0.85, sin(angle) * 2.15), Vector3(0.62, 0.5, 0.62), FLOWERS[i % 5] if i % 2 == 0 else Color("3f9a6b"), 6, 4, false)
+		# The way to the plaque stays open.
+		if i in [2, 3]:
+			continue
+		mesh.ball(Vector3(cos(angle) * 7.6, 0.35, sin(angle) * 7.6), Vector3(1.5, 1.0, 1.5), FLOWERS[i % 5] if i % 3 == 0 else [Color("3f9a6b"), Color("8fc74e")][i % 2], 6, 4, false)
 
 
 ## Cuauhtémoc rests on a carved stone block on the plaza: spear in the raised hand, a round
 ## shield with an eagle at his side, and an eagle helmet with feathers that sweep back.
 static func cuauhtemoc(mesh: MeshBuilder) -> void:
+	_seated_king(mesh, false)
+
+
+## Cuitláhuac sits next to him in the same way, as a jaguar warrior: his staff is on the other
+## side, and he wears the skin with fur at the shoulders and wrists.
+static func cuitlahuac(mesh: MeshBuilder) -> void:
+	_seated_king(mesh, true)
+
+
+static func _seated_king(mesh: MeshBuilder, jaguar: bool) -> void:
 	var bronze := Color("66648a")
 	var light := Color("8583a8")
 	var shade := Color("45435e")
@@ -384,6 +425,9 @@ static func cuauhtemoc(mesh: MeshBuilder) -> void:
 			PackedVector3Array([Vector3(-0.64, 1.6, -0.74), Vector3(0, 1.6, -0.86), Vector3(0.64, 1.6, -0.74), Vector3(0.58, 1.6, -0.5), Vector3(-0.58, 1.6, -0.5)]),
 			PackedVector3Array([Vector3(-0.5, 2.6, -0.24), Vector3(0, 2.66, -0.36), Vector3(0.5, 2.6, -0.24), Vector3(0.4, 2.62, 0.02), Vector3(-0.4, 2.62, 0.02)])] as Array[PackedVector3Array], shade)
 	_limb(mesh, [Vector3(-0.44, 2.58, -0.05), Vector3(-0.2, 2.5, 0.2), Vector3(0.1, 2.52, 0.2), Vector3(0.44, 2.6, -0.05)] as Array[Vector3], [0.08, 0.08, 0.08, 0.08] as Array[float], shade, 6)
+	if jaguar:
+		_jaguar_parts(mesh, place, bronze, light, shade)
+		return
 	# Right arm up on the spear, with a wrist guard.
 	_limb(mesh, [Vector3(-0.46, 2.42, -0.04), Vector3(-0.86, 2.22, 0.12), Vector3(-0.98, 2.86, 0.3)] as Array[Vector3], [0.18, 0.14, 0.09] as Array[float], bronze, 8)
 	mesh.cylinder(Vector3(-0.945, 2.62, 0.235), Vector3(-0.965, 2.78, 0.28), 0.13, 8, light)
@@ -396,13 +440,7 @@ static func cuauhtemoc(mesh: MeshBuilder) -> void:
 	_limb(mesh, [Vector3(0.46, 2.42, -0.04), Vector3(0.78, 1.95, -0.02), Vector3(0.98, 1.5, 0.22)] as Array[Vector3], [0.18, 0.14, 0.09] as Array[float], bronze, 8)
 	mesh.ball(Vector3(1.0, 1.44, 0.26), Vector3(0.22, 0.2, 0.24), bronze, 7, 5)
 	mesh.transform = place * Transform3D(Basis(Vector3.UP, 1.25) * Basis(Vector3.RIGHT, -0.2), Vector3(1.06, 0.78, 0.12))
-	mesh.cylinder(Vector3(0, 0, -0.05), Vector3(0, 0, 0.05), 0.78, 18, shade, 0.74, bronze, true)
-	var rim: Array[Vector3] = []
-	var thick: Array[float] = []
-	for i in 19:
-		rim.append(Vector3(cos(TAU * i / 18) * 0.74, sin(TAU * i / 18) * 0.74, 0.05))
-		thick.append(0.045)
-	_limb(mesh, rim, thick, light, 5)
+	_shield(mesh, bronze, light, shade)
 	# The eagle on it: body, spread wings and tail.
 	for side: float in [-1.0, 1.0]:
 		for i in 4:
@@ -419,17 +457,292 @@ static func cuauhtemoc(mesh: MeshBuilder) -> void:
 	var head := Vector3(0, 3.02, 0.0)
 	_head(mesh, head, light, shade)
 	mesh.ball(head + Vector3(0, 0.14, -0.07), Vector3(0.6, 0.56, 0.62), bronze, 10, 6)
-	mesh.loft([PackedVector3Array([head + Vector3(-0.2, 0.22, 0.14), head + Vector3(0.2, 0.22, 0.14), head + Vector3(0.1, 0.4, 0.1), head + Vector3(-0.1, 0.4, 0.1)]),
-			PackedVector3Array([head + Vector3(-0.1, 0.26, 0.36), head + Vector3(0.1, 0.26, 0.36), head + Vector3(0.05, 0.42, 0.34), head + Vector3(-0.05, 0.42, 0.34)]),
-			PackedVector3Array([head + Vector3(-0.02, 0.18, 0.54), head + Vector3(0.02, 0.18, 0.54), head + Vector3(0.02, 0.24, 0.54), head + Vector3(-0.02, 0.24, 0.54)])] as Array[PackedVector3Array], light)
+	var beak: Array[PackedVector3Array] = []
+	for row: Array in [[0.16, 0.24, 0.56, 0.1], [0.15, 0.4, 0.55, 0.36], [0.11, 0.38, 0.48, 0.56], [0.07, 0.26, 0.38, 0.68], [0.02, 0.08, 0.14, 0.7]]:
+		beak.append(PackedVector3Array([head + Vector3(-row[0], row[1], row[3]), head + Vector3(row[0], row[1], row[3]), head + Vector3(row[0] * 0.5, row[2], row[3]), head + Vector3(-row[0] * 0.5, row[2], row[3])]))
+	mesh.loft(beak, light)
 	for side: float in [-1.0, 1.0]:
-		mesh.ball(head + Vector3(side * 0.21, 0.26, 0.12), Vector3(0.1, 0.1, 0.1), GOLD, 6, 4, false)
+		mesh.cylinder(head + Vector3(side * 0.2, 0.3, 0.1), head + Vector3(side * 0.29, 0.31, 0.12), 0.12, 9, light)
+		mesh.ball(head + Vector3(side * 0.29, 0.31, 0.12), Vector3(0.06, 0.12, 0.12), GOLD, 6, 4, false)
 		mesh.box(head + Vector3(side * 0.24, -0.12, 0.05), Vector3(0.08, 0.3, 0.2), bronze, true)
 	for i in 9:
 		var fan := (i - 4) / 4.0
 		var from := head + Vector3(fan * 0.24, 0.24 - absf(fan) * 0.1, -0.24)
-		_limb(mesh, [from, from + Vector3(fan * 0.35, 0.12 - absf(fan) * 0.2, -0.45), from + Vector3(fan * 0.6, -0.22 - absf(fan) * 0.25, -1.0)] as Array[Vector3], [0.05, 0.08, 0.02] as Array[float], [bronze, shade][i % 2], 5)
+		_limb(mesh, [from, from + Vector3(fan * 0.35, 0.08 - absf(fan) * 0.2, -0.6), from + Vector3(fan * 0.6, -0.28 - absf(fan) * 0.35, -1.35)] as Array[Vector3], [0.05, 0.09, 0.02] as Array[float], [bronze, shade][i % 2], 5)
 	mesh.transform = Transform3D.IDENTITY
+
+
+static func _shield(mesh: MeshBuilder, bronze: Color, light: Color, shade: Color) -> void:
+	mesh.cylinder(Vector3(0, 0, -0.05), Vector3(0, 0, 0.05), 0.78, 18, shade, 0.74, bronze, true)
+	var rim: Array[Vector3] = []
+	var thick: Array[float] = []
+	for i in 19:
+		rim.append(Vector3(cos(TAU * i / 18) * 0.74, sin(TAU * i / 18) * 0.74, 0.05))
+		thick.append(0.045)
+	_limb(mesh, rim, thick, light, 5)
+
+
+## What makes Cuitláhuac different from the neck up and at the arms.
+static func _jaguar_parts(mesh: MeshBuilder, place: Transform3D, bronze: Color, light: Color, shade: Color) -> void:
+	# His right arm rests on the shield, his left hand holds a tall staff.
+	_limb(mesh, [Vector3(-0.46, 2.42, -0.04), Vector3(-0.82, 1.98, 0.0), Vector3(-0.94, 1.55, 0.3)] as Array[Vector3], [0.18, 0.14, 0.09] as Array[float], bronze, 8)
+	mesh.ball(Vector3(-0.97, 1.48, 0.34), Vector3(0.24, 0.2, 0.24), bronze, 7, 5)
+	_limb(mesh, [Vector3(0.46, 2.42, -0.04), Vector3(0.84, 1.98, 0.1), Vector3(0.98, 1.72, 0.62)] as Array[Vector3], [0.18, 0.14, 0.09] as Array[float], bronze, 8)
+	mesh.ball(Vector3(1.0, 1.72, 0.72), Vector3(0.24, 0.24, 0.24), bronze, 7, 5)
+	mesh.cylinder(Vector3(1.0, 0.02, 0.74), Vector3(1.0, 3.7, 0.74), 0.05, 6, shade, 0.05, shade, true)
+	# Three crowns of spikes and a point on top.
+	mesh.lathe(Vector3(1.0, 3.5, 0.74), [Vector2(0.06, 0), Vector2(0.12, 0.05), Vector2(0.12, 0.14), Vector2(0.07, 0.18), Vector2(0.08, 0.7), Vector2(0.0, 1.05)] as Array[Vector2], 7, light)
+	for i in 3:
+		for k in 5:
+			var angle := TAU * (k + i * 0.5) / 5
+			var out := Vector3(cos(angle), 0, sin(angle))
+			mesh.cylinder(Vector3(1.0, 3.72 + i * 0.19, 0.74) + out * 0.05, Vector3(1.0, 3.8 + i * 0.19, 0.74) + out * (0.23 - i * 0.03), 0.055, 4, light, 0.0)
+	# Fur at the wrists and shoulders.
+	for side: float in [-1.0, 1.0]:
+		var wrist := Vector3(-0.93, 1.62, 0.25) if side < 0 else Vector3(0.95, 1.76, 0.5)
+		for i in 5:
+			var angle := TAU * i / 5
+			mesh.ball(wrist + Vector3(cos(angle) * 0.1, sin(angle) * 0.09, 0), Vector3(0.16, 0.2, 0.16), light, 5, 3, false)
+			mesh.ball(Vector3(side * (0.36 + i * 0.05), 2.62 - i * 0.05, 0.13 - absf(i - 2) * 0.08), Vector3(0.18, 0.18, 0.18), light, 5, 3, false)
+	mesh.transform = place * Transform3D(Basis(Vector3.UP, -1.0) * Basis(Vector3.RIGHT, -0.2), Vector3(-1.04, 0.78, 0.3))
+	_shield(mesh, bronze, light, shade)
+	# A tall plant with curls on the shield, as far as the photos show it.
+	_limb(mesh, [Vector3(0, -0.55, 0.07), Vector3(0, 0.0, 0.08), Vector3(0, 0.5, 0.07)] as Array[Vector3], [0.09, 0.07, 0.03] as Array[float], light, 5)
+	for side: float in [-1.0, 1.0]:
+		for i in 3:
+			var from := Vector3(0, -0.42 + i * 0.32, 0.08)
+			_limb(mesh, [from, from + Vector3(side * 0.24, 0.06, 0), from + Vector3(side * 0.33, 0.2, 0), from + Vector3(side * 0.2, 0.27, 0), from + Vector3(side * 0.15, 0.17, 0)] as Array[Vector3],
+					[0.05, 0.05, 0.045, 0.035, 0.02] as Array[float], light, 4)
+	mesh.transform = place
+	# He looks up, and the head of the jaguar opens above his own.
+	var head := Vector3(0, 3.02, 0.02)
+	_head(mesh, head, light, shade)
+	mesh.ball(head + Vector3(0, 0.13, -0.09), Vector3(0.58, 0.6, 0.56), bronze, 10, 6)
+	for side: float in [-1.0, 1.0]:
+		mesh.loft([PackedVector3Array([head + Vector3(side * 0.2, 0.2, 0.1), head + Vector3(side * 0.31, 0.2, 0.0), head + Vector3(side * 0.24, 0.2, -0.2)]),
+				PackedVector3Array([head + Vector3(side * 0.24, -0.42, 0.14), head + Vector3(side * 0.36, -0.42, 0.02), head + Vector3(side * 0.26, -0.42, -0.18)])] as Array[PackedVector3Array], bronze)
+		mesh.ball(head + Vector3(side * 0.24, 0.58, -0.12), Vector3(0.2, 0.22, 0.1), bronze, 6, 4)
+		mesh.ball(head + Vector3(side * 0.15, 0.49, 0.13), Vector3(0.12, 0.1, 0.1), GOLD, 6, 4, false)
+		for i in 2:
+			mesh.lathe(head + Vector3(side * (0.06 + i * 0.07), 0.1, 0.4 - i * 0.08), [Vector2(0.0, 0.0), Vector2(0.035, 0.14)] as Array[Vector2], 4, CREAM, false)
+	mesh.ball(head + Vector3(0, 0.36, -0.06), Vector3(0.56, 0.42, 0.52), bronze, 10, 6)
+	mesh.ball(head + Vector3(0, 0.36, 0.26), Vector3(0.36, 0.24, 0.42), light, 9, 5)
+	mesh.box(head + Vector3(0, 0.22, 0.24), Vector3(0.24, 0.04, 0.36), RED.darkened(0.45))
+	mesh.ball(head + Vector3(0, 0.43, 0.45), Vector3(0.15, 0.1, 0.1), shade, 6, 4, false)
+	for i in 6:
+		mesh.ball(head + Vector3(-0.2 + (i % 3) * 0.2, 0.36 - (i / 3) * 0.2, -0.33 - (i % 2) * 0.03), Vector3(0.1, 0.1, 0.05), shade, 5, 3, false)
+	mesh.transform = Transform3D.IDENTITY
+
+
+## Miguel Hidalgo on the camellón in front of the plaza: a dark bronze with the banner up in
+## his right hand and a fighter at his side, on a tall blue-gray base.
+static func hidalgo(mesh: MeshBuilder) -> void:
+	var bronze := Color("66583f")
+	var light := Color("8f7b55")
+	var shade := Color("3f3830")
+	mesh.lathe(Vector3.ZERO, [Vector2(3.0, 0), Vector2(2.9, 0.22), Vector2(0.0, 0.24)] as Array[Vector2], 16, StreetKit.GRASS)
+	mesh.loft([_square(0, 0.1, 1.55), _square(0, 3.0, 1.12), _square(0, 3.02, 1.2), _square(0, 3.2, 1.2)] as Array[PackedVector3Array], Color("8fa6c4"))
+	mesh.box(Vector3(0, 2.35, 1.2), Vector3(0.95, 0.6, 0.1), GOLD)
+	for i in 3:
+		mesh.box(Vector3(0, 2.5 - i * 0.16, 1.26), Vector3(0.7 - i * 0.12, 0.05, 0.02), shade)
+	# The priest: tall boots and a long coat that opens in the wind.
+	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.4), Vector3(-0.28, 3.2, 0.1))
+	for side: float in [-1.0, 1.0]:
+		var ahead := 0.18 if side < 0 else -0.1
+		_limb(mesh, [Vector3(side * 0.13, 1.3, 0), Vector3(side * 0.17, 0.72, ahead * 0.8), Vector3(side * 0.18, 0.08, ahead)] as Array[Vector3], [0.18, 0.13, 0.1] as Array[float], light)
+		_foot(mesh, Vector3(side * 0.18, 0, ahead + 0.02), shade)
+		mesh.cylinder(Vector3(side * 0.18, 0.1, ahead), Vector3(side * 0.17, 0.66, ahead * 0.85), 0.125, 8, shade, 0.155)
+	_body(mesh, [[1.2, 0.3, 0.22, 0], [1.5, 0.28, 0.2, 0], [1.8, 0.31, 0.22, 0.02], [2.08, 0.4, 0.24, 0.02], [2.26, 0.34, 0.18, 0], [2.36, 0.13, 0.12, 0]], light)
+	_cloak(mesh, [[0.5, 0.62, 0.62, 1.0], [1.2, 0.44, 0.55, 0.8], [1.7, 0.39, 0.45, 0.3], [2.15, 0.46, 0.35, 0.0], [2.36, 0.2, 0.4, 0.0]], bronze)
+	mesh.box(Vector3(0, 1.36, 0.23), Vector3(0.5, 0.12, 0.06), shade)
+	for i in 4:
+		mesh.ball(Vector3(0, 1.6 + i * 0.15, 0.25), Vector3(0.05, 0.05, 0.04), GOLD, 5, 3, false)
+	mesh.box(Vector3(0, 2.33, 0.12), Vector3(0.24, 0.1, 0.14), CREAM)
+	# Right arm up with the banner.
+	_limb(mesh, [Vector3(-0.38, 2.14, 0.02), Vector3(-0.72, 2.2, 0.16), Vector3(-0.92, 2.6, 0.28)] as Array[Vector3], [0.15, 0.12, 0.085] as Array[float], bronze)
+	mesh.ball(Vector3(-0.95, 2.68, 0.3), Vector3(0.18, 0.18, 0.18), light, 6, 4)
+	mesh.cylinder(Vector3(-0.8, 1.3, 0.24), Vector3(-1.08, 3.9, 0.36), 0.03, 5, shade)
+	mesh.transform = mesh.transform * Transform3D(Basis(Vector3.BACK, 0.107), Vector3(-1.02, 3.42, 0.36))
+	mesh.box(Vector3(0, 0, 0), Vector3(0.74, 0.86, 0.05), bronze, true)
+	mesh.box(Vector3(0, 0, 0.03), Vector3(0.6, 0.72, 0.03), light)
+	mesh.ball(Vector3(0, -0.03, 0.05), Vector3(0.26, 0.5, 0.05), GOLD, 8, 5, false)
+	mesh.ball(Vector3(0, 0.02, 0.07), Vector3(0.16, 0.4, 0.05), bronze, 7, 4, false)
+	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.4), Vector3(-0.28, 3.2, 0.1))
+	_limb(mesh, [Vector3(0.38, 2.14, 0.02), Vector3(0.6, 1.76, 0.2), Vector3(0.44, 1.62, 0.5)] as Array[Vector3], [0.15, 0.12, 0.085] as Array[float], bronze)
+	mesh.ball(Vector3(0.41, 1.61, 0.56), Vector3(0.16, 0.15, 0.17), light, 6, 4)
+	# Bald on top, with hair around the sides.
+	var head := Vector3(0, 2.74, 0.06)
+	_head(mesh, head, light, shade)
+	mesh.ball(head + Vector3(0, 0.15, -0.0), Vector3(0.41, 0.42, 0.44), light, 10, 6)
+	for side: float in [-1.0, 1.0]:
+		mesh.ball(head + Vector3(side * 0.19, 0.03, -0.08), Vector3(0.14, 0.3, 0.26), CREAM.darkened(0.25), 6, 4, false)
+	mesh.ball(head + Vector3(0, 0.0, -0.2), Vector3(0.36, 0.3, 0.14), CREAM.darkened(0.25), 6, 4, false)
+	# The fighter a step behind him, with a wide sash and a machete.
+	mesh.transform = Transform3D(Basis(Vector3.UP, 0.45) * Basis.from_scale(Vector3.ONE * 1.22), Vector3(0.72, 3.2, -0.32))
+	for side: float in [-1.0, 1.0]:
+		_limb(mesh, [Vector3(side * 0.13, 1.3, 0), Vector3(side * 0.2, 0.7, 0.1), Vector3(side * 0.22, 0.08, side * -0.12)] as Array[Vector3], [0.19, 0.15, 0.1] as Array[float], light)
+		_foot(mesh, Vector3(side * 0.22, 0, side * -0.12), shade)
+	_body(mesh, [[1.15, 0.31, 0.24, 0], [1.4, 0.28, 0.2, 0], [1.8, 0.31, 0.22, 0.02], [2.08, 0.4, 0.24, 0.02], [2.26, 0.34, 0.18, 0], [2.36, 0.13, 0.12, 0]], bronze)
+	mesh.cylinder(Vector3(0, 1.3, 0), Vector3(0, 1.46, 0), 0.32, 10, shade, 0.31)
+	_limb(mesh, [Vector3(0.38, 2.14, 0.02), Vector3(0.62, 1.7, 0.02), Vector3(0.6, 1.24, 0.24)] as Array[Vector3], [0.15, 0.12, 0.085] as Array[float], bronze)
+	mesh.cylinder(Vector3(0.6, 1.2, 0.16), Vector3(0.62, 0.72, 0.8), 0.045, 4, light, 0.02)
+	_limb(mesh, [Vector3(-0.38, 2.14, 0.02), Vector3(-0.55, 1.8, 0.24), Vector3(-0.3, 1.86, 0.5)] as Array[Vector3], [0.15, 0.12, 0.085] as Array[float], bronze)
+	_head(mesh, Vector3(0, 2.72, 0.05), light, shade)
+	mesh.transform = Transform3D.IDENTITY
+
+
+## Morelos on a horse that lifts one front leg, on a small hill of grass: right arm up with a
+## short blade, the scarf on his head, the coat blown back.
+static func morelos(mesh: MeshBuilder) -> void:
+	var bronze := Color("6c6c84")
+	var light := Color("8a8aa2")
+	var shade := Color("4a4860")
+	mesh.lathe(Vector3.ZERO, [Vector2(4.2, 0), Vector2(3.6, 0.5), Vector2(2.6, 0.9), Vector2(0.0, 1.0)] as Array[Vector2], 16, StreetKit.GRASS)
+	for i in 11:
+		var angle := TAU * i / 11
+		var at := Vector3(cos(angle) * 3.3, 0.55, sin(angle) * 3.3)
+		mesh.lathe(at, [Vector2(0.16, 0.0), Vector2(0.32, 0.35), Vector2(0.0, 0.9)] as Array[Vector2], 5, Color("c9c05a") if i % 2 == 0 else Color("6fb04a"), false)
+	var place := Transform3D(Basis.from_scale(Vector3.ONE * 1.95), Vector3(0, 0.95, 0))
+	mesh.transform = place
+	# The horse.
+	_limb(mesh, [Vector3(0, 1.32, -1.02), Vector3(0, 1.36, -0.78), Vector3(0, 1.26, -0.2), Vector3(0, 1.32, 0.42), Vector3(0, 1.42, 0.78)] as Array[Vector3], [0.14, 0.4, 0.38, 0.42, 0.24] as Array[float], bronze, 10)
+	_limb(mesh, [Vector3(0, 1.4, 0.5), Vector3(0, 1.82, 0.86), Vector3(0, 2.2, 0.96), Vector3(0, 2.4, 0.9)] as Array[Vector3], [0.34, 0.23, 0.17, 0.1] as Array[float], bronze, 9)
+	_limb(mesh, [Vector3(0, 2.38, 0.86), Vector3(0, 2.26, 1.08), Vector3(0, 2.02, 1.27), Vector3(0, 1.88, 1.36)] as Array[Vector3], [0.13, 0.16, 0.1, 0.08] as Array[float], light, 8)
+	_limb(mesh, [Vector3(0, 2.5, 0.82), Vector3(0, 2.2, 0.72), Vector3(0, 1.88, 0.56), Vector3(0, 1.62, 0.3)] as Array[Vector3], [0.05, 0.13, 0.13, 0.05] as Array[float], shade, 6)
+	_limb(mesh, [Vector3(0, 1.45, -1.08), Vector3(0, 1.56, -1.36), Vector3(0, 1.1, -1.6), Vector3(0, 0.42, -1.52)] as Array[Vector3], [0.07, 0.13, 0.15, 0.03] as Array[float], shade, 6)
+	for side: float in [-1.0, 1.0]:
+		mesh.lathe(Vector3(side * 0.08, 2.42, 0.88), [Vector2(0.05, 0.0), Vector2(0.0, 0.2)] as Array[Vector2], 5, bronze)
+		mesh.ball(Vector3(side * 0.13, 2.27, 1.1), Vector3(0.05, 0.07, 0.07), DARK, 5, 3, false)
+		var step := side * 0.14
+		_limb(mesh, [Vector3(side * 0.2, 1.24, -0.78), Vector3(side * 0.24, 0.8, -0.62 + step), Vector3(side * 0.22, 0.5, -0.92 + step), Vector3(side * 0.22, 0.1, -0.86 + step)] as Array[Vector3], [0.27, 0.15, 0.08, 0.07] as Array[float], bronze, 7)
+		mesh.cylinder(Vector3(side * 0.22, 0.0, -0.84 + step), Vector3(side * 0.22, 0.12, -0.86 + step), 0.11, 7, shade, 0.08)
+		mesh.ribbon(Vector3(side * 0.12, 2.0, 1.28), Vector3(side * 0.2, 1.82, 0.42), Vector3(0, 0.04, 0), shade)
+	_limb(mesh, [Vector3(0.22, 1.2, 0.5), Vector3(0.23, 0.66, 0.58), Vector3(0.22, 0.1, 0.52)] as Array[Vector3], [0.2, 0.09, 0.07] as Array[float], bronze, 7)
+	mesh.cylinder(Vector3(0.22, 0.0, 0.54), Vector3(0.22, 0.12, 0.52), 0.11, 7, shade, 0.08)
+	_limb(mesh, [Vector3(-0.22, 1.2, 0.55), Vector3(-0.24, 1.02, 1.1), Vector3(-0.23, 0.56, 1.0), Vector3(-0.23, 0.44, 0.84)] as Array[Vector3], [0.2, 0.1, 0.07, 0.08] as Array[float], bronze, 7)
+	# Saddle, and the rider with his coat.
+	mesh.ball(Vector3(0, 1.66, -0.1), Vector3(0.8, 0.22, 0.8), shade, 9, 4)
+	mesh.loft([PackedVector3Array([Vector3(-0.42, 1.5, -0.3), Vector3(0.42, 1.5, -0.3), Vector3(0.36, 1.42, -0.98), Vector3(-0.36, 1.42, -0.98)]),
+			PackedVector3Array([Vector3(-0.22, 2.0, -0.12), Vector3(0.22, 2.0, -0.12), Vector3(0.18, 1.86, -0.32), Vector3(-0.18, 1.86, -0.32)])] as Array[PackedVector3Array], shade)
+	_body(mesh, [[1.62, 0.22, 0.2, -0.05], [1.95, 0.2, 0.16, -0.04], [2.24, 0.28, 0.18, -0.02], [2.38, 0.2, 0.13, -0.02], [2.46, 0.08, 0.08, -0.02]], bronze, 10)
+	for side: float in [-1.0, 1.0]:
+		_limb(mesh, [Vector3(side * 0.16, 1.72, 0.0), Vector3(side * 0.46, 1.52, 0.3), Vector3(side * 0.47, 1.1, 0.16), Vector3(side * 0.47, 0.88, 0.14)] as Array[Vector3], [0.15, 0.13, 0.1, 0.08] as Array[float], light, 7)
+		mesh.box(Vector3(side * 0.47, 0.83, 0.24), Vector3(0.13, 0.1, 0.32), shade, true)
+	_limb(mesh, [Vector3(-0.25, 2.3, -0.02), Vector3(-0.52, 2.42, 0.02), Vector3(-0.5, 2.82, 0.08)] as Array[Vector3], [0.1, 0.085, 0.06] as Array[float], bronze, 7)
+	mesh.ball(Vector3(-0.5, 2.9, 0.09), Vector3(0.13, 0.14, 0.13), light, 6, 4)
+	mesh.cylinder(Vector3(-0.44, 2.88, 0.09), Vector3(-0.72, 3.12, 0.12), 0.03, 4, light, 0.012, light, true)
+	_limb(mesh, [Vector3(0.25, 2.3, -0.02), Vector3(0.4, 2.02, 0.14), Vector3(0.1, 1.9, 0.42)] as Array[Vector3], [0.1, 0.085, 0.06] as Array[float], bronze, 7)
+	mesh.transform = place * Transform3D(Basis.from_scale(Vector3.ONE * 0.68), Vector3(0, 2.64, 0.0))
+	_head(mesh, Vector3.ZERO, light, shade)
+	mesh.ball(Vector3(0, 0.1, -0.03), Vector3(0.47, 0.42, 0.5), bronze, 10, 5)
+	_limb(mesh, [Vector3(0.12, 0.02, -0.2), Vector3(0.18, -0.12, -0.36), Vector3(0.2, -0.32, -0.5)] as Array[Vector3], [0.06, 0.07, 0.02] as Array[float], bronze, 5)
+	mesh.transform = Transform3D.IDENTITY
+
+
+## Sor Juana in pale stone, with a book against her chest and the round badge of her order.
+## She stands on white columns in the middle of an oval garden.
+static func sor_juana(mesh: MeshBuilder) -> void:
+	var stone := Color("f1d9b8")
+	var shade := Color("c9a98a")
+	var veil := Color("d8b898")
+	var white := Color("fff8ee")
+	mesh.lathe(Vector3.ZERO, [Vector2(4.3, 0), Vector2(4.3, 0.6), Vector2(4.0, 0.6), Vector2(4.0, 0.45)] as Array[Vector2], 22, white)
+	mesh.lathe(Vector3.ZERO, [Vector2(4.33, 0.0), Vector2(4.33, 0.12)] as Array[Vector2], 22, GOLD, false)
+	mesh.lathe(Vector3.ZERO, [Vector2(4.0, 0.45), Vector2(0.0, 0.5)] as Array[Vector2], 22, StreetKit.GRASS, false)
+	for i in 14:
+		var angle := TAU * i / 14
+		mesh.ball(Vector3(cos(angle) * 3.4, 0.6, sin(angle) * 3.4), Vector3(0.9, 0.6, 0.9), FLOWERS[i % 5] if i % 2 == 0 else Color("6fb84e"), 5, 3, false)
+	# Steps, a block of white stone at one side and slim columns at the other.
+	mesh.box(Vector3(0, 0.7, 0), Vector3(4.6, 0.5, 3.6), white, true, GRAY)
+	mesh.box(Vector3(0, 1.1, -0.1), Vector3(3.4, 0.5, 2.8), white, true, GRAY)
+	mesh.prism(PackedVector3Array([Vector3(0.2, 1.2, 0.95), Vector3(1.5, 1.2, 0.95), Vector3(1.5, 1.2, -1.1), Vector3(0.2, 1.2, -1.1)]),
+			PackedVector3Array([Vector3(0.45, 3.4, 0.75), Vector3(1.1, 3.4, 0.75), Vector3(1.1, 3.4, -0.9), Vector3(0.45, 3.4, -0.9)]), white, true)
+	mesh.box(Vector3(-0.35, 1.75, 0.2), Vector3(1.7, 0.9, 1.5), white, true, GRAY)
+	mesh.box(Vector3(-0.35, 1.78, 0.97), Vector3(1.2, 0.6, 0.06), GOLD)
+	for i in 3:
+		mesh.box(Vector3(-0.35, 1.94 - i * 0.16, 1.01), Vector3(0.9 - (i % 2) * 0.3, 0.05, 0.02), DARK)
+	for x: float in [-1.0, -0.35, 0.25]:
+		for z: float in [-0.75, 0.65]:
+			mesh.cylinder(Vector3(x, 1.3, z), Vector3(x, 3.5, z), 0.15, 8, white, 0.13, white, true)
+	mesh.box(Vector3(0, 3.55, 0), Vector3(2.7, 0.3, 2.2), white, true)
+	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.5), Vector3(0, 3.7, 0))
+	# Habit with heavy pleats, a scapular in front and a cape to the knees.
+	_body(mesh, [[0.0, 0.46, 0.4, 0.0], [0.5, 0.4, 0.34, 0.0], [1.2, 0.33, 0.27, 0.0], [1.7, 0.33, 0.24, 0.01], [2.05, 0.4, 0.24, 0.01], [2.25, 0.33, 0.19, 0], [2.36, 0.14, 0.13, 0]], stone, 16, 0.05)
+	mesh.loft([PackedVector3Array([Vector3(-0.2, 0.12, 0.42), Vector3(0.2, 0.12, 0.42), Vector3(0.2, 0.12, 0.36), Vector3(-0.2, 0.12, 0.36)]),
+			PackedVector3Array([Vector3(-0.17, 1.2, 0.31), Vector3(0.17, 1.2, 0.31), Vector3(0.17, 1.2, 0.24), Vector3(-0.17, 1.2, 0.24)]),
+			PackedVector3Array([Vector3(-0.17, 2.1, 0.28), Vector3(0.17, 2.1, 0.28), Vector3(0.17, 2.1, 0.2), Vector3(-0.17, 2.1, 0.2)])] as Array[PackedVector3Array], shade)
+	_cloak(mesh, [[0.35, 0.56, 0.95, 0.9], [1.2, 0.48, 0.95, 0.7], [1.9, 0.47, 0.9, 0.2], [2.3, 0.36, 0.7, 0.0]], veil)
+	# Arms fold over the book. The badge is under the chin.
+	for side: float in [-1.0, 1.0]:
+		_limb(mesh, [Vector3(side * 0.4, 2.12, 0.02), Vector3(side * 0.52, 1.66, 0.12), Vector3(side * 0.14, 1.62 + side * 0.1, 0.42)] as Array[Vector3], [0.15, 0.17, 0.12] as Array[float], stone, 7)
+		mesh.ball(Vector3(side * 0.08, 1.62 + side * 0.12, 0.46), Vector3(0.17, 0.14, 0.12), stone, 6, 4)
+	mesh.box(Vector3(0.06, 1.72, 0.4), Vector3(0.36, 0.46, 0.09), shade, true)
+	mesh.box(Vector3(0.06, 1.72, 0.455), Vector3(0.28, 0.38, 0.02), GOLD)
+	mesh.cylinder(Vector3(0, 2.18, 0.24), Vector3(0, 2.17, 0.31), 0.15, 12, GOLD)
+	mesh.cylinder(Vector3(0, 2.18, 0.28), Vector3(0, 2.17, 0.32), 0.1, 10, white)
+	# Face inside a white wimple, with the veil over head and shoulders.
+	var head := Vector3(0, 2.72, 0.06)
+	mesh.ball(head + Vector3(0, -0.02, -0.05), Vector3(0.54, 0.7, 0.44), white, 10, 7, false)
+	_body(mesh, [[2.24, 0.3, 0.2, 0.03], [2.5, 0.2, 0.17, 0.05]], white, 10)
+	mesh.ball(head + Vector3(0, 0.01, 0.06), Vector3(0.36, 0.46, 0.4), stone, 10, 6, false)
+	for side: float in [-1.0, 1.0]:
+		mesh.ball(head + Vector3(side * 0.08, 0.04, 0.235), Vector3(0.065, 0.045, 0.04), DARK, 6, 4, false)
+		mesh.box(head + Vector3(side * 0.08, 0.11, 0.235), Vector3(0.09, 0.02, 0.03), shade.darkened(0.3))
+	mesh.box(head + Vector3(0, -0.02, 0.255), Vector3(0.045, 0.11, 0.05), stone)
+	mesh.box(head + Vector3(0, -0.13, 0.235), Vector3(0.1, 0.028, 0.03), Color("c4604f"))
+	mesh.loft([PackedVector3Array([head + Vector3(-0.42, -0.62, 0.16), head + Vector3(0.42, -0.62, 0.16), head + Vector3(0.4, -0.75, -0.3), head + Vector3(-0.4, -0.75, -0.3)]),
+			PackedVector3Array([head + Vector3(-0.29, -0.1, 0.1), head + Vector3(0.29, -0.1, 0.1), head + Vector3(0.24, -0.1, -0.3), head + Vector3(-0.24, -0.1, -0.3)]),
+			PackedVector3Array([head + Vector3(-0.25, 0.24, 0.13), head + Vector3(0.25, 0.24, 0.13), head + Vector3(0.2, 0.22, -0.26), head + Vector3(-0.2, 0.22, -0.26)]),
+			PackedVector3Array([head + Vector3(-0.13, 0.36, 0.06), head + Vector3(0.13, 0.36, 0.06), head + Vector3(0.11, 0.34, -0.14), head + Vector3(-0.11, 0.34, -0.14)])] as Array[PackedVector3Array], veil)
+	mesh.transform = Transform3D.IDENTITY
+
+
+## The Antimonumenta that families put on the camellón on 25 November 2019, with the pink
+## crosses next to it. It is a real memorial, so it is drawn with care and nothing breaks it.
+static func antimonumenta(mesh: MeshBuilder) -> void:
+	var violet := Color("9c2f8e")
+	var pink := Color("f0418c")
+	var deep := Color("4a1f6e")
+	var fist := Color("6d3aa8")
+	mesh.box(Vector3(0, 0.04, 1.6), Vector3(5.0, 0.08, 2.2), Color("c9a090"))
+	# The sign of Venus with a raised fist inside.
+	var center := Vector3(0, 4.15, 0)
+	mesh.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), center)
+	mesh.lathe(Vector3.ZERO, [Vector2(0.95, -0.2), Vector2(1.42, -0.2), Vector2(1.42, -0.2), Vector2(1.42, 0.2), Vector2(1.42, 0.2), Vector2(0.95, 0.2), Vector2(0.95, 0.2), Vector2(0.95, -0.2)] as Array[Vector2], 24, violet)
+	mesh.transform = Transform3D.IDENTITY
+	mesh.cutout(PackedVector2Array([Vector2(-0.33, 0.0), Vector2(0.33, 0.0), Vector2(0.33, 1.4), Vector2(0.95, 1.4), Vector2(0.95, 1.95), Vector2(0.33, 1.95), Vector2(0.33, 2.85), Vector2(-0.33, 2.85), Vector2(-0.33, 1.95), Vector2(-0.95, 1.95), Vector2(-0.95, 1.4), Vector2(-0.33, 1.4)]), 0.0, 0.36, violet, deep)
+	mesh.cutout(PackedVector2Array([Vector2(-0.24, 3.2), Vector2(0.24, 3.2), Vector2(0.26, 3.75), Vector2(0.46, 4.0), Vector2(0.46, 4.62), Vector2(0.34, 4.74), Vector2(-0.36, 4.74), Vector2(-0.48, 4.6), Vector2(-0.46, 4.0), Vector2(-0.26, 3.75)]), 0.0, 0.3, fist, deep)
+	for side: float in [-1.0, 1.0]:
+		for i in 3:
+			mesh.box(Vector3(-0.21 + i * 0.22, 4.52, side * 0.16), Vector3(0.035, 0.42, 0.03), deep)
+		mesh.box(Vector3(0.0, 4.2, side * 0.17), Vector3(0.62, 0.17, 0.08), fist.lightened(0.15))
+	for side: float in [-1.0, 1.0]:
+		mesh.quad(Vector3(-0.92 * side, 1.45, side * 0.2), Vector3(0.92 * side, 1.45, side * 0.2), Vector3(0.92 * side, 1.9, side * 0.2), Vector3(-0.92 * side, 1.9, side * 0.2), Color.WHITE, Toon.mark_uv("no_more"))
+		# Trimmed yellow bushes on both sides.
+		mesh.cylinder(Vector3(side * 2.6, 0, -0.4), Vector3(side * 2.6, 0.7, -0.4), 0.07, 5, Color("7a5238"))
+		mesh.ball(Vector3(side * 2.6, 1.1, -0.4), Vector3(1.4, 1.2, 1.4), Color("d9c93a"), 8, 5)
+		mesh.ball(Vector3(side * 1.4, 0.35, -0.7), Vector3(1.5, 0.9, 1.1), Color("b9c23a"), 7, 4)
+	# The words around the ring, one slice of the painted strip after the other.
+	var words := Toon.mark_uv("memory")
+	for i in 28:
+		var part := Rect2(words.position + Vector2(words.size.x * i / 28.0, 0), Vector2(words.size.x / 28.0, words.size.y))
+		for side: float in [-1.0, 1.0]:
+			var at := func(k: int, radius: float) -> Vector3:
+				var angle := deg_to_rad(205.0 - 230.0 * k / 28.0)
+				return center + Vector3(cos(angle) * radius * side, sin(angle) * radius, side * 0.22)
+			mesh.quad(at.call(i, 1.0), at.call(i + 1, 1.0), at.call(i + 1, 1.37), at.call(i, 1.37), Color.WHITE, part)
+	# Three crosses, 5 m tall, with flowers and candles at their feet.
+	for i in 3:
+		var at := Vector3(6.4 + i * 2.6, 0, -0.5 + (i % 2) * 0.7)
+		var tall := 5.0 - i * 0.35
+		mesh.box(at + Vector3(0, tall * 0.5, 0), Vector3(0.3, tall, 0.3), pink, true)
+		mesh.box(at + Vector3(0, tall * 0.72, 0), Vector3(1.9, 0.3, 0.3), pink, true)
+		for k in 3:
+			mesh.ball(at + Vector3(-0.4 + k * 0.4, 0.2, 0.42), Vector3(0.42, 0.4, 0.42), FLOWERS[(i + k) % 5], 5, 3, false)
+	for i in 4:
+		var at := Vector3((1.95 + (i % 2) * 0.3) * (1 if i < 2 else -1), 0, 0.5 + (i % 2) * 0.3)
+		mesh.cylinder(at, at + Vector3(0, 0.3, 0), 0.08, 5, CREAM)
+		mesh.ball(at + Vector3(0, 0.38, 0), Vector3(0.08, 0.16, 0.08), GOLD, 4, 3, false)
 
 
 ## One letter of NEZA cut out of steel, with its lower left corner at "at".

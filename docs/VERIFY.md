@@ -18,10 +18,34 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 |---|---|---|
 | Statue of Nezahualcóyotl by the Coyote | way 1029472871 | Solved from [a night photo](https://commons.wikimedia.org/wiki/File:Coyote_en_ayuno_(Nezahualc%C3%B3yotl,_Estado_de_M%C3%A9xico).jpg): a bronze man in a long open cloak with one arm out, on a white pedestal. His face, his clothes under the cloak and what the low hand holds are a guess. |
 | NEZA letters by the Coyote | Estimated from the position of [one photo](https://commons.wikimedia.org/wiki/File:Coyote_en_ayuno_(Neza,_Edomex).jpg) | Moved out of the road, to the middle of the camellón west of the Coyote. Is that the right spot? |
-| Fountain of Nezahualcóyotl | The pond "Estanque Palacio", way 552249065 | A photo of the plaza shows a green bronze figure in a long robe, with a book and a pen, on a gray pedestal. Does it stand in the pond, or beside it? |
-| Cuauhtémoc monument | Estimated from the position of [a photo](https://commons.wikimedia.org/wiki/File:Monumento_a_Cuauht%C3%A9moc,_Ciudad_Neza.jpg) | Its exact spot on the plaza, and what is carved on the block he sits on (the glyphs are mine) |
+| Fountain of Nezahualcóyotl | The pond "Estanque Palacio", way 552249065 | Solved: the statue stands in the middle of the round fountain ([El Valle, August 2024](https://elvalle.com.mx/2024/08/14/inaugura-cerqueda-la-rehabilitacion-de-la-explanada-municipal-de-neza/), [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Monumento_al_Rey_Poeta,_Ciudad_Nezahualc%C3%B3yotl.jpg)). Tall pointed crown, cape on one shoulder, paper on the left arm, feather pen in the right hand. |
+| Cuauhtémoc monument | Position of [three photos](https://commons.wikimedia.org/wiki/File:Monumento_a_Cuauht%C3%A9moc,_Ciudad_Neza.jpg) | What is carved on the block he sits on (the glyphs are mine) |
 | Monumento México 86 | node 8462675119, [photo](https://commons.wikimedia.org/wiki/File:Monumento_M%C3%A9xico_86,_Neza_I.jpg) | Which way it faces. The golden bird is a simple version. |
 | Centro Pluricultural | The building closest to [this photo](https://commons.wikimedia.org/wiki/File:Centro_Pluricultural_(Nezahualc%C3%B3yotl,_Edomex)_mx003.jpg), way 649136437 | The map does not name the building. Is it the right one? The ground around it, inside the ring of service roads, is now open; before, generated houses covered its entrance. |
+| Cuitláhuac monument | Position of [this photo](https://commons.wikimedia.org/wiki/File:Monumento_a_Cuitl%C3%A1huac,_Ciudad_Nezahualc%C3%B3yotl.jpg), 8 m from Cuauhtémoc | The drawing on his shield (a plant with curls in the game) and his base |
+| Miguel Hidalgo monument | Position of [this photo](https://commons.wikimedia.org/wiki/File:Monumento_a_Miguel_Hidalgo_(Neza,_Edomex)_I.jpg), on the camellón in front of the plaza | Which way he faces. Older photos show [Hidalgo on a horse with a flag](https://commons.wikimedia.org/wiki/File:Hidalgo_de_acero_-_panoramio.jpg) close by. Is that one still there, and where? |
+| Morelos monument | Between the positions of [two](https://commons.wikimedia.org/wiki/File:Morelos_-_panoramio.jpg) old [photos](https://commons.wikimedia.org/wiki/File:Morelos_-_panoramio_-_Manuel_Gomez_Ruano.jpg), on the same camellón. Can be 10 m off. | Is it still there, and which way does the horse look? |
+| Antimonumenta and pink crosses | Position of [this photo](https://commons.wikimedia.org/wiki/File:Antimonumenta_(Nezahualc%C3%B3yotl,_Edomex)_MX1.jpg). The crosses are from [a news report](https://www.laizquierdadiario.mx/Las-cruces-de-Neza-en-contra-de-la-impunidad-en-el-EdoMex) and a small street photo. | How many crosses there are, and their exact places |
+| Sor Juana monument | A node in the map, at Av. Chimalhuacán and Av. Sor Juana, and [a photo](https://commons.wikimedia.org/wiki/File:Monumento_a_Sor_Juana_(Nezahualc%C3%B3yotl,_Edomex).jpg) | Which way she faces |
+| El Pulpo | A node and the outline of its fountain in the map, on Pantitlán. Shape from [Chilango](https://www.chilango.com/ocio/lugares-para-salir-en-neza/amp/) and [La Prensa](https://laprensamx.com/reabren-parques-acuaticos-en-neza-a-dos-anos-de-cerrar-por-pandemia/) | Which way his face looks |
+| El Barquito | Way 552229542 is the outline of the ship, way 552229124 the park. Shape from [Crónica](https://www.cronica.com.mx/notas-un_barco_navega_nuevamente_los_mares_de_neza-972031-2016.html) | The place of the hoops, the palapa and the mushroom shower |
+| El Castillito | A node in the map, in the Parque del Castillo | Which way the door looks. The dragon and the ogre are my own drawings, not copies of the real murals. |
+| Locomotive 272 | A node in the map, in the Parque del Pueblo. Shape from [the class of the locomotive](https://www.steamlocomotive.com/locobase.php?country=Mexico&wheel=2-8-0) | No open photo found: its colors, which way it points, and whether it still has its tender |
+| Mexibús stations | The 44 real platforms in the map. Shape from [photos](https://commons.wikimedia.org/wiki/File:Mexibus_El_Castillo.jpg) | All use one model, without the ramps at the ends |
+
+### Real monuments without a place yet
+
+- **Benito Juárez**, a stone statue on round gray and yellow steps with white columns around it: [a photo exists](https://suenos-atrevidos-d.wixsite.com/cdnezahualcoyotl/criticas), but not where it is.
+- **Moctezuma**, near the Palacio according to [Wikipedia](https://es.wikipedia.org/wiki/Municipio_de_Nezahualc%C3%B3yotl): no photo and no exact place.
+- **Cabeza de Juárez**, the giant head: real place known (way 1172891140), but it is just outside, in Iztapalapa. It can be seen from the border.
+
+### Sources of street photos
+
+- **Wikimedia Commons:** 267 photos with a position in or around Neza, some from 2026. The best open source so far.
+- **News sites:** good photos of single places from 2021 to 2024.
+- **KartaView:** only 111 photos, from 2016 and 2017. **Panoramax:** none.
+- **Mapillary:** not checked yet. It needs a free access token.
+- **Google Street View:** not used, because its terms do not allow it.
 
 ## The map of the municipality
 

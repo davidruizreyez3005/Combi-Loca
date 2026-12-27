@@ -9,6 +9,8 @@ extends RefCounted
 var transform := Transform3D.IDENTITY
 ## Lower this for simple versions of round models.
 var max_sides := 99
+## Round parts smaller than this are left out, for models seen from far away.
+var min_size := 0.0
 
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -204,6 +206,8 @@ func prism(low: PackedVector3Array, high: PackedVector3Array, color: Color, hull
 
 ## An egg or ball: a lathe with a round profile.
 func ball(center: Vector3, size: Vector3, color: Color, sides := 10, rows := 6, hull := true) -> void:
+	if maxf(size.x, maxf(size.y, size.z)) < min_size:
+		return
 	rows = mini(rows, max_sides)
 	var profile: Array[Vector2] = []
 	for i in rows + 1:

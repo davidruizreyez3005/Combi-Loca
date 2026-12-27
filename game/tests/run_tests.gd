@@ -318,6 +318,10 @@ func _test_drift(car: ArcadeVehicle) -> void:
 
 
 func _test_models() -> void:
+	for id: String in ["fuente_neza", "cuauhtemoc", "cuitlahuac", "morelos", "pulpo"]:
+		var full := LandmarkModels.build(id).vertex_count()
+		var far := LandmarkModels.build(id, true).vertex_count()
+		_check(far < full * 0.8, "%s is simpler from far away (%d of %d)" % [id, far, full])
 	for id in ModelLibrary.all():
 		var mesh := ModelLibrary.build_mesh(id)
 		_check(mesh.vertex_count() > 0 and mesh.vertex_count() < 9000, "%s has a sensible size (%d)" % [id, mesh.vertex_count()])
@@ -449,7 +453,8 @@ func _test_dodging_at_walls(city: CityMap, car: ArcadeVehicle) -> void:
 ## Sculptures and letters stand on a curb, not on the asphalt.
 func _test_small_landmarks(main: Node, city: CityMap) -> void:
 	for place: Dictionary in city.places():
-		if not place.id in ["coyote", "letras_neza", "estatua_neza", "mexico_86", "cuauhtemoc", "fuente_neza"]:
+		if not place.id in ["coyote", "letras_neza", "estatua_neza", "mexico_86", "cuauhtemoc", "fuente_neza",
+				"cuitlahuac", "hidalgo", "morelos", "sor_juana", "antimonumenta", "pulpo", "barquito", "castillito"]:
 			continue
 		var pose := Transform3D(Basis(Vector3.UP, place.turn), Vector3(place.x, 0, place.z))
 		await main.move_to(CityMap.stop_of(place))
@@ -572,7 +577,7 @@ func _test_city() -> void:
 	main._set_paused(true)
 	main._open_viewer()
 	main._viewer.show_model(-1)
-	_check(main._viewer._name.text == tr("MODEL_PLURICULTURAL"), "the model viewer opens and goes around")
+	_check(main._viewer._name.text == tr("MODEL_LOCOMOTORA"), "the model viewer opens and goes around")
 	main._close_viewer()
 	_check(main._menu.visible and main._world.visible, "the viewer goes back to the menu")
 	main._set_paused(false)

@@ -89,6 +89,16 @@ MODEL_FUENTE_NEZA,Fuente de Nezahualcóyotl,Fountain of Nezahualcóyotl
 MODEL_CUAUHTEMOC,Monumento a Cuauhtémoc,Cuauhtémoc monument
 MODEL_MEXICO_86,Monumento México 86,Mexico 86 monument
 MODEL_PLURICULTURAL,Centro Pluricultural,Pluricultural Center
+MODEL_CUITLAHUAC,Monumento a Cuitláhuac,Cuitláhuac monument
+MODEL_HIDALGO,Monumento a Miguel Hidalgo,Miguel Hidalgo monument
+MODEL_MORELOS,Monumento a Morelos,Morelos monument
+MODEL_SOR_JUANA,Monumento a Sor Juana,Sor Juana monument
+MODEL_ANTIMONUMENTA,Antimonumenta,Antimonumenta
+MODEL_PULPO,El Pulpo,El Pulpo (the Octopus)
+MODEL_BARQUITO,El Barquito,El Barquito (the Little Ship)
+MODEL_CASTILLITO,El Castillito,El Castillito (the Little Castle)
+MODEL_LOCOMOTORA,Locomotora 272,Locomotive 272
+MODEL_MEXIBUS,Estación del Mexi-Busote,Mexi-Busote station
 MENU_STATS,Datos de rendimiento: %s,Performance numbers: %s
 MENU_QUALITY,Gráficos: %s,Graphics: %s
 MENU_STEERING,Volante: %s,Steering: %s

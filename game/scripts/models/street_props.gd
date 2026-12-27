@@ -37,6 +37,7 @@ static func build(id: String, simple := false) -> MeshBuilder:
 		"totem": _totem(mesh)
 		"gas_station": _gas_station(mesh)
 		"paletas_cart": _paletas_cart(mesh)
+		"mexibus": _mexibus(mesh)
 		"traffic_light": StreetKit.traffic_light(mesh, Transform3D.IDENTITY)
 	return mesh
 
@@ -59,6 +60,38 @@ static func _gas_station(mesh: MeshBuilder) -> void:
 			for side: float in [-1.0, 1.0]:
 				mesh.box(Vector3(center.x + x, 1.5, side * 0.31), Vector3(0.55, 0.4, 0.03), DARK)
 				mesh.box(Vector3(center.x + x + 0.3, 0.95, side * 0.36), Vector3(0.1, 0.3, 0.12), DARK)
+
+
+## Half a station of the bus line on the avenues: a long platform with glass sides under a gray
+## roof that opens like a wing toward the bus lane (+X). 48 m long, as in the map.
+static func _mexibus(mesh: MeshBuilder) -> void:
+	var gray := Color("7f90b4")
+	mesh.box(Vector3(0, 0.45, 0), Vector3(4.6, 0.9, 48), Color("cfc5c2"), true, Color("e3cdbd"))
+	mesh.box(Vector3(2.31, 0.78, 0), Vector3(0.05, 0.16, 48), YELLOW)
+	for i in 9:
+		var z := -23.0 + i * 5.75
+		mesh.box(Vector3(-1.9, 2.4, z), Vector3(0.22, 3.0, 0.22), gray)
+		mesh.box(Vector3(1.7, 2.75, z), Vector3(0.18, 3.7, 0.18), gray)
+	for i in 8:
+		var z := -20.1 + i * 5.75
+		mesh.box(Vector3(-1.9, 2.0, z), Vector3(0.08, 2.0, 5.3), Color("7fb4d8") if i % 2 == 0 else Color("a8d0e8"))
+		if i % 2 == 0:
+			mesh.box(Vector3(1.75, 1.9, z), Vector3(0.08, 1.8, 3.2), Color("d3dbe4"))
+		else:
+			for k in 4:
+				mesh.box(Vector3(1.75, 1.15 + k * 0.4, z), Vector3(0.07, 0.07, 5.3), gray)
+	# The roof: low at the back, high over the bus lane.
+	mesh.loft([PackedVector3Array([Vector3(-2.5, 3.5, 24), Vector3(2.9, 4.6, 24), Vector3(2.9, 4.95, 24), Vector3(-2.5, 4.0, 24)]),
+			PackedVector3Array([Vector3(-2.5, 3.5, -24), Vector3(2.9, 4.6, -24), Vector3(2.9, 4.95, -24), Vector3(-2.5, 4.0, -24)])] as Array[PackedVector3Array], Color("aab0c0"), false, true,
+			[gray, CREAM, Color("c3c8d4"), Color("c3c8d4")] as Array[Color])
+	for side: float in [-1.0, 1.0]:
+		for x: float in [-1.6, 0.6]:
+			mesh.box(Vector3(x, 1.55, side * 23.4), Vector3(0.5, 1.3, 0.7), DARK if x < 0 else RED, false, CREAM)
+	for i in 3:
+		var a := Vector3(2.93, 4.62, -13.0 + i * 16.0)
+		var b := a - Vector3(0, 0, 6.4)
+		mesh.quad(a + Vector3(0, -0.4, 0), b + Vector3(0, -0.4, 0), b + Vector3(0, 0.4, 0), a + Vector3(0, 0.4, 0), Color.WHITE, Toon.mark_uv("mexibus"))
+		mesh.quad(b + Vector3(-0.04, -0.4, 0), a + Vector3(-0.04, -0.4, 0), a + Vector3(-0.04, 0.4, 0), b + Vector3(-0.04, 0.4, 0), DARK)
 
 
 ## The cart of the ice pops, with its umbrella.

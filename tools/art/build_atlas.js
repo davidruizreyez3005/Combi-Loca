@@ -277,6 +277,41 @@ const tiles = () => {
   for (let j = 0; j < 4; j++) art += `<path d="M0 ${j * 64 + 60}q16 -12 32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0" fill="none" stroke="#8a6f78" stroke-width="6"/>`;
   return art;
 };
+// El Castillito and the monuments of 0.5: painted stones, a dragon, an ogre, a door and signs.
+const masonry = (width, height, row, seed) => {
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let art = `<rect width="${width}" height="${height}" fill="#8d8fa0"/>`;
+  for (let j = 0; j * row < height; j++) {
+    for (let x = j % 2 ? -row * 0.9 : 0; x < width; x += row * 1.8) {
+      art += `<rect x="${x + 2}" y="${j * row + 2}" width="${row * 1.8 - 4}" height="${row - 4}" rx="4" fill="${['#cfd0d8', '#c3c5d0', '#d9dae0', '#bbbdca'][Math.floor(next() * 4)]}"/>`;
+    }
+  }
+  return art;
+};
+const ink = 'stroke="#21122a" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"';
+const dragon = `${masonry(512, 400, 50, 11)}
+  <path d="M330 400q-30 -40 10 -60q40 -10 60 20q50 -20 60 40z" fill="#7fb84e" opacity="0.9"/>
+  <path d="M150 210C170 110 230 60 330 40C300 80 310 100 340 120C300 116 290 140 306 170C270 160 250 180 256 214C224 200 190 206 176 236z" fill="#2f2a4a" ${ink}/>
+  <path d="M330 40C270 80 220 130 170 224M340 120C290 130 230 170 176 230M306 170C262 180 220 206 178 236" fill="none" stroke="#5a5290" stroke-width="6"/>
+  <path d="M96 400C10 372 0 290 60 250C110 216 150 250 130 290C116 316 90 306 92 286C70 300 76 344 130 346C190 348 220 300 200 240C186 190 120 176 100 130C84 88 120 50 168 60C196 66 214 82 236 92L232 112L250 122C236 140 206 146 180 138C184 160 226 180 246 230C276 310 214 396 130 400z" fill="#2f7fd0" ${ink}/>
+  <path d="M112 396C50 372 34 320 66 286M206 236C190 190 134 172 118 130" fill="none" stroke="#f0c98a" stroke-width="16"/><path d="M112 110q8 -34 48 -34" fill="none" stroke="#7fd0ff" stroke-width="9"/>
+  <path d="M104 96L64 74L92 62L58 26L118 50L128 14L148 60z" fill="#7fd0ff" ${ink}/><circle cx="172" cy="90" r="10" fill="#ffe04a" ${ink}/>
+  <path d="M226 116C290 96 340 118 392 106C430 98 470 120 500 96C490 150 440 176 400 170C350 200 300 176 226 124z" fill="#ff7a1f" ${ink}/><path d="M240 118C300 112 340 130 392 124C420 122 440 134 456 128C430 156 400 150 372 154C330 160 290 146 240 120z" fill="#ffe04a"/>
+  <path d="M70 300l-30 -18M58 330l-36 -6M66 360l-32 14" ${ink} fill="none"/>`;
+const ogre = `${masonry(256, 312, 50, 5)}
+  <path d="M60 300L70 230L190 230L204 300L160 300L150 262L112 262L106 300z" fill="#1f8a9a" ${ink}/><path d="M56 216C70 262 196 262 206 214L196 250C180 274 90 276 70 252z" fill="#e8722a" ${ink}/>
+  <path d="M78 96C30 110 20 190 58 222C90 250 176 250 204 216C236 180 222 108 176 94z" fill="#2ea3b4" ${ink}/><path d="M92 150C80 190 100 226 132 228C164 226 180 190 168 150z" fill="#8fe0d8"/>
+  <path d="M44 120C6 150 14 196 60 190L118 176M212 118C250 140 246 200 196 196L140 182" fill="none" stroke="#21122a" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 120C6 150 14 196 60 190L118 176M212 118C250 140 246 200 196 196L140 182" fill="none" stroke="#2ea3b4" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M78 60C80 14 172 12 178 60C184 104 160 118 128 118C94 118 74 104 78 60z" fill="#2ea3b4" ${ink}/><path d="M78 52L48 34L74 74M178 52L208 34L182 74" fill="#2ea3b4" ${ink}/>
+  <path d="M94 78q34 -16 70 0q-4 30 -36 30t-34 -30z" fill="#7a1f3a" ${ink}/><path d="M104 80l8 -18l8 16M140 78l8 -16l8 18" fill="#fff8e8" stroke="#21122a" stroke-width="4"/><circle cx="108" cy="46" r="9" fill="#ffe04a" stroke="#21122a" stroke-width="5"/><circle cx="148" cy="46" r="9" fill="#ffe04a" stroke="#21122a" stroke-width="5"/>
+  <path d="M0 312q30 -40 60 -10q20 -26 50 4q40 -30 70 0q30 -30 76 6z" fill="#4fa85a"/>`;
+const castleDoor = `${masonry(256, 384, 55, 23)}<path d="M36 384V190C36 80 220 80 220 190V384z" fill="#8d8fa0" ${ink}/><path d="M60 384V194C60 108 196 108 196 194V384z" fill="#5a4248" ${ink}/>
+  <path d="M94 134V384M128 124V384M162 134V384" stroke="#38262e" stroke-width="6"/><path d="M60 220H196M60 310H196" stroke="#21122a" stroke-width="14"/><circle cx="112" cy="268" r="10" fill="#f0b83c" stroke="#21122a" stroke-width="5"/>
+  <path d="M0 384q24 -50 44 -16v16zM212 384q14 -44 44 -20v20z" fill="#4fa85a"/>`;
+const memory = `<rect width="512" height="64" fill="#9c2f8e"/><text x="256" y="50" text-anchor="middle" font-family="Bangers" font-size="52" textLength="490" lengthAdjust="spacingAndGlyphs" fill="#fff3d6">MEMORIA, VERDAD Y JUSTICIA</text>`;
+const noMore = `<rect width="256" height="64" fill="#9c2f8e"/><text x="128" y="47" text-anchor="middle" font-family="Bangers" font-size="44" textLength="232" lengthAdjust="spacingAndGlyphs" fill="#fff3d6">¡NI UNA MÁS!</text>`;
+const busSign = `<rect width="512" height="64" fill="#fff8ec"/><path d="M0 0h512v7H0zM0 57h512v7H0z" fill="#3f78c0"/><text x="256" y="50" text-anchor="middle" font-family="Chango" font-size="40" fill="#2a4a86" textLength="440" lengthAdjust="spacingAndGlyphs">MEXI-BUSOTE</text>`;
+const plate272 = `<rect width="256" height="128" fill="#4a4358"/><rect x="10" y="10" width="236" height="108" fill="none" stroke="#f0b83c" stroke-width="7"/><text x="128" y="98" text-anchor="middle" font-family="Chango" font-size="84" fill="#f0b83c" textLength="190" lengthAdjust="spacingAndGlyphs">272</text>`;
 const landmarks = [
   mark(0, 128, plate('H. AYUNTAMIENTO DE', 12)), mark(128, 128, plate('CD. NEZAHUALCÓYOTL', 12)),
   mark(256, 128, `<rect width="512" height="128" fill="#f3ede4"/><text x="256" y="106" text-anchor="middle" font-family="Chango" font-size="92" fill="#2f8fd0" textLength="480" lengthAdjust="spacingAndGlyphs">BIENVENIDOS</text>`),
@@ -284,6 +319,8 @@ const landmarks = [
     <text x="256" y="110" text-anchor="middle" font-family="Bangers" font-size="58" fill="#21122a" textLength="450" lengthAdjust="spacingAndGlyphs">PARQUE DEL PUEBLO</text>`),
   mark(512, 512, rose()), mark(1024, 384, elder), mark(1408, 512, lava()),
   mark(1920, 256, clock(), 0, 256), mark(1920, 256, shield, 256, 256), mark(2176, 256, lattice(), 0, 256), mark(2176, 256, tiles(), 256, 256),
+  mark(2432, 400, dragon), mark(2832, 312, ogre, 0, 256), mark(2832, 384, castleDoor, 256, 256), mark(3216, 400, masonry(512, 400, 50, 3)),
+  mark(3616, 64, memory), mark(3680, 64, busSign), mark(3744, 128, plate272, 0, 256), mark(3744, 64, noMore, 256, 256),
 ];
 
 const html = `<style>${['Lobster', 'Bangers', 'Chango'].map(font).join('')}body{margin:0}</style>

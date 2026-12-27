@@ -9,9 +9,10 @@ const GROUPS := {
 		"policia", "estudiante", "skater", "barrendera", "albanil", "enfermera", "taquero", "globero", "luchador", "abuelito", "mariachi", "repartidor", "mama", "gato", "perro"],
 	"STREET": ["stall_fruit", "stall_clothes", "taco_stand", "tamales_cart", "sound_wall", "cake", "pozole", "gas_cylinder",
 		"plants", "trash_bags", "tires", "bench", "kiosk", "bus_stop", "traffic_light",
-		"street_lamp", "totem", "gas_station", "paletas_cart"],
+		"street_lamp", "totem", "gas_station", "paletas_cart", "mexibus"],
 	"LANDMARKS": ["coyote", "palacio", "catedral", "estadio", "utn", "parque_pueblo", "ciudad_jardin",
-		"estatua_neza", "fuente_neza", "cuauhtemoc", "letras_neza", "mexico_86", "pluricultural"],
+		"estatua_neza", "fuente_neza", "cuauhtemoc", "letras_neza", "mexico_86", "pluricultural",
+		"cuitlahuac", "hidalgo", "morelos", "sor_juana", "antimonumenta", "pulpo", "barquito", "castillito", "locomotora"],
 }
 
 

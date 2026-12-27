@@ -10,6 +10,11 @@ const DROP_DISTANCE := 400.0
 const DETAIL := [0.75, 1.0, 1.45]
 ## Landmarks are seen from this many times their size.
 const LANDMARK_VIEW := 9.0
+## Landmarks that are only seen up to this distance get a simple version from STATUE_CLOSE on.
+const STATUE_VIEW := 230.0
+const STATUE_CLOSE := 34.0
+## Outlines of houses, trees and props are not worth drawing farther away.
+const OUTLINE_VIEW := 95.0
 const SIGN_DISTANCE := 60.0
 const SIGNS_SHOWN := 3
 
@@ -238,7 +243,7 @@ func _add_part(holder: Node3D, part: ChunkBuilder.Part) -> void:
 	if part.distance > 0.0:
 		for item in nodes:
 			# Thin lines are not worth drawing far away.
-			var distance := part.distance if item == node else minf(part.distance, 130.0)
+			var distance := part.distance if item == node else minf(part.distance, OUTLINE_VIEW)
 			item.set_meta("detail", distance)
 			item.visibility_range_end = distance * DETAIL[GameSettings.quality]
 			item.add_to_group("detail")
@@ -277,6 +282,20 @@ func _build_landmark(info: Dictionary) -> void:
 	node.visibility_range_end = distance
 	for lines: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		lines.visibility_range_end = distance * 0.5
+	if distance <= STATUE_VIEW:
+		# Statues have many small parts, so from far away a simple version takes their place.
+		var far := LandmarkModels.build(info.id, true)
+		var simple := MeshInstance3D.new()
+		simple.mesh = far.build()
+		simple.material_override = Toon.world()
+		simple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		simple.visibility_range_begin = STATUE_CLOSE
+		simple.visibility_range_end = distance
+		node.visibility_range_end = STATUE_CLOSE
+		for lines: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			lines.visibility_range_end = STATUE_CLOSE
+		simple.transform = node.transform
+		add_child(simple)
 	vertex_count += (node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	add_child(node)
 	var faces := PackedVector3Array()

@@ -296,6 +296,18 @@ class Baker:
                 "clear": clear, "way": str(info.get("way")), "keep": info.get("keep_building", False),
                 # Only bushes and a few small palms grow here, so that the landmark can be seen from the street.
                 "view": Point(x, z).buffer(max(info.get("view", 0), 0.1)).union(clear)})
+            # The model brings its own pool, so the pond of the map is not drawn as well.
+            if dry := info.get("dry"):
+                around = Point(x, z).buffer(dry)
+                self.areas = [a for a in self.areas if a["tags"].get("natural") != "water" or not around.contains(a["shape"].centroid)]
+        # Paved ground of a model, where not even bushes grow.
+        self.floors = []
+        for mark, info in zip(self.landmarks, self.style["landmarks"]):
+            if "floor" in info:
+                wide, long = (size / 2 + 1.2 for size in info["floor"])
+                c, s = math.cos(mark["turn"]), math.sin(mark["turn"])
+                self.floors.append(Polygon([(mark["x"] + u * c + v * s, mark["z"] - u * s + v * c) for u, v in ((-wide, -long), (wide, -long), (wide, long), (-wide, long))]))
+        self.islands = [Point(info["at"]) for info in self.style["landmarks"] if info.get("island")]
         # "open" outlines are real open ground around a landmark, so no houses are generated there.
         self.clear = unary_union([mark["clear"] for mark in self.landmarks]
                                  + [Polygon(info["open"]) for info in self.style["landmarks"] if "open" in info])
@@ -401,7 +413,8 @@ class Baker:
         self.buildings = [a for a in self.areas if "building" in a["tags"] and a["id"] not in replaced
                           and self.region.contains(a["shape"]) and not self.replaced(a["shape"])]
         self.plan_stations()
-        self.near_buildings = Near([b["shape"] for b in self.buildings])
+        self.plan_platforms()
+        self.near_buildings = Near([b["shape"] for b in self.buildings] + [p[0] for p in self.platforms])
         self.near_open = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, OPEN_LAND)])
         self.near_no_wall = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, NO_WALL)])
         self.kinds = [self.kind_of_block(block) for block in self.blocks]
@@ -470,9 +483,34 @@ class Baker:
         self.buildings = [b for b in self.buildings if b["shape"].intersection(self.station_ground).area < 1.0]
         print(f"{len(self.stations)} gas stations")
 
+    def plan_platforms(self):
+        """The long platforms of the bus line. In the map they are plain buildings next to the bus lane."""
+        lanes = Near([r for r in self.roads if r["kind"] == "busway"], lambda r: r["line"])
+        self.platforms, others = [], []
+        for building in self.buildings:
+            shape, center = building["shape"], building["shape"].centroid
+            corners = list(shape.minimum_rotated_rectangle.exterior.coords)
+            sides = sorted([(math.dist(a, b), a, b) for a, b in zip(corners[:2], corners[1:3])])
+            near = lanes.around(center, 14) if 3.8 < sides[0][0] < 5.8 and 46 < sides[1][0] < 50 else []
+            if not near:
+                others.append(building)
+                continue
+            line = min(near, key=lambda r: r["line"].distance(center))["line"]
+            lane = line.interpolate(line.project(center))
+            _, a, b = sides[1]
+            out = ((b[1] - a[1]) / sides[1][0], (a[0] - b[0]) / sides[1][0])
+            if out[0] * (lane.x - center.x) + out[1] * (lane.y - center.y) < 0:
+                out = (-out[0], -out[1])
+            self.platforms.append((shape, center.x, center.y, math.atan2(-out[1], out[0])))
+        self.buildings = others
+        print(f"{len(self.platforms)} platforms of the bus line")
+
     def bake_places(self):
         """Signs with parody names where OpenStreetMap has a business or a public place."""
         self.place_count, self.pole_signs = Counter(), defaultdict(list)
+        for shape, x, z, turn in self.platforms:
+            if self.inside.contains(shape.centroid):
+                self.put("mexibus", x, z, turn, CURB)
         for place, center, pole, front, turn in self.stations:
             self.put("gas_station", *center, turn, CURB)
             self.add_place(place, *pole, turn + math.pi / 2, 3.4, 5.6, ON_POLE)
@@ -640,9 +678,9 @@ class Baker:
                     a, d = b, (-d[0], -d[1])
                 count = int(length / 13) or 1
                 for i in range(count):
-                    if self.rng.random() < 0.45:
-                        at = (i + 0.5) * length / count
-                        x, z = a[0] + d[0] * at, a[1] + d[1] * at
+                    at = (i + 0.5) * length / count
+                    x, z = a[0] + d[0] * at, a[1] + d[1] * at
+                    if self.rng.random() < 0.45 and not self.marks.around(Point(x, z), 6.0):
                         self.add("bardas", x, z, (x - d[0] * 4.24, z - d[1] * 4.24, x + d[0] * 4.24, z + d[1] * 4.24, self.rng.randrange(60)))
 
     def tidy_all(self):
@@ -724,7 +762,7 @@ class Baker:
         return any(shape.distance(point) < distance for shape in self.near_buildings.around(point, distance + 0.1))
 
     def kind_of_block(self, block):
-        if block.area < 6:
+        if block.area < 6 or any(block.contains(p) for p in self.islands):
             return "green"
         if block.intersection(self.near_parks.union(block)).area > 0.35 * block.area:
             return "green"
@@ -768,6 +806,8 @@ class Baker:
 
     def plant(self, x, z, size, kind):
         spot = Point(x, z)
+        if any(floor.contains(spot) for floor in self.floors):
+            return
         if kind != BUSH and self.marks.around(spot, 3.0):
             return
         if kind != BUSH and self.views.around(spot, 0.5):
