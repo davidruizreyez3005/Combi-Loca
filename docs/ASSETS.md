@@ -4,14 +4,14 @@ Every asset added to the game gets a row here. Audio files also get a license fi
 
 | Asset | Source | License |
 |---|---|---|
-| `game/assets/icons/*` | Original, made for this project | Same as the project |
+| `game/assets/icons/*`, `game/assets/splash/*` | Original. The cover and the layers of the icon are drawn by `tools/art/build_splash.js` | Same as the project |
 | Default interface font (Open Sans) | Included in Godot | SIL Open Font License 1.1 |
 | Godot Engine 4.8 | https://godotengine.org | MIT. The notice must appear in the game credits before a public release. |
 
 | `game/assets/textures/atlas.png` | Original signs and murals, drawn by `tools/art/build_atlas.js` | Same as the project |
 | Lettering in the atlas (Lobster, Bangers, Chango) | Google Fonts, in `tools/art/fonts/` with their licenses | SIL Open Font License 1.1 |
 | `game/assets/fonts/LilitaOne-Regular.ttf` | Google Fonts, license next to the file | SIL Open Font License 1.1 |
-| `game/assets/audio/placeholder_*.wav` | PLACEHOLDERS synthesized by `tools/audio/make_placeholders.py` | Same as the project |
+| `game/assets/audio/placeholder_*.wav` | PLACEHOLDERS synthesized by `tools/audio/make_placeholders.py`. The cumbia is an original piece, not based on any song | Same as the project |
 | Vehicles, people, houses, props and landmarks | Original, modeled in code in `game/scripts/` | Same as the project |
 | `game/data/world/neza/*`, `tools/osm/extracts/*` | © OpenStreetMap contributors, downloaded 27 December 2026 and baked by `tools/osm/` | Open Database License 1.0 |
 
@@ -31,9 +31,17 @@ The sounds in the game today are placeholders. A phone recording in a quiet mome
 
 | Sound | What to record | Replaces |
 |---|---|---|
-| Combi engine | 20 s idling, 20 s at steady medium revs, from outside near the back | `placeholder_engine_loop.wav` |
+| Combi engine | 20 s idling, 20 s at steady medium revs, from outside near the back | `placeholder_engine_loop.wav`, `placeholder_engine_load_loop.wav` |
 | Horn | 3 short taps and 1 long press | `placeholder_horn.wav` |
 | Tire skid | Optional. Never record this on an open street. | `placeholder_skid_loop.wav` |
 | Bump | A hand hitting a car door or a sheet of metal, 5 times | `placeholder_thump.wav` |
+
+| City hum | 1 minute at a calm corner, with traffic far away | `placeholder_city_loop.wav` |
+| Birds | 1 minute early in the morning under the trees of a camellón | `placeholder_birds_loop.wav` |
+| Dogs | A few barks from a roof, from across the street | `placeholder_dog.wav` |
+| Camotes | The steam whistle of the cart. Ask the seller first. | `placeholder_camotes.wav` |
+| Ice cream cart | Its bells, 5 seconds. Ask the seller first. | `placeholder_paletas.wav` |
+| Church bell | A few strokes, from outside | `placeholder_church.wav` |
+| Speaker wall | Nothing to record: it needs an original cumbia, by a musician who agrees to it | `placeholder_cumbia_loop.wav` |
 
 Do not record music, radio or voices of people who have not agreed to it.

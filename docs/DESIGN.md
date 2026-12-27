@@ -22,7 +22,11 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 ## Technical approach
 
 - **World:** a Python tool turns OpenStreetMap data into 250 m chunks in local meters. The baked files are committed.
-  The game loads chunks around the player on a background thread. The city is 62.7 km², in 1,342 chunks with a strip of scenery around it.
+  The game loads chunks around the player on a background thread. The city is 62.7 km², in 1,361 chunks with a strip of scenery around it
+  and one real street outside, which leads to the Cabeza de Juárez.
+- **Walls:** the map says if a building is a school, a shop, a factory, a church or homes, and `wall_kit.gd` draws a facade for each kind.
+- **Start:** Android shows its own short screen with our icon, then Godot shows the cover, then the loading screen shows the same cover with a progress bar.
+- **Sound:** `city_sound.gd` plays far traffic, birds where there are trees, carts and speaker walls where they stand, and the bells of the Cathedral.
 - **Drawing:** Compatibility renderer (OpenGL ES 3). The Mobile renderer (Vulkan) showed a black screen on the
   test phone, a Samsung Galaxy A03s (SM-A037M, PowerVR GE8320, Android 13), and Compatibility worked at 60 FPS. One shared texture atlas per district style,
   MultiMesh for repeated props, simple blocks for far buildings.

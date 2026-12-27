@@ -22,6 +22,8 @@ var spawn := Transform3D.IDENTITY
 var potholes: Array[Vector3] = []
 var pothole_depth := 0.14
 var vertex_count := 0
+## How much of the start is done, from 0 to 1, for the loading screen.
+var progress := 0.0
 ## What the player drives. Chunks follow it.
 var focus: ArcadeVehicle
 var crowd := Crowd.new()
@@ -43,11 +45,14 @@ var _sign_timer := 0.0
 func build(after_step: Callable) -> void:
 	add_to_group("settings")
 	_index = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH + "index.json"))
+	for kind: String in CitySound.SOURCES:
+		_stock.loud.append((_index.prop_kinds as Array).find(kind))
 	for key: Array in _index.chunks:
 		_known[Vector2i(int(key[0]), int(key[1]))] = true
 	var start: Array = _index.spawn
 	spawn = Transform3D(Basis(Vector3.UP, deg_to_rad(start[2])), Vector3(start[0], 0.4, start[1]))
 	while not _stock.build_step(_index.prop_kinds):
+		progress = 0.35 * _stock.done(_index.prop_kinds)
 		await after_step.call()
 	add_child(crowd)
 	for kind: String in _index.people_kinds:
@@ -55,11 +60,15 @@ func build(after_step: Callable) -> void:
 		await after_step.call()
 	for info: Dictionary in _index.landmarks:
 		_build_landmark(info)
+		progress += 0.25 / _index.landmarks.size()
 		await after_step.call()
 	add_child(StreetKit.sky())
 	for i in SIGNS_SHOWN:
 		_sign_labels.append(_make_sign())
-	await load_around(spawn.origin, after_step)
+	await load_around(spawn.origin, func() -> void:
+		# About nine chunks are close enough to load. Each has some pieces that wait in the queue.
+		progress = minf(0.6 + 0.4 * _chunks.size() / 9.0 - 0.0005 * _queue.size(), 0.99)
+		await after_step.call())
 
 
 func _process(delta: float) -> void:
@@ -80,6 +89,42 @@ func load_around(at: Vector3, after_step: Callable) -> void:
 	while not _update_chunks(at, true):
 		await after_step.call()
 	set_process(true)
+
+
+## Trees in the squares around a place.
+func trees_near(at: Vector3) -> int:
+	var count := 0
+	var step := ChunkBuilder.SIZE / ChunkBuilder.NEAR_CELLS
+	var middle := Vector2i(floori(at.x / step), floori(at.z / step))
+	for x in range(middle.x - 1, middle.x + 2):
+		for z in range(middle.y - 1, middle.y + 2):
+			var key := Vector2i(floori(float(x) / ChunkBuilder.NEAR_CELLS), floori(float(z) / ChunkBuilder.NEAR_CELLS))
+			if _builders.has(key):
+				var inside := Vector2i(x, z) - key * ChunkBuilder.NEAR_CELLS
+				count += (_builders[key] as ChunkBuilder).tree_count[inside.x + inside.y * ChunkBuilder.NEAR_CELLS]
+	return count
+
+
+## Position of the closest thing that makes a sound, or null.
+func closest_source(at: Vector3, kind: String, reach: float) -> Variant:
+	var number := (_index.prop_kinds as Array).find(kind)
+	var found: Variant = null
+	for key: Vector2i in _builders:
+		if _distance(key, at) > reach:
+			continue
+		for source: Array in (_builders[key] as ChunkBuilder).sources:
+			if source[1] == number and at.distance_to(source[0]) < reach:
+				reach = at.distance_to(source[0])
+				found = source[0]
+	return found
+
+
+## Position of a landmark, or null.
+func landmark_at(id: String) -> Variant:
+	for info: Dictionary in _index.landmarks:
+		if info.id == id:
+			return Vector3(info.x, StreetKit.CURB, info.z)
+	return null
 
 
 ## Landmarks that the player can jump to.

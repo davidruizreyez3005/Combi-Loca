@@ -16,6 +16,18 @@ var houses := {}
 var props: Array[MeshBuilder] = []
 ## The number of the only prop you can drive through.
 var gas_station := -1
+## The numbers of the props that make a sound.
+var loud: Array[int] = []
+
+
+## How much is built, from 0 to 1.
+func done(prop_kinds: Array) -> float:
+	var all := prop_kinds.size()
+	var built := props.size()
+	for floors: int in VARIANTS:
+		all += VARIANTS[floors]
+		built += (houses.get(floors, []) as Array).size()
+	return minf(float(built) / all, 1.0)
 
 
 ## Build a few per call, so the loading screen stays alive. Returns true when done.

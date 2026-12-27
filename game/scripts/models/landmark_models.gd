@@ -45,6 +45,7 @@ static func build(id: String, coarse := false) -> MeshBuilder:
 		"pulpo": PlaygroundModels.octopus(mesh)
 		"barquito": PlaygroundModels.ship(mesh)
 		"castillito": PlaygroundModels.castle(mesh)
+		"cabeza_juarez": GiantHeadModel.build(mesh)
 		"locomotora": PlaygroundModels.locomotive(mesh)
 	return mesh
 
@@ -68,11 +69,12 @@ static func solids(id: String) -> Array[PackedVector2Array]:
 		"cuitlahuac": return [_rect(0, 0, 6, 6)]
 		"hidalgo": return [_rect(0, 0, 3.2, 5.0)]
 		"morelos": return [_oval(3.0, 3.0)]
-		"sor_juana": return [_oval(4.3, 4.3)]
+		"sor_juana": return [_oval(5.3, 5.3)]
 		"antimonumenta": return [_rect(0, 0, 1.0, 0.5), _rect(6.4, -0.5, 0.5, 0.5), _rect(9.0, 0.2, 0.5, 0.5), _rect(11.6, -0.5, 0.5, 0.5)]
 		"pulpo": return [_oval(7.0, 7.0), _rect(-4.4, 9.6, 4.6, 0.3), _rect(4.4, 9.6, 4.6, 0.3)]
 		"barquito": return [_rect(0, 0, 5.6, 12.6), _rect(4.6, 6.4, 0.5, 0.5), _rect(4.2, -12.6, 2.2, 2.2)]
 		"castillito": return [_rect(0, -0.5, 23.2, 10), _rect(0, 4.5, 4.8, 2.2)]
+		"cabeza_juarez": return [_rect(0, 0, 15.9, 6.0)]
 		"locomotora": return [_rect(0, -0.3, 2.6, 16.4)]
 	return []
 

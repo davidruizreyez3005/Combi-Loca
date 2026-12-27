@@ -6,10 +6,11 @@ uniform vec3 line_color : source_color = vec3(0.08, 0.03, 0.1);
 uniform vec3 fog_color : source_color = vec3(1.0);
 uniform float fog_start = 90.0;
 uniform float fog_end = 280.0;
-// World width at 1 m, and its limits, so far lines stay thin but visible.
+// World width at 1 m, and its limits. The upper limit must be more than a pixel at the distance
+// where outlines end (CityMap.OUTLINE_VIEW), or far lines break up into dashes.
 uniform float width = 0.0035;
 uniform float min_width = 0.02;
-uniform float max_width = 0.12;
+uniform float max_width = 0.32;
 
 varying float fog_amount;
 

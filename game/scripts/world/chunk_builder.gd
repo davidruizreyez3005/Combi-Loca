@@ -16,12 +16,9 @@ const FENCE_HEIGHT := 2.5
 const WALL_HEIGHT := 9.0
 const EDGE_HEIGHT := 30.0
 const WATER := Color("5cc0d6")
-const FENCE := Color("c9b3b8")
 ## Colors of steel fences: university, stadium, others.
 const BARS := [Color("1f9a92"), Color("2f52b8"), Color("fff3d6")]
 const PATH := Color("cbb7c0")
-const MARKET := [Color("ff8fb8"), Color("ffb347"), Color("7fd6a8"), Color("5cc0d6"),
-	Color("ffe08a"), Color("d78be0"), Color("ff7f6e"), Color("8fa8ff")]
 
 class Part:
 	var kind := "world"
@@ -38,6 +35,10 @@ var post_faces := PackedVector3Array()
 var potholes: Array[Vector3] = []
 ## People who live here, as [position, heading, kind, walking distance].
 var people: Array = []
+## Things that make a sound, as [position, number of the prop].
+var sources: Array = []
+## Trees in each near cell, for the birds.
+var tree_count := PackedInt32Array()
 
 var _near: Array[MeshBuilder] = []
 var _fine: Array[MeshBuilder] = []
@@ -48,6 +49,7 @@ func build(path: String, corner: Vector2, stock: ModelStock) -> void:
 	data = ChunkData.load_file(path)
 	if data == null:
 		return
+	tree_count.resize(NEAR_CELLS * NEAR_CELLS)
 	for i in NEAR_CELLS * NEAR_CELLS:
 		_near.append(MeshBuilder.new())
 		_fine.append(MeshBuilder.new())
@@ -55,7 +57,7 @@ func build(path: String, corner: Vector2, stock: ModelStock) -> void:
 		_middle.append(MeshBuilder.new())
 	_ground()
 	_shadows()
-	_houses(stock)
+	_houses(stock, corner)
 	_street(corner)
 	_walls_and_fences()
 	_places()
@@ -141,7 +143,7 @@ func _picture(row: PackedFloat32Array, low: float, high: float, uv: Rect2) -> vo
 func _ground() -> void:
 	var mesh := MeshBuilder.new()
 	mesh.quad(Vector3(0, 0, SIZE), Vector3(SIZE, 0, SIZE), Vector3(SIZE, 0, 0), Vector3.ZERO, StreetKit.ASPHALT)
-	for strip: Array in [["curb", 0.0, StreetKit.CURB, StreetKit.CURB_COLOR], ["fence", StreetKit.CURB, FENCE_HEIGHT, FENCE]]:
+	for strip: Array in [["curb", 0.0, StreetKit.CURB, StreetKit.CURB_COLOR], ["fence", StreetKit.CURB, FENCE_HEIGHT, WallKit.PLOT]]:
 		for row in data.rows(strip[0]):
 			var a := Vector3(row[0], strip[1], row[1])
 			var b := Vector3(row[2], strip[1], row[3])
@@ -176,36 +178,27 @@ func _ground() -> void:
 ## Buildings with a real footprint on the map: markets, schools, halls.
 func _buildings(mesh: MeshBuilder) -> void:
 	for row in data.rows("building_walls"):
-		var a := Vector3(row[0], 0, row[1])
-		var b := Vector3(row[2], 0, row[3])
-		var height := row[4]
-		var color: Color = MARKET[int(row[5]) % MARKET.size()]
-		var along := (b - a).normalized()
-		var out := Vector3(-along.z, 0, along.x)
-		if row[6] > 0.5:
+		var x := (row[0] + row[2]) * 0.5
+		var z := (row[1] + row[3]) * 0.5
+		if int(row[6]) == WallKit.Look.OPEN_ROOF:
 			# A roof on posts.
+			var a := Vector3(row[0], 0, row[1])
+			var b := Vector3(row[2], 0, row[3])
+			var height := row[4]
+			var color: Color = WallKit.COLORS[int(row[5]) % WallKit.COLORS.size()]
 			mesh.quad(a + Vector3.UP * (height - 0.6), b + Vector3.UP * (height - 0.6), b + Vector3.UP * height, a + Vector3.UP * height, color)
 			mesh.quad(b + Vector3.UP * (height - 0.6), a + Vector3.UP * (height - 0.6), a + Vector3.UP * height, b + Vector3.UP * height, color)
 			mesh.box(a + Vector3.UP * height * 0.5, Vector3(0.25, height, 0.25), StreetKit.POLE)
 			continue
-		mesh.quad(a, b, b + Vector3.UP * height, a + Vector3.UP * height, color)
-		var length := a.distance_to(b)
-		var strip := func(from: float, to: float, low: float, high: float, depth: float, tint: Color) -> void:
-			var left := a + along * from + out * depth
-			var right := a + along * to + out * depth
-			mesh.quad(left + Vector3.UP * low, right + Vector3.UP * low, right + Vector3.UP * high, left + Vector3.UP * high, tint)
-		strip.call(0.0, length, 0.15, 1.1, 0.03, color.darkened(0.35))
-		strip.call(0.0, length, height - 0.45, height, 0.05, Color("fff7ea"))
-		var bays := int(length / 5.0)
-		for i in bays:
-			var middle := (i + 0.5) * length / bays
-			if i % 4 == 1:
-				strip.call(middle - 1.4, middle + 1.4, 0.15, 2.7, 0.06, HouseBuilder.GATES[i % 6])
-			else:
-				strip.call(middle - 1.3, middle + 1.3, height * 0.42, height * 0.7, 0.05, HouseBuilder.GLASS)
+		WallKit.building(mesh, _middle_cell(x, z), _near_cell(x, z), row)
 	var roof := data.points("building_roofs")
 	for i in range(0, roof.size(), 3):
 		mesh.triangle(roof[i + 2], roof[i + 1], roof[i], HouseBuilder.CONCRETE)
+	for row in data.rows("sides"):
+		var cell := _cell((row[0] + row[2]) * 0.5, (row[1] + row[3]) * 0.5, NEAR_CELLS)
+		WallKit.side(_near[cell], _fine[cell], row)
+	for row in data.rows("plots"):
+		WallKit.plot(_near_cell((row[0] + row[2]) * 0.5, (row[1] + row[3]) * 0.5), row, FENCE_HEIGHT)
 
 
 func _shadows() -> void:
@@ -219,7 +212,7 @@ func _shadows() -> void:
 	_add("shadow", arrays)
 
 
-func _houses(stock: ModelStock) -> void:
+func _houses(stock: ModelStock, corner: Vector2) -> void:
 	var far := MeshBuilder.new()
 	for row in data.rows("lots"):
 		var list: Array = stock.houses[int(row[5])]
@@ -235,6 +228,8 @@ func _houses(stock: ModelStock) -> void:
 	for row in data.rows("props"):
 		var place := Transform3D(Basis(Vector3.UP, row[2]), Vector3(row[0], row[4], row[1]))
 		_near_cell(row[0], row[1]).append(stock.props[int(row[3])], place)
+		if stock.loud.has(int(row[3])):
+			sources.append([Vector3(row[0] + corner.x, StreetKit.CURB, row[1] + corner.y), int(row[3])])
 		if int(row[3]) == stock.gas_station:
 			for island: Rect2 in StreetProps.PUMP_ISLANDS:
 				var middle := island.get_center()
@@ -293,6 +288,8 @@ func _street(corner: Vector2) -> void:
 	for row in data.rows("trees"):
 		var at := Vector3(row[0], StreetKit.CURB, row[1])
 		var mesh := _middle_cell(row[0], row[1])
+		if int(row[4]) != 3:
+			tree_count[_cell(row[0], row[1], NEAR_CELLS)] += 1
 		# The kinds are named in tools/osm/bake.py.
 		match int(row[4]):
 			0: StreetKit.tree(mesh, at, row[2], row[3])

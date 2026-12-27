@@ -46,6 +46,9 @@ static func add(mesh: MeshBuilder, place: Transform3D, width: float, depth: floa
 				BLOCK_GRAY, false, CONCRETE)
 	mesh.hull_box(Vector3(0, height * 0.5, back), Vector3(width, height, depth))
 	_panel(mesh, 0, 0.0, width, 0.9, 0.02, trim)
+	# A dark joint at both ends, because the outline hides inside the house next door.
+	for side: float in [-1.0, 1.0]:
+		_panel(fine, side * (width * 0.5 - 0.02), 0.0, 0.05, height, 0.03, DARK)
 
 	if shop:
 		_storefront(mesh, fine, width, height, rng, far, brand)
@@ -130,7 +133,7 @@ static func _storefront(mesh: MeshBuilder, fine: MeshBuilder, width: float, heig
 	var stripes := 6
 	for i in stripes:
 		var from := -w * 0.5 + w * i / stripes
-		_awning(mesh, from, from + w / stripes, awning if i % 2 == 0 else Color("fff7ea"), 1.0)
+		awning(mesh, from, from + w / stripes, awning if i % 2 == 0 else Color("fff7ea"), 1.0)
 	if brand:
 		return
 	var sign := minf(w, 7.6)
@@ -177,7 +180,8 @@ static func blade(mesh: MeshBuilder, center: Vector3, size: Vector2, uv: Rect2) 
 		mesh.quad(at - x - y, at + x - y, at + x + y, at - x + y, Color.WHITE, uv)
 
 
-static func _awning(mesh: MeshBuilder, from: float, to: float, color: Color, reach: float) -> void:
+## One stripe of cloth over the sidewalk.
+static func awning(mesh: MeshBuilder, from: float, to: float, color: Color, reach: float) -> void:
 	var a := Vector3(from, 2.45, reach)
 	var b := Vector3(to, 2.45, reach)
 	var c := Vector3(to, 2.85, 0.05)
@@ -200,7 +204,7 @@ static func _shop(mesh: MeshBuilder, fine: MeshBuilder, width: float, rng: Rando
 	for i in stripes:
 		var from := -w * 0.5 + w * i / stripes
 		var to := from + w / stripes
-		_awning(mesh, from, to, awning if i % 2 == 0 else Color("fff7ea"), 1.0)
+		awning(mesh, from, to, awning if i % 2 == 0 else Color("fff7ea"), 1.0)
 	_panel(mesh, 0, 2.95, minf(w, 5.4), 1.3, 0.1, Color.WHITE, Toon.sign_uv(rng.randi() % Toon.SIGN_COUNT))
 
 
@@ -221,9 +225,9 @@ static func _upper_floor(mesh: MeshBuilder, fine: MeshBuilder, level: int, width
 		# Window bars, like in every house of the barrio.
 		if level < 3:
 			for i in 4:
-				_panel(fine, x - 0.72 + i * 0.48, y - 0.05, 0.04, 1.35, 0.13, trim.darkened(0.45))
+				_panel(fine, x - 0.72 + i * 0.48, y - 0.05, 0.06, 1.35, 0.13, trim.darkened(0.45))
 			for bar: float in [0.6]:
-				_panel(fine, x, y + bar, 1.55, 0.05, 0.135, trim.darkened(0.45))
+				_panel(fine, x, y + bar, 1.55, 0.07, 0.135, trim.darkened(0.45))
 	if not bare and rng.randf() < 0.25 and level > 1:
 		mesh.box(Vector3(0, y - 0.35, 0.45), Vector3(width * 0.85, 0.16, 0.9), trim)
 		mesh.box(Vector3(0, y + 0.42, 0.86), Vector3(width * 0.85, 0.09, 0.08), trim.darkened(0.3))
@@ -245,6 +249,7 @@ static func _roof(mesh: MeshBuilder, fine: MeshBuilder, width: float, depth: flo
 				fine.quad(foot + Vector3(0, 0, 0.03), foot - Vector3(0, 0, 0.03), tip - Vector3(0, 0, 0.03), tip + Vector3(0, 0, 0.03), RUST)
 	else:
 		mesh.box(Vector3(0, height + 0.25, -0.1), Vector3(width, 0.5, 0.2), CONCRETE)
+		mesh.hull_box(Vector3(0, height + 0.25, -0.1), Vector3(width, 0.5, 0.2))
 	# Tinaco on its base.
 	var at := Vector3(rng.randf_range(-0.3, 0.3) * width, height, -rng.randf_range(2.0, depth * 0.45))
 	mesh.box(at + Vector3(0, 0.3, 0), Vector3(1.3, 0.6, 1.3), BLOCK_GRAY)

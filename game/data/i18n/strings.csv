@@ -1,5 +1,9 @@
 keys,es,en
-LOADING,"Aguanta, ya casi arranca...","Hang on, almost running..."
+LOADING_1,"Aguanta, ya casi arranca...","Hang on, almost running..."
+LOADING_2,"Ajustando las bocinas del Sonido...","Tuning the sound system..."
+LOADING_3,"Echándole agua al radiador...","Topping up the radiator..."
+LOADING_4,"Barriendo López Mateos...","Sweeping López Mateos..."
+LOADING_5,"Súbale, hay lugares...","Hop on, there are seats..."
 VEHICLE_COMBI,Combi,Combi van
 BTN_GAS,PÍSALE,GAS
 BTN_BRAKE,FRENO,BRAKE
@@ -97,6 +101,7 @@ MODEL_ANTIMONUMENTA,Antimonumenta,Antimonumenta
 MODEL_PULPO,El Pulpo,El Pulpo (the Octopus)
 MODEL_BARQUITO,El Barquito,El Barquito (the Little Ship)
 MODEL_CASTILLITO,El Castillito,El Castillito (the Little Castle)
+MODEL_CABEZA_JUAREZ,Cabeza de Juárez,Cabeza de Juárez (giant head)
 MODEL_LOCOMOTORA,Locomotora 272,Locomotive 272
 MODEL_MEXIBUS,Estación del Mexi-Busote,Mexi-Busote station
 MENU_STATS,Datos de rendimiento: %s,Performance numbers: %s

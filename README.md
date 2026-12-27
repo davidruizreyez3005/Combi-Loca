@@ -91,6 +91,11 @@ positions and what stands in parks are numbers in [tools/osm/styles.json](tools/
 The parody businesses are in [tools/osm/places.json](tools/osm/places.json). To change a name, a joke or
 a color, edit its line and run `node tools/art/build_atlas.js`. The map does not need to be made again.
 
+## Redraw the cover and the icon
+
+`node tools/art/build_splash.js` draws the cover, the start screen and the layers of the icon.
+`python3 tools/audio/make_placeholders.py` makes the placeholder sounds again.
+
 ## More
 
 - [Design, folders and risks](docs/DESIGN.md)

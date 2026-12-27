@@ -16,6 +16,7 @@ const LOTS := 12
 
 var spawn := Transform3D.IDENTITY
 var potholes: Array[Vector3] = []
+var progress := 0.5
 var pothole_depth := 0.0
 var vertex_count := 0
 

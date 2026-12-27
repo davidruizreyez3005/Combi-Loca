@@ -31,13 +31,13 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 | El Barquito | Way 552229542 is the outline of the ship, way 552229124 the park. Shape from [Crónica](https://www.cronica.com.mx/notas-un_barco_navega_nuevamente_los_mares_de_neza-972031-2016.html) | The place of the hoops, the palapa and the mushroom shower |
 | El Castillito | A node in the map, in the Parque del Castillo | Which way the door looks. The dragon and the ogre are my own drawings, not copies of the real murals. |
 | Locomotive 272 | A node in the map, in the Parque del Pueblo. Shape from [the class of the locomotive](https://www.steamlocomotive.com/locobase.php?country=Mexico&wheel=2-8-0) | No open photo found: its colors, which way it points, and whether it still has its tender |
+| Cabeza de Juárez | The outline of the monument in the map, way 1172891140, in Iztapalapa. Size from [Chilango](https://www.chilango.com/agenda/otros/como-llego-la-cabeza-de-juarez-a-iztapalapa-y-que-esconde-dentro/) and [the city government](https://mexicocity.cdmx.gob.mx/venues/cabeza-de-juarez-monument-museum/?lang=es). Shape from [a photo of 2024](https://commons.wikimedia.org/wiki/File:CabezaJuarez20240330_ohs03.jpg) and [an older one](https://commons.wikimedia.org/wiki/File:Juarez_de_acero_-_panoramio.jpg). It looks to the north-north-east, toward the avenue. | It stands about 1 km outside Neza, so the real street that continues López Mateos (Juan Crisóstomo Bonilla) can now be driven up to it. The rays on the base are my own, not a copy of the mural. Is the base painted on the back too? |
 | Mexibús stations | The 44 real platforms in the map. Shape from [photos](https://commons.wikimedia.org/wiki/File:Mexibus_El_Castillo.jpg) | All use one model, without the ramps at the ends |
 
 ### Real monuments without a place yet
 
 - **Benito Juárez**, a stone statue on round gray and yellow steps with white columns around it: [a photo exists](https://suenos-atrevidos-d.wixsite.com/cdnezahualcoyotl/criticas), but not where it is.
 - **Moctezuma**, near the Palacio according to [Wikipedia](https://es.wikipedia.org/wiki/Municipio_de_Nezahualc%C3%B3yotl): no photo and no exact place.
-- **Cabeza de Juárez**, the giant head: real place known (way 1172891140), but it is just outside, in Iztapalapa. It can be seen from the border.
 
 ### Sources of street photos
 

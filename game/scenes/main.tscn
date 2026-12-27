@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="7"]
 
+[ext_resource type="Script" path="res://scripts/ui/loading_screen.gd" id="8"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(1, 0.773, 0.541, 1)
@@ -38,8 +40,8 @@ script = ExtResource("6")
 [node name="PauseMenu" type="Control" parent="UI"]
 script = ExtResource("7")
 
-[node name="Loading" type="ColorRect" parent="UI"]
+[node name="Loading" type="Control" parent="UI"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.13, 0.07, 0.16, 1)
+script = ExtResource("8")

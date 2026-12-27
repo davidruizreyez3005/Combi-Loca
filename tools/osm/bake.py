@@ -55,7 +55,7 @@ MARGIN = 300.0
 # Height of each flat layer, in meters.
 FLAT = {"water": CURB, "walk": CURB, "grass": CURB, "path": CURB, "shadow_walk": CURB + 0.02, "shadow_road": 0.025}
 # Vertical strips, stored as segments. ChunkBuilder knows their heights.
-STRIPS = ("curb", "fence", "collision", "edge", "bardas", "big_signs", "bars")
+STRIPS = ("curb", "fence", "collision", "edge", "bardas", "big_signs", "bars", "sides", "plots")
 # Streets with a business in almost every building.
 BUSY_STREETS = ("primary", "secondary", "trunk", "tertiary")
 SHOP = 10  # Added to the floors of a house that is a business. Twice when the map says which one.
@@ -63,6 +63,14 @@ SHOP = 10  # Added to the floors of a house that is a business. Twice when the m
 PUBLIC = ("school", "kindergarten", "college", "hospital", "police", "library", "fire_station", "place_of_worship",
           "community_centre", "townhall", "theatre", "arts_centre")
 ON_WALL, ON_POLE, FLAT_ON_WALL = 0.0, 1.0, 2.0  # How a sign of a place hangs.
+# How the wall of a mapped building looks, the seventh column of "building_walls". WallKit draws them.
+BLIND, OPEN_ROOF, HOME, SCHOOL, MARKET, WAREHOUSE, CHURCH = range(7)
+WALL_OF = {
+    SCHOOL: ("school", "kindergarten", "college", "university", "hospital", "clinic", "public", "civic", "government", "office", "dormitory"),
+    MARKET: ("retail", "commercial", "supermarket", "kiosk", "shop", "marketplace", "mall", "service", "fuel"),
+    WAREHOUSE: ("industrial", "warehouse", "hangar", "factory", "garage", "garages", "shed", "train_station", "transportation", "sports_hall", "sports_centre", "stadium", "grandstand"),
+    CHURCH: ("church", "cathedral", "chapel", "religious", "place_of_worship", "temple", "monastery"),
+}
 # Land without generated houses, because something else is really there.
 OPEN_LAND = {
     "amenity": ("school", "kindergarten", "hospital", "marketplace", "university", "college", "grave_yard", "parking", "clinic", "bus_station"),
@@ -268,7 +276,14 @@ class Baker:
                  for way in root.findall("way") if way.get("id") in wanted]
         self.border = max(polygonize(unary_union(lines)), key=lambda p: p.area)
         # Streets on the border belong to both sides, so all of them can be driven.
-        self.area = self.border.buffer(18).simplify(3)
+        self.area = self.border.buffer(18)
+        # Real streets outside that lead to a landmark next door.
+        for extra in self.style["annexes"]:
+            lines = [LineString([self.nodes[n.get("ref")] for n in way.findall("nd")]) for way in root.findall("way")
+                     if any(t.get("k") == "name" and t.get("v") == extra["street"] for t in way.findall("tag"))]
+            more = [Point(extra["at"]).buffer(extra["radius"]), *[line.buffer(extra["side"]) for line in lines]]
+            self.area = max(polygons(unary_union([self.area, *more]).buffer(8).buffer(-8)), key=lambda p: p.area)
+        self.area = self.area.simplify(3)
         self.region = Polygon(self.area.buffer(MARGIN).simplify(5).exterior)
 
     def read_landmarks(self):
@@ -416,6 +431,9 @@ class Baker:
         self.plan_platforms()
         self.near_buildings = Near([b["shape"] for b in self.buildings] + [p[0] for p in self.platforms])
         self.near_open = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, OPEN_LAND)])
+        self.near_kinds = {kind: Near([a["shape"] for a in self.areas if "building" not in a["tags"] and a["tags"].get("amenity") in names])
+                           for kind, names in WALL_OF.items() if kind != CHURCH}
+        self.near_markets = Near([b["shape"] for b in self.buildings if self.look_of(b["tags"], b["shape"]) == MARKET])
         self.near_no_wall = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, NO_WALL)])
         self.kinds = [self.kind_of_block(block) for block in self.blocks]
         self.others = STRtree([r["line"] for r in self.roads])
@@ -662,14 +680,14 @@ class Baker:
                         self.add("bars", (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (*p, *q, info["color"]))
 
     def bake_bardas(self, part, lots):
-        """Ads painted on the long walls of schools, plots and factories."""
+        """The free walls of schools, plots and factories, and the ads painted on the long ones."""
         free = part.buffer(-0.3, join_style="mitre").boundary.difference(unary_union(lots).buffer(0.8) if lots else Point(0, 0))
         free = free.difference(self.near_buildings.union(part).buffer(0.4))
         for line in getattr(free, "geoms", [free]):
             points = list(line.coords)
             for a, b in zip(points, points[1:]):
                 length = math.dist(a, b)
-                if length < 10:
+                if length < 2.5:
                     continue
                 d = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
                 middle = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
@@ -680,7 +698,9 @@ class Baker:
                 for i in range(count):
                     at = (i + 0.5) * length / count
                     x, z = a[0] + d[0] * at, a[1] + d[1] * at
-                    if self.rng.random() < 0.45 and not self.marks.around(Point(x, z), 6.0):
+                    half = length / count / 2
+                    self.add("plots", x, z, (x - d[0] * half, z - d[1] * half, x + d[0] * half, z + d[1] * half))
+                    if length >= 10 and self.rng.random() < 0.45 and not self.marks.around(Point(x, z), 6.0):
                         self.add("bardas", x, z, (x - d[0] * 4.24, z - d[1] * 4.24, x + d[0] * 4.24, z + d[1] * 4.24, self.rng.randrange(60)))
 
     def tidy_all(self):
@@ -944,6 +964,8 @@ class Baker:
         self.add_outline("curb", block)
         inner = block.buffer(-self.style["sidewalk"], join_style="mitre").difference(paths.buffer(0.5))
         inner = inner.difference(self.clear)
+        # Customers must get in, so there is no wall in front of shops and markets.
+        inner = inner.difference(self.near_markets.union(block).buffer(6, join_style="mitre"))
         taken = unary_union([self.near_buildings.union(block), open_ground])
         for part in polygons(inner):
             if part.area < 25:
@@ -967,7 +989,7 @@ class Baker:
         for ring in (outline.exterior, *outline.interiors):
             points = list(ring.coords)
             edges += [(a, b) for a, b in zip(points, points[1:]) if math.dist(a, b) > 5]
-        placed = []
+        placed, self.fresh = [], []
         for a, b in sorted(edges, key=lambda e: -math.dist(*e)):
             length = math.dist(a, b)
             along = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
@@ -996,7 +1018,24 @@ class Baker:
                 else:
                     step = 2.0
                 position += step
+        for lot, floors, variant in self.fresh:
+            self.bake_sides(inner, lot, floors, variant, placed)
         return placed
+
+    def bake_sides(self, inner, lot, floors, variant, placed):
+        """The side walls of a house that can be seen from the street: at corners and next to open plots."""
+        p = list(lot.exterior.coords)[:4]
+        for front, back, other in ((p[0], p[3], p[1]), (p[1], p[2], p[0])):
+            depth, width = math.dist(front, back), math.dist(front, other)
+            out = ((front[0] - other[0]) / width, (front[1] - other[1]) / width)
+            spots = [Point(front[0] + (back[0] - front[0]) * t + out[0] * 0.8, front[1] + (back[1] - front[1]) * t + out[1] * 0.8) for t in (0.12, 0.5)]
+            if any(o is not lot and any(o.contains(s) for s in spots) for o in placed) or any(self.near_buildings.union(s).contains(s) for s in spots):
+                continue
+            street = not inner.contains(Point(spots[1].x + out[0] * 1.5, spots[1].y + out[1] * 1.5))
+            # Left to right as seen from outside.
+            d = ((back[0] - front[0]) / depth, (back[1] - front[1]) / depth)
+            a, b = (front, back) if -d[1] * out[0] + d[0] * out[1] > 0 else (back, front)
+            self.add("sides", *lot.centroid.coords[0], (*a, *b, floors, variant, 1.0 if street else 0.0))
 
     @staticmethod
     def half_thickness(shape):
@@ -1014,6 +1053,7 @@ class Baker:
         floors = 2 if roll < 0.5 else 3 if roll < 0.9 else 4
         variant = self.rng.randrange(1 << 16)
         self.lots.append((shape, floors * FLOOR + 0.25))
+        self.fresh.append((shape, floors, variant))
         if self.rng.random() < 0.8 and self.on_avenue(x, z, (-inward[0], -inward[1])):
             floors += SHOP
         self.add("lots", x, z, (x, z, angle, width, depth, floors, variant))
@@ -1027,18 +1067,23 @@ class Baker:
         x, z = shape.representative_point().coords[0]
         open_roof = info.get("building") == "roof"
         color = self.rng.randrange(8)
+        look = OPEN_ROOF if open_roof else self.look_of(info, shape)
         for piece in polygons(shape):
             for segment in ring_segments(piece, 40.0):
-                self.add("building_walls", x, z, (*segment, height, color, 1.0 if open_roof else 0.0))
                 a, b = segment[:2], segment[2:]
                 length = math.dist(a, b)
-                if open_roof or known or length < 9 or height < 5 or info.get("building") in ("school", "church", "cathedral", "house"):
-                    continue
-                d = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+                d = ((b[0] - a[0]) / max(length, 0.01), (b[1] - a[1]) / max(length, 0.01))
                 middle = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+                beside = Point(middle[0] - d[1] * 1.2, middle[1] + d[0] * 1.2)
+                blind = not open_roof and self.near_buildings.union(beside).contains(beside)
+                row = [*segment, height, color, BLIND if blind else look, 0.0]
+                self.add("building_walls", x, z, row)
+                if open_roof or known or length < 9 or height < 5 or look in (SCHOOL, CHURCH) or info.get("building") == "house":
+                    continue
                 # A sign over the windows of every big wall that looks at an avenue.
                 if self.on_avenue(*middle, (-d[1], d[0]), 22.0):
                     half = min(length * 0.42, 6.0, (height - 0.6) * 0.62)
+                    row[7] = half  # Windows leave room for the sign.
                     low = height - 0.55 - half * 0.5
                     self.add("big_signs", x, z, (middle[0] - d[0] * half, middle[1] - d[1] * half, middle[0] + d[0] * half,
                                                  middle[1] + d[1] * half, self.rng.randrange(1 << 12), low))
@@ -1047,6 +1092,18 @@ class Baker:
             if not open_roof:
                 self.add_outline("collision", piece)
                 self.lots.append((piece, height))
+
+    def look_of(self, info, shape):
+        """The kind of wall, from the tags of the building or of the land around it."""
+        names = [info.get(k) for k in ("building", "amenity", "office")] + (["shop"] if "shop" in info else [])
+        for kind, known in WALL_OF.items():
+            if any(name in known for name in names):
+                return kind
+        middle = shape.representative_point()
+        for kind, near in self.near_kinds.items():
+            if near.union(middle).contains(middle):
+                return kind
+        return WAREHOUSE if shape.area > 900 and "building:levels" not in info else HOME
 
     def bake_shadows(self, index):
         """Cartoon shadows: each footprint swept along the sun direction."""

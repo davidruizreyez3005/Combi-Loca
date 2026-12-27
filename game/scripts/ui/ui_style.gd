@@ -3,6 +3,7 @@ extends RefCounted
 ## Fonts and colors shared by the interface.
 
 const FONT: Font = preload("res://assets/fonts/LilitaOne-Regular.ttf")
+const CLICK: AudioStreamWAV = preload("res://assets/audio/placeholder_click.wav")
 const INK := Color("21122a")
 const CREAM := Color("fff3d6")
 const PINK := Color("f0437a")
@@ -34,6 +35,13 @@ static func button(size: int, color := TEAL) -> Button:
 	var focus := _box(Color.TRANSPARENT)
 	focus.border_color = YELLOW
 	node.add_theme_stylebox_override("focus", focus)
+	var click := AudioStreamPlayer.new()
+	click.stream = CLICK
+	click.volume_db = -8.0
+	node.add_child(click)
+	node.pressed.connect(func() -> void:
+		if click.is_inside_tree():
+			click.play())
 	return node
 
 

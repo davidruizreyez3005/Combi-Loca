@@ -6,7 +6,7 @@ extends Node3D
 @onready var _hud: Hud = $UI/Hud
 @onready var _touch: TouchControls = $UI/TouchControls
 @onready var _menu: PauseMenu = $UI/PauseMenu
-@onready var _loading: ColorRect = $UI/Loading
+@onready var _loading: LoadingScreen = $UI/Loading
 
 var ready_to_play := false
 var _places: PlacesMenu
@@ -23,7 +23,6 @@ func _ready() -> void:
 	_menu.hide()
 	_touch.hide()
 	_hud.hide()
-	_show_loading()
 	GameSettings.apply(get_tree())
 	var started := Time.get_ticks_msec()
 	await get_tree().process_frame
@@ -31,7 +30,9 @@ func _ready() -> void:
 	_world.name = "World"
 	add_child(_world)
 	move_child(_world, 0)
-	await _world.build(func() -> void: await get_tree().process_frame)
+	await _world.build(func() -> void:
+		_loading.show_progress(_world.progress)
+		await get_tree().process_frame)
 
 	_vehicle.setup(VehicleSpec.load_id("combi"))
 	_vehicle.potholes = _world.potholes
@@ -47,6 +48,9 @@ func _ready() -> void:
 	if _world is CityMap:
 		_world.focus = _vehicle
 		_hud.city = _world
+		var around := CitySound.new()
+		add_child(around)
+		around.setup(_world, _vehicle)
 
 	_hud.pause_pressed.connect(_set_paused.bind(true))
 	_menu.resume_pressed.connect(_set_paused.bind(false))
@@ -56,7 +60,7 @@ func _ready() -> void:
 	_menu.map_pressed.connect(_change_map)
 	_menu.models_pressed.connect(_open_viewer)
 	GameSettings.apply(get_tree())
-	_loading.hide()
+	_loading.close()
 	_hud.show()
 	_touch.show()
 	ready_to_play = true
@@ -135,15 +139,6 @@ func _restart() -> void:
 	_set_paused(false)
 
 
-func _show_loading() -> void:
-	var text := UiStyle.label(52, UiStyle.YELLOW)
-	text.text = tr("LOADING")
-	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_loading.add_child(text)
-
-
 func _change_map() -> void:
 	GameSettings.practice = not GameSettings.practice
 	GameSettings.save_file()
@@ -177,14 +172,14 @@ func _travel(place: Dictionary) -> void:
 
 func move_to(where: Transform3D) -> void:
 	ready_to_play = false
-	_loading.show()
+	_loading.open()
 	_vehicle.freeze = true
 	_vehicle.place(where)
 	await _world.load_around(where.origin, func() -> void: await get_tree().process_frame)
 	_vehicle.freeze = false
 	_vehicle.place(where)
 	_camera.snap()
-	_loading.hide()
+	_loading.close()
 	ready_to_play = true
 
 

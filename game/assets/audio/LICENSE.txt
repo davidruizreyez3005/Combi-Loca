@@ -1,7 +1,8 @@
 Files named placeholder_*.wav
 
 Original sounds synthesized for "NEZA: Puro Barrio" by
-tools/audio/make_placeholders.py. No recordings or samples were used.
+tools/audio/make_placeholders.py. No recordings or samples were used, and
+the cumbia (placeholder_cumbia_loop.wav) is an original piece.
 Same license as the project.
 
 They are PLACEHOLDERS, to be replaced by real recordings.

@@ -7,8 +7,8 @@ Data: © OpenStreetMap contributors, Open Database License 1.0.
 ## From OpenStreetMap
 
 - The municipality: 62.7 km²
-- 1504 km of streets, 1688 different names
-- 19849 mapped buildings, 910 camellones, parks and islands
+- 1509 km of streets, 1693 different names
+- 19886 mapped buildings, 936 camellones, parks and islands
 - 133 traffic lights
 
 ## Businesses and public places
@@ -30,8 +30,8 @@ The positions are from OpenStreetMap. The names are parodies from `tools/osm/pla
 | OFICINA DE GOBIERNO | 10 |
 | LA ÚLTIMA Y NOS VAMOS | 10 |
 | BANCO MAYA | 9 |
-| BODEGA AY GÜERA | 8 |
 | BEBEVÁ | 8 |
+| BODEGA AY GÜERA | 7 |
 | VETERINARIA FIRULAIS | 7 |
 | BANCO DEL BUEN ESTAR | 7 |
 | SÚPER BRUTO | 6 |
@@ -80,21 +80,21 @@ The positions are from OpenStreetMap. The names are parodies from `tools/osm/pla
 | CORREITOS | 1 |
 | Invented local shops | 186 |
 
-50 gas stations have a roof and pumps. 4 places had no room for a sign.
+50 gas stations have a roof and pumps. 5 places had no room for a sign.
 
 ## Generated, not from the map
 
-- 204472 houses, along the real blocks
-- 22053 trees, palms and bushes, 42058 poles, 1324 topes, 2327 potholes
-- 31783 parked vehicles, stalls and things on the sidewalk, 29778 people
+- 205970 houses, along the real blocks
+- 22601 trees, palms and bushes, 42400 poles, 1363 topes, 2320 potholes
+- 31972 parked vehicles, stalls and things on the sidewalk, 29965 people
 
 These numbers include a strip of scenery 300 m wide outside the municipality.
 
 ## Please verify
 
-Widths of streets are estimates. 2 of 5925 pieces of street have a width in OpenStreetMap. The others use 7.0 m of asphalt for residential streets, and 2.0 m sidewalks.
+Widths of streets are estimates. 2 of 5969 pieces of street have a width in OpenStreetMap. The others use 7.0 m of asphalt for residential streets, and 2.0 m sidewalks.
 
-41 pieces of street are bridges. The game draws them on the ground for now.
+43 pieces of street are bridges. The game draws them on the ground for now.
 
 ### Blocks that are too wide
 

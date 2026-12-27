@@ -16,6 +16,7 @@
 	"props": {"sedan": [1.7, 3.9], "taxi": [1.6, 3.7], "pickup": [1.8, 4.6], "mototaxi": [1.3, 2.7], "bicitaxi": [1.2, 2.6], "combi": [2.1, 4.7], "combi_ruta": [2.1, 4.8], "microbus": [2.4, 6.3], "gas_truck": [2.0, 6.0], "plants": [1.2, 0.5], "trash_bags": [1.2, 0.9], "tires": [0.8, 0.8], "gas_cylinder": [0.5, 0.5], "tamales_cart": [1.9, 1.0], "bench": [1.7, 0.6], "taco_stand": [2.4, 1.2], "stall_fruit": [2.9, 1.4], "stall_clothes": [2.9, 1.4], "bus_stop": [3.8, 0.5], "street_lamp": [0.4, 0.4], "totem": [0.9, 0.9], "gas_station": [14, 10], "paletas_cart": [1.5, 0.9], "kiosk": [6.6, 6.6], "sound_wall": [8.2, 2.8], "cake": [1.0, 1.0], "pozole": [0.9, 0.9], "mexibus": [4.7, 48.0]},
 	"parked": ["sedan", "sedan", "sedan", "sedan", "sedan", "sedan", "taxi", "taxi", "taxi", "taxi", "pickup", "pickup", "pickup", "mototaxi", "mototaxi", "bicitaxi", "bicitaxi", "combi", "combi_ruta", "combi_ruta", "microbus", "gas_truck", "taco_stand", "taco_stand"],
 	"on_sidewalk": ["plants", "plants", "trash_bags", "tires", "gas_cylinder", "tamales_cart", "paletas_cart", "bench"],
+	"annexes": [{"street": "Calle Juan Cristomo Bonilla", "side": 42, "at": [-1077.9, 1922.6], "radius": 170}],
 	"landmarks": [
 		{"id": "coyote", "way": 1029472870, "face": 295, "clear": 13, "view": 34, "stop": [-110.1, -3.4, -115.3]},
 		{"id": "estatua_neza", "way": 1029472871, "face": 209, "clear": 4},
@@ -33,11 +34,12 @@
 		{"id": "cuitlahuac", "at": [1066.9, -861], "face": 204, "clear": 8, "front": 30},
 		{"id": "hidalgo", "at": [1081.8, -822.6], "face": 297, "clear": 6, "view": 14},
 		{"id": "morelos", "at": [1019, -857.5], "face": 297, "clear": 6, "view": 14},
-		{"id": "sor_juana", "at": [1478.5, -619.6], "island": true, "face": 117, "clear": 5, "view": 16},
+		{"id": "sor_juana", "at": [1478.5, -619.6], "island": true, "face": 117, "clear": 6, "view": 16},
 		{"id": "antimonumenta", "at": [1059.4, -836.9], "face": 207, "clear": 11, "view": 14},
 		{"id": "pulpo", "at": [-548.2, -226.7], "dry": 14, "face": 115.5, "clear": 13, "view": 22},
 		{"id": "barquito", "way": 552229542, "at": [-2165.1, -2244.8], "dry": 20, "floor": [15.8, 32.4], "face": 286.6, "clear": 17, "view": 24},
 		{"id": "castillito", "way": 8489976235, "at": [1997.8, -366.1], "island": true, "face": 297, "clear": 15, "view": 34},
+		{"id": "cabeza_juarez", "way": 1172891140, "at": [-1077.9, 1922.6], "face": 30, "front": 60, "clear": 12, "view": 60},
 		{"id": "locomotora", "way": 12045121479, "at": [2688.2, 781.4], "face": 297, "clear": 10, "view": 16}
 	],
 	"fences": [{"way": 960713985, "in": 1.5, "color": 0}, {"way": 280279000, "in": -9, "color": 1, "gate": 34}],

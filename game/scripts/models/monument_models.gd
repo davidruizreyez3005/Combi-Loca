@@ -614,7 +614,12 @@ static func morelos(mesh: MeshBuilder) -> void:
 	_horseman(mesh, place, bronze, light, shade)
 	_limb(mesh, [Vector3(-0.25, 2.3, -0.02), Vector3(-0.52, 2.42, 0.02), Vector3(-0.5, 2.82, 0.08)] as Array[Vector3], [0.1, 0.085, 0.06] as Array[float], bronze, 7)
 	mesh.ball(Vector3(-0.5, 2.9, 0.09), Vector3(0.13, 0.14, 0.13), light, 6, 4)
-	mesh.cylinder(Vector3(-0.44, 2.88, 0.09), Vector3(-0.72, 3.12, 0.12), 0.03, 4, light, 0.012, light, true)
+	# The long sword, straight up as in the photo.
+	mesh.cylinder(Vector3(-0.5, 2.74, 0.09), Vector3(-0.5, 2.98, 0.09), 0.03, 5, shade)
+	mesh.box(Vector3(-0.5, 2.99, 0.09), Vector3(0.05, 0.035, 0.24), light, true)
+	mesh.loft([PackedVector3Array([Vector3(-0.485, 3.0, 0.09), Vector3(-0.5, 3.0, 0.05), Vector3(-0.515, 3.0, 0.09), Vector3(-0.5, 3.0, 0.13)]),
+			PackedVector3Array([Vector3(-0.49, 3.95, 0.09), Vector3(-0.5, 3.95, 0.065), Vector3(-0.51, 3.95, 0.09), Vector3(-0.5, 3.95, 0.115)]),
+			PackedVector3Array([Vector3(-0.5, 4.12, 0.09), Vector3(-0.5, 4.12, 0.09), Vector3(-0.5, 4.12, 0.09), Vector3(-0.5, 4.12, 0.09)])] as Array[PackedVector3Array], light)
 	mesh.transform = place * Transform3D(Basis.from_scale(Vector3.ONE * 0.68), Vector3(0, 2.64, 0.0))
 	_head(mesh, Vector3.ZERO, light, shade)
 	mesh.ball(Vector3(0, 0.1, -0.03), Vector3(0.47, 0.42, 0.5), bronze, 10, 5)
@@ -629,12 +634,29 @@ static func sor_juana(mesh: MeshBuilder) -> void:
 	var shade := Color("c9a98a")
 	var veil := Color("d8b898")
 	var white := Color("fff8ee")
-	mesh.lathe(Vector3.ZERO, [Vector2(4.3, 0), Vector2(4.3, 0.6), Vector2(4.0, 0.6), Vector2(4.0, 0.45)] as Array[Vector2], 22, white)
-	mesh.lathe(Vector3.ZERO, [Vector2(4.33, 0.0), Vector2(4.33, 0.12)] as Array[Vector2], 22, GOLD, false)
-	mesh.lathe(Vector3.ZERO, [Vector2(4.0, 0.45), Vector2(0.0, 0.5)] as Array[Vector2], 22, StreetKit.GRASS, false)
-	for i in 14:
-		var angle := TAU * i / 14
-		mesh.ball(Vector3(cos(angle) * 3.4, 0.6, sin(angle) * 3.4), Vector3(0.9, 0.6, 0.9), FLOWERS[i % 5] if i % 2 == 0 else Color("6fb84e"), 5, 3, false)
+	# A wide and low round garden.
+	mesh.lathe(Vector3.ZERO, [Vector2(5.3, 0), Vector2(5.3, 0.36), Vector2(5.0, 0.36), Vector2(5.0, 0.26)] as Array[Vector2], 24, white)
+	mesh.lathe(Vector3.ZERO, [Vector2(5.33, 0.0), Vector2(5.33, 0.1)] as Array[Vector2], 24, GOLD, false)
+	mesh.lathe(Vector3.ZERO, [Vector2(5.0, 0.26), Vector2(0.0, 0.5)] as Array[Vector2], 24, StreetKit.GRASS, false)
+	for i in 16:
+		var angle := TAU * i / 16
+		mesh.ball(Vector3(cos(angle) * 4.4, 0.36, sin(angle) * 4.4), Vector3(0.9, 0.56, 0.9), FLOWERS[i % 5] if i % 2 == 0 else Color("6fb84e"), 5, 3, false)
+	# A white ramp that curves up behind the columns.
+	var ramp: Array[PackedVector3Array] = []
+	for i in 9:
+		var t := i / 8.0
+		var out := Vector3(cos(lerpf(-0.25, PI + 0.5, t)), 0, -sin(lerpf(-0.25, PI + 0.5, t)))
+		var tall := lerpf(0.55, 3.5, t * t * (3.0 - 2.0 * t))
+		ramp.append(PackedVector3Array([out * 3.5 + Vector3.UP * 0.3, out * 3.5 + Vector3.UP * tall, out * 3.0 + Vector3.UP * tall, out * 3.0 + Vector3.UP * 0.3]))
+	mesh.loft(ramp, white, false, true, [white, GRAY, white, white] as Array[Color])
+	# Two lamp posts beside her.
+	for side: float in [-1.0, 1.0]:
+		var foot := Vector3(side * 3.7, 0.3, 1.7)
+		mesh.cylinder(foot, foot + Vector3(0, 0.5, 0), 0.16, 6, DARK, 0.1)
+		mesh.cylinder(foot, foot + Vector3(0, 4.0, 0), 0.06, 5, DARK, 0.05, DARK, true)
+		mesh.box(foot + Vector3(0, 4.0, 0), Vector3(0.9, 0.08, 0.08), DARK)
+		for x: float in [-0.42, 0.42]:
+			mesh.ball(foot + Vector3(x, 4.25, 0), Vector3(0.38, 0.42, 0.38), Color("fff3b8"), 7, 5)
 	# Steps, a block of white stone at one side and slim columns at the other.
 	mesh.box(Vector3(0, 0.7, 0), Vector3(4.6, 0.5, 3.6), white, true, GRAY)
 	mesh.box(Vector3(0, 1.1, -0.1), Vector3(3.4, 0.5, 2.8), white, true, GRAY)

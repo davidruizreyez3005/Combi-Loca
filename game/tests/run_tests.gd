@@ -371,6 +371,17 @@ func _test_map_data() -> void:
 			"Avenida Chimalhuacán", "Avenida General Lázaro Cárdenas", "Avenida Vicente Villada"]:
 		_check(streets.has(name), name + " is on the map")
 	_check(houses > 150000, "the blocks have houses")
+	_check(streets.has("Calle Juan Cristomo Bonilla"), "the street to the Cabeza de Juárez is on the map")
+	for info: Dictionary in index.landmarks:
+		if info.id == "cabeza_juarez":
+			_check(Vector2(info.x, info.z).distance_to(Vector2(info.stop[0], info.stop[1])) < 130.0, "you can stop next to the Cabeza de Juárez")
+	# Android stretches this layer over the screen while the app starts.
+	var back := (load("res://assets/icons/icon_background_432.png") as Texture2D).get_image()
+	var plain := true
+	for i in range(0, 432, 27):
+		plain = plain and back.get_pixel(i, i).is_equal_approx(back.get_pixel(0, 0)) and back.get_pixel(431 - i, i).is_equal_approx(back.get_pixel(0, 0))
+	_check(plain, "the background of the icon is one plain color")
+	_check(ResourceLoader.exists(ProjectSettings.get_setting("application/boot_splash/image")), "the start picture exists")
 	_check(roofs >= 40, "gas stations have a roof (%d)" % roofs)
 	for sign: int in [23, 37]:  # Banco Maya and Xoox, by their number in tools/osm/places.json.
 		_check(signs.has(sign), "parody sign %d is on the map" % sign)
@@ -452,9 +463,12 @@ func _test_dodging_at_walls(city: CityMap, car: ArcadeVehicle) -> void:
 
 ## Sculptures and letters stand on a curb, not on the asphalt.
 func _test_small_landmarks(main: Node, city: CityMap) -> void:
+	await main.move_to(CityMap.stop_of(city.places()[0]))
+	_check(city.trees_near(CityMap.stop_of(city.places()[0]).origin) > 3, "birds find the trees by the Coyote")
+	_check(city.landmark_at("catedral") != null and city.landmark_at("nothing") == null, "the bells know where the Cathedral is")
 	for place: Dictionary in city.places():
 		if not place.id in ["coyote", "letras_neza", "estatua_neza", "mexico_86", "cuauhtemoc", "fuente_neza",
-				"cuitlahuac", "hidalgo", "morelos", "sor_juana", "antimonumenta", "pulpo", "barquito", "castillito"]:
+				"cuitlahuac", "hidalgo", "morelos", "sor_juana", "antimonumenta", "pulpo", "barquito", "castillito", "cabeza_juarez"]:
 			continue
 		var pose := Transform3D(Basis(Vector3.UP, place.turn), Vector3(place.x, 0, place.z))
 		await main.move_to(CityMap.stop_of(place))
