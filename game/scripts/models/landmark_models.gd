@@ -66,7 +66,7 @@ static func solids(id: String) -> Array[PackedVector2Array]:
 		"mexico_86": return [_rect(0, 0, 11.2, 5.2), _rect(-6.2, 2.6, 4, 0.9)]
 		"pluricultural": return [_rect(0, 0, 57.8, 49.4)]
 		"cuitlahuac": return [_rect(0, 0, 6, 6)]
-		"hidalgo": return [_rect(0, 0, 3.1, 3.1)]
+		"hidalgo": return [_rect(0, 0, 3.2, 5.0)]
 		"morelos": return [_oval(3.0, 3.0)]
 		"sor_juana": return [_oval(4.3, 4.3)]
 		"antimonumenta": return [_rect(0, 0, 1.0, 0.5), _rect(6.4, -0.5, 0.5, 0.5), _rect(9.0, 0.2, 0.5, 0.5), _rect(11.6, -0.5, 0.5, 0.5)]

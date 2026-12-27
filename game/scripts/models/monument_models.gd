@@ -534,75 +534,8 @@ static func _jaguar_parts(mesh: MeshBuilder, place: Transform3D, bronze: Color, 
 	mesh.transform = Transform3D.IDENTITY
 
 
-## Miguel Hidalgo on the camellón in front of the plaza: a dark bronze with the banner up in
-## his right hand and a fighter at his side, on a tall blue-gray base.
-static func hidalgo(mesh: MeshBuilder) -> void:
-	var bronze := Color("66583f")
-	var light := Color("8f7b55")
-	var shade := Color("3f3830")
-	mesh.lathe(Vector3.ZERO, [Vector2(3.0, 0), Vector2(2.9, 0.22), Vector2(0.0, 0.24)] as Array[Vector2], 16, StreetKit.GRASS)
-	mesh.loft([_square(0, 0.1, 1.55), _square(0, 3.0, 1.12), _square(0, 3.02, 1.2), _square(0, 3.2, 1.2)] as Array[PackedVector3Array], Color("8fa6c4"))
-	mesh.box(Vector3(0, 2.35, 1.2), Vector3(0.95, 0.6, 0.1), GOLD)
-	for i in 3:
-		mesh.box(Vector3(0, 2.5 - i * 0.16, 1.26), Vector3(0.7 - i * 0.12, 0.05, 0.02), shade)
-	# The priest: tall boots and a long coat that opens in the wind.
-	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.4), Vector3(-0.28, 3.2, 0.1))
-	for side: float in [-1.0, 1.0]:
-		var ahead := 0.18 if side < 0 else -0.1
-		_limb(mesh, [Vector3(side * 0.13, 1.3, 0), Vector3(side * 0.17, 0.72, ahead * 0.8), Vector3(side * 0.18, 0.08, ahead)] as Array[Vector3], [0.18, 0.13, 0.1] as Array[float], light)
-		_foot(mesh, Vector3(side * 0.18, 0, ahead + 0.02), shade)
-		mesh.cylinder(Vector3(side * 0.18, 0.1, ahead), Vector3(side * 0.17, 0.66, ahead * 0.85), 0.125, 8, shade, 0.155)
-	_body(mesh, [[1.2, 0.3, 0.22, 0], [1.5, 0.28, 0.2, 0], [1.8, 0.31, 0.22, 0.02], [2.08, 0.4, 0.24, 0.02], [2.26, 0.34, 0.18, 0], [2.36, 0.13, 0.12, 0]], light)
-	_cloak(mesh, [[0.5, 0.62, 0.62, 1.0], [1.2, 0.44, 0.55, 0.8], [1.7, 0.39, 0.45, 0.3], [2.15, 0.46, 0.35, 0.0], [2.36, 0.2, 0.4, 0.0]], bronze)
-	mesh.box(Vector3(0, 1.36, 0.23), Vector3(0.5, 0.12, 0.06), shade)
-	for i in 4:
-		mesh.ball(Vector3(0, 1.6 + i * 0.15, 0.25), Vector3(0.05, 0.05, 0.04), GOLD, 5, 3, false)
-	mesh.box(Vector3(0, 2.33, 0.12), Vector3(0.24, 0.1, 0.14), CREAM)
-	# Right arm up with the banner.
-	_limb(mesh, [Vector3(-0.38, 2.14, 0.02), Vector3(-0.72, 2.2, 0.16), Vector3(-0.92, 2.6, 0.28)] as Array[Vector3], [0.15, 0.12, 0.085] as Array[float], bronze)
-	mesh.ball(Vector3(-0.95, 2.68, 0.3), Vector3(0.18, 0.18, 0.18), light, 6, 4)
-	mesh.cylinder(Vector3(-0.8, 1.3, 0.24), Vector3(-1.08, 3.9, 0.36), 0.03, 5, shade)
-	mesh.transform = mesh.transform * Transform3D(Basis(Vector3.BACK, 0.107), Vector3(-1.02, 3.42, 0.36))
-	mesh.box(Vector3(0, 0, 0), Vector3(0.74, 0.86, 0.05), bronze, true)
-	mesh.box(Vector3(0, 0, 0.03), Vector3(0.6, 0.72, 0.03), light)
-	mesh.ball(Vector3(0, -0.03, 0.05), Vector3(0.26, 0.5, 0.05), GOLD, 8, 5, false)
-	mesh.ball(Vector3(0, 0.02, 0.07), Vector3(0.16, 0.4, 0.05), bronze, 7, 4, false)
-	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.4), Vector3(-0.28, 3.2, 0.1))
-	_limb(mesh, [Vector3(0.38, 2.14, 0.02), Vector3(0.6, 1.76, 0.2), Vector3(0.44, 1.62, 0.5)] as Array[Vector3], [0.15, 0.12, 0.085] as Array[float], bronze)
-	mesh.ball(Vector3(0.41, 1.61, 0.56), Vector3(0.16, 0.15, 0.17), light, 6, 4)
-	# Bald on top, with hair around the sides.
-	var head := Vector3(0, 2.74, 0.06)
-	_head(mesh, head, light, shade)
-	mesh.ball(head + Vector3(0, 0.15, -0.0), Vector3(0.41, 0.42, 0.44), light, 10, 6)
-	for side: float in [-1.0, 1.0]:
-		mesh.ball(head + Vector3(side * 0.19, 0.03, -0.08), Vector3(0.14, 0.3, 0.26), CREAM.darkened(0.25), 6, 4, false)
-	mesh.ball(head + Vector3(0, 0.0, -0.2), Vector3(0.36, 0.3, 0.14), CREAM.darkened(0.25), 6, 4, false)
-	# The fighter a step behind him, with a wide sash and a machete.
-	mesh.transform = Transform3D(Basis(Vector3.UP, 0.45) * Basis.from_scale(Vector3.ONE * 1.22), Vector3(0.72, 3.2, -0.32))
-	for side: float in [-1.0, 1.0]:
-		_limb(mesh, [Vector3(side * 0.13, 1.3, 0), Vector3(side * 0.2, 0.7, 0.1), Vector3(side * 0.22, 0.08, side * -0.12)] as Array[Vector3], [0.19, 0.15, 0.1] as Array[float], light)
-		_foot(mesh, Vector3(side * 0.22, 0, side * -0.12), shade)
-	_body(mesh, [[1.15, 0.31, 0.24, 0], [1.4, 0.28, 0.2, 0], [1.8, 0.31, 0.22, 0.02], [2.08, 0.4, 0.24, 0.02], [2.26, 0.34, 0.18, 0], [2.36, 0.13, 0.12, 0]], bronze)
-	mesh.cylinder(Vector3(0, 1.3, 0), Vector3(0, 1.46, 0), 0.32, 10, shade, 0.31)
-	_limb(mesh, [Vector3(0.38, 2.14, 0.02), Vector3(0.62, 1.7, 0.02), Vector3(0.6, 1.24, 0.24)] as Array[Vector3], [0.15, 0.12, 0.085] as Array[float], bronze)
-	mesh.cylinder(Vector3(0.6, 1.2, 0.16), Vector3(0.62, 0.72, 0.8), 0.045, 4, light, 0.02)
-	_limb(mesh, [Vector3(-0.38, 2.14, 0.02), Vector3(-0.55, 1.8, 0.24), Vector3(-0.3, 1.86, 0.5)] as Array[Vector3], [0.15, 0.12, 0.085] as Array[float], bronze)
-	_head(mesh, Vector3(0, 2.72, 0.05), light, shade)
-	mesh.transform = Transform3D.IDENTITY
-
-
-## Morelos on a horse that lifts one front leg, on a small hill of grass: right arm up with a
-## short blade, the scarf on his head, the coat blown back.
-static func morelos(mesh: MeshBuilder) -> void:
-	var bronze := Color("6c6c84")
-	var light := Color("8a8aa2")
-	var shade := Color("4a4860")
-	mesh.lathe(Vector3.ZERO, [Vector2(4.2, 0), Vector2(3.6, 0.5), Vector2(2.6, 0.9), Vector2(0.0, 1.0)] as Array[Vector2], 16, StreetKit.GRASS)
-	for i in 11:
-		var angle := TAU * i / 11
-		var at := Vector3(cos(angle) * 3.3, 0.55, sin(angle) * 3.3)
-		mesh.lathe(at, [Vector2(0.16, 0.0), Vector2(0.32, 0.35), Vector2(0.0, 0.9)] as Array[Vector2], 5, Color("c9c05a") if i % 2 == 0 else Color("6fb04a"), false)
-	var place := Transform3D(Basis.from_scale(Vector3.ONE * 1.95), Vector3(0, 0.95, 0))
+## A rider in a long coat on a horse that lifts one front leg, without his head and right arm.
+static func _horseman(mesh: MeshBuilder, place: Transform3D, bronze: Color, light: Color, shade: Color) -> void:
 	mesh.transform = place
 	# The horse.
 	_limb(mesh, [Vector3(0, 1.32, -1.02), Vector3(0, 1.36, -0.78), Vector3(0, 1.26, -0.2), Vector3(0, 1.32, 0.42), Vector3(0, 1.42, 0.78)] as Array[Vector3], [0.14, 0.4, 0.38, 0.42, 0.24] as Array[float], bronze, 10)
@@ -628,10 +561,60 @@ static func morelos(mesh: MeshBuilder) -> void:
 	for side: float in [-1.0, 1.0]:
 		_limb(mesh, [Vector3(side * 0.16, 1.72, 0.0), Vector3(side * 0.46, 1.52, 0.3), Vector3(side * 0.47, 1.1, 0.16), Vector3(side * 0.47, 0.88, 0.14)] as Array[Vector3], [0.15, 0.13, 0.1, 0.08] as Array[float], light, 7)
 		mesh.box(Vector3(side * 0.47, 0.83, 0.24), Vector3(0.13, 0.1, 0.32), shade, true)
+	_limb(mesh, [Vector3(0.25, 2.3, -0.02), Vector3(0.4, 2.02, 0.14), Vector3(0.1, 1.9, 0.42)] as Array[Vector3], [0.1, 0.085, 0.06] as Array[float], bronze, 7)
+
+
+## Miguel Hidalgo rides on the camellón in front of the plaza: a dark bronze with the banner up
+## in his right hand, on a tall blue-gray base.
+static func hidalgo(mesh: MeshBuilder) -> void:
+	var bronze := Color("5c5552")
+	var light := Color("837a72")
+	var shade := Color("3b3536")
+	mesh.lathe(Vector3.ZERO, [Vector2(3.6, 0), Vector2(3.5, 0.22), Vector2(0.0, 0.24)] as Array[Vector2], 16, StreetKit.GRASS)
+	var ring := func(x: float, y: float, z: float) -> PackedVector3Array:
+		return PackedVector3Array([Vector3(-x, y, z), Vector3(x, y, z), Vector3(x, y, -z), Vector3(-x, y, -z)])
+	mesh.loft([ring.call(1.6, 0.1, 2.5), ring.call(1.15, 3.0, 2.05), ring.call(1.25, 3.02, 2.15), ring.call(1.25, 3.2, 2.15)] as Array[PackedVector3Array], Color("8fa6c4"))
+	mesh.box(Vector3(0, 2.35, 2.19), Vector3(0.95, 0.6, 0.1), GOLD)
+	for i in 3:
+		mesh.box(Vector3(0, 2.5 - i * 0.16, 2.25), Vector3(0.7 - i * 0.12, 0.05, 0.02), shade)
+	var place := Transform3D(Basis.from_scale(Vector3.ONE * 1.5), Vector3(0, 3.2, 0))
+	_horseman(mesh, place, bronze, light, shade)
+	# Right arm out with the banner. Its pole stands on the stirrup.
+	_limb(mesh, [Vector3(-0.25, 2.3, -0.02), Vector3(-0.5, 2.22, 0.12), Vector3(-0.74, 2.5, 0.24)] as Array[Vector3], [0.1, 0.085, 0.06] as Array[float], bronze, 7)
+	mesh.ball(Vector3(-0.78, 2.55, 0.25), Vector3(0.14, 0.14, 0.14), light, 6, 4)
+	mesh.cylinder(Vector3(-0.5, 0.95, 0.22), Vector3(-0.92, 3.4, 0.28), 0.024, 5, shade)
+	mesh.transform = place * Transform3D(Basis(Vector3.BACK, 0.1), Vector3(-0.9, 3.2, 0.28))
+	mesh.box(Vector3.ZERO, Vector3(0.62, 0.74, 0.05), bronze, true)
+	mesh.box(Vector3(0, 0, 0.03), Vector3(0.5, 0.62, 0.03), light)
+	mesh.ball(Vector3(0, -0.02, 0.05), Vector3(0.2, 0.42, 0.05), GOLD, 8, 5, false)
+	mesh.ball(Vector3(0, 0.02, 0.07), Vector3(0.12, 0.33, 0.05), bronze, 7, 4, false)
+	# Bald on top, with hair around the sides, and the collar of a priest.
+	mesh.transform = place * Transform3D(Basis.from_scale(Vector3.ONE * 0.68), Vector3(0, 2.64, 0.0))
+	mesh.box(Vector3(0, -0.31, 0.08), Vector3(0.24, 0.1, 0.16), CREAM)
+	_head(mesh, Vector3.ZERO, light, shade)
+	mesh.ball(Vector3(0, 0.15, 0.0), Vector3(0.41, 0.42, 0.44), light, 10, 6)
+	for side: float in [-1.0, 1.0]:
+		mesh.ball(Vector3(side * 0.19, 0.03, -0.08), Vector3(0.16, 0.32, 0.28), shade, 6, 4, false)
+	mesh.ball(Vector3(0, 0.0, -0.2), Vector3(0.38, 0.34, 0.16), shade, 6, 4, false)
+	mesh.transform = Transform3D.IDENTITY
+
+
+## Morelos on a horse that lifts one front leg, on a small hill of grass: right arm up with a
+## short blade, the scarf on his head, the coat blown back.
+static func morelos(mesh: MeshBuilder) -> void:
+	var bronze := Color("6c6c84")
+	var light := Color("8a8aa2")
+	var shade := Color("4a4860")
+	mesh.lathe(Vector3.ZERO, [Vector2(4.2, 0), Vector2(3.6, 0.5), Vector2(2.6, 0.9), Vector2(0.0, 1.0)] as Array[Vector2], 16, StreetKit.GRASS)
+	for i in 11:
+		var angle := TAU * i / 11
+		var at := Vector3(cos(angle) * 3.3, 0.55, sin(angle) * 3.3)
+		mesh.lathe(at, [Vector2(0.16, 0.0), Vector2(0.32, 0.35), Vector2(0.0, 0.9)] as Array[Vector2], 5, Color("c9c05a") if i % 2 == 0 else Color("6fb04a"), false)
+	var place := Transform3D(Basis.from_scale(Vector3.ONE * 1.95), Vector3(0, 0.95, 0))
+	_horseman(mesh, place, bronze, light, shade)
 	_limb(mesh, [Vector3(-0.25, 2.3, -0.02), Vector3(-0.52, 2.42, 0.02), Vector3(-0.5, 2.82, 0.08)] as Array[Vector3], [0.1, 0.085, 0.06] as Array[float], bronze, 7)
 	mesh.ball(Vector3(-0.5, 2.9, 0.09), Vector3(0.13, 0.14, 0.13), light, 6, 4)
 	mesh.cylinder(Vector3(-0.44, 2.88, 0.09), Vector3(-0.72, 3.12, 0.12), 0.03, 4, light, 0.012, light, true)
-	_limb(mesh, [Vector3(0.25, 2.3, -0.02), Vector3(0.4, 2.02, 0.14), Vector3(0.1, 1.9, 0.42)] as Array[Vector3], [0.1, 0.085, 0.06] as Array[float], bronze, 7)
 	mesh.transform = place * Transform3D(Basis.from_scale(Vector3.ONE * 0.68), Vector3(0, 2.64, 0.0))
 	_head(mesh, Vector3.ZERO, light, shade)
 	mesh.ball(Vector3(0, 0.1, -0.03), Vector3(0.47, 0.42, 0.5), bronze, 10, 5)
