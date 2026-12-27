@@ -317,12 +317,19 @@ static func _tires(mesh: MeshBuilder) -> void:
 
 
 static func _bench(mesh: MeshBuilder) -> void:
+	var iron := Color("6a7088")
 	for x: float in [-0.65, 0.65]:
-		mesh.box(Vector3(x, 0.22, 0), Vector3(0.14, 0.44, 0.45), Color("8c93a8"), true)
+		for z: float in [-0.2, 0.18]:
+			mesh.box(Vector3(x, 0.22, z), Vector3(0.08, 0.44, 0.08), iron)
+		mesh.box(Vector3(x, 0.42, -0.01), Vector3(0.1, 0.06, 0.5), iron)
+		# One bent iron holds the seat and the back together.
+		mesh.cylinder(Vector3(x, 0.4, -0.22), Vector3(x, 0.98, -0.34), 0.045, 5, iron, 0.045, iron, true)
+		mesh.cylinder(Vector3(x, 0.68, -0.27), Vector3(x, 0.68, 0.2), 0.035, 5, iron)
+		mesh.cylinder(Vector3(x, 0.68, 0.2), Vector3(x, 0.44, 0.2), 0.035, 5, iron)
 	for i in 3:
-		mesh.box(Vector3(0, 0.47, -0.16 + i * 0.16), Vector3(1.7, 0.06, 0.13), TEAL, true)
+		mesh.box(Vector3(0, 0.47, -0.14 + i * 0.16), Vector3(1.7, 0.06, 0.13), TEAL, true)
 	for i in 2:
-		mesh.box(Vector3(0, 0.7 + i * 0.19, -0.27), Vector3(1.7, 0.14, 0.05), TEAL, true)
+		mesh.box(Vector3(0, 0.68 + i * 0.2, -0.24 - i * 0.04), Vector3(1.7, 0.15, 0.06), TEAL, true)
 
 
 ## The bandstand of a neighborhood park.

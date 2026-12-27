@@ -212,6 +212,128 @@ func ball(center: Vector3, size: Vector3, color: Color, sides := 10, rows := 6, 
 	lathe(center, profile, sides, color, hull, Vector2(size.x, size.z) * 0.5)
 
 
+## A skin over closed rings with the same number of corners: limbs, robes, folded steel.
+## The direction of the rings does not matter. "tints" gives each side its own color.
+func loft(rings: Array[PackedVector3Array], color: Color, smooth := false, hull := true, tints: Array[Color] = []) -> void:
+	var count := rings[0].size()
+	var last := rings.size() - 1
+	var centers := PackedVector3Array()
+	for ring in rings:
+		var sum := Vector3.ZERO
+		for point in ring:
+			sum += point
+		centers.append(sum / count)
+	var facing := 0.0
+	for row in last:
+		for i in count:
+			var j := (i + 1) % count
+			facing += (rings[row + 1][j] - rings[row][i]).cross(rings[row + 1][i] - rings[row][j]).dot(
+					rings[row][i] + rings[row + 1][j] - centers[row] - centers[row + 1])
+	var rows: Array[PackedVector3Array] = []
+	for ring in rings:
+		var copy := ring.duplicate()
+		if facing < 0.0:
+			copy.reverse()
+		rows.append(copy)
+	var normals: Array[PackedVector3Array] = []
+	for row in rows.size():
+		var axis := (centers[mini(row + 1, last)] - centers[maxi(row - 1, 0)]).normalized()
+		var out := PackedVector3Array()
+		for point in rows[row]:
+			var away := point - centers[row]
+			away -= axis * away.dot(axis)
+			out.append(away.normalized() if away.length() > 0.001 else axis * (1.0 if row > 0 else -1.0))
+		normals.append(out)
+	for row in last:
+		for i in count:
+			var j := (i + 1) % count
+			var corners: Array[Vector3] = [rows[row][i], rows[row][j], rows[row + 1][j], rows[row + 1][i]]
+			var flat := (corners[2] - corners[0]).cross(corners[3] - corners[1]).normalized()
+			var tint := color
+			if not tints.is_empty():
+				tint = tints[(posmod(count - 2 - i, count) if facing < 0.0 else i) % tints.size()]
+			if smooth:
+				quad_smooth(corners, [normals[row][i], normals[row][j], normals[row + 1][j], normals[row + 1][i]], tint)
+			else:
+				quad_smooth(corners, [flat, flat, flat, flat], tint)
+	for row: int in [0, last]:
+		if rows[row][0].distance_to(centers[row]) < 0.001:
+			continue
+		for i in count:
+			var j := (i + 1) % count
+			if row == 0:
+				triangle(centers[row], rows[row][j], rows[row][i], color)
+			else:
+				triangle(centers[row], rows[row][i], rows[row][j], color)
+	if hull:
+		var ends: Array[PackedVector3Array] = []
+		var tips: Array[PackedVector3Array] = []
+		for row: int in [0, last]:
+			var end := PackedVector3Array()
+			var tip := PackedVector3Array()
+			end.resize(count)
+			tip.resize(count)
+			end.fill(centers[row])
+			tip.fill((centers[row] - centers[1 if row == 0 else last - 1]).normalized())
+			ends.append(end)
+			tips.append(tip)
+			for i in count:
+				normals[row][i] = (normals[row][i] + tip[i] * 0.7).normalized()
+		hull_rings([ends[0]] as Array[PackedVector3Array] + rows + ([ends[1]] as Array[PackedVector3Array]),
+				[tips[0]] as Array[PackedVector3Array] + normals + ([tips[1]] as Array[PackedVector3Array]))
+
+
+## A flat shape with thickness, cut out of a sheet that stands and faces +Z.
+func cutout(points: PackedVector2Array, z: float, depth: float, color: Color, side_color := color, hull := true) -> void:
+	var shape := points.duplicate()
+	if Geometry2D.is_polygon_clockwise(shape):
+		shape.reverse()
+	# Godot counts y downward, so "clockwise" there is counterclockwise here.
+	var area := 0.0
+	for i in shape.size():
+		area += shape[i].cross(shape[(i + 1) % shape.size()])
+	if area < 0.0:
+		shape.reverse()
+	var count := shape.size()
+	var index := Geometry2D.triangulate_polygon(shape)
+	var low := z - depth * 0.5
+	var high := z + depth * 0.5
+	var at := func(p: Vector2, level: float) -> Vector3: return Vector3(p.x, p.y, level)
+	for i in range(0, index.size(), 3):
+		var a := shape[index[i]]
+		var b := shape[index[i + 1]]
+		var c := shape[index[i + 2]]
+		if (b - a).cross(c - a) < 0.0:
+			var swap := b
+			b = c
+			c = swap
+		triangle(at.call(a, high), at.call(b, high), at.call(c, high), color)
+		triangle(at.call(a, low), at.call(c, low), at.call(b, low), color)
+	for i in count:
+		var a := shape[i]
+		var b := shape[(i + 1) % count]
+		quad(at.call(a, low), at.call(b, low), at.call(b, high), at.call(a, high), side_color)
+	if not hull:
+		return
+	var first := _hull_vertices.size()
+	for level: float in [low, high]:
+		for i in count:
+			var before := (shape[i] - shape[posmod(i - 1, count)]).normalized()
+			var after := (shape[(i + 1) % count] - shape[i]).normalized()
+			var out := Vector2(before.y + after.y, -before.x - after.x).normalized()
+			_hull_vertices.append(transform * (at.call(shape[i], level) as Vector3))
+			_hull_normals.append((transform.basis * Vector3(out.x, out.y, 0.8 if level == high else -0.8)).normalized())
+	for i in count:
+		var j := (i + 1) % count
+		_hull_quad(first + i, first + j, first + count + j, first + count + i)
+	for i in range(0, index.size(), 3):
+		var t := [index[i], index[i + 1], index[i + 2]]
+		if (shape[t[1]] - shape[t[0]]).cross(shape[t[2]] - shape[t[0]]) < 0.0:
+			t = [t[0], t[2], t[1]]
+		_hull_quad(first + count + t[0], first + count + t[1], first + count + t[2], first + count + t[2])
+		_hull_quad(first + t[0], first + t[2], first + t[1], first + t[1])
+
+
 ## A chiseled plate, mirrored on both sides of x. Points are (forward, up), and
 ## counterclockwise when forward points right. The shape must be convex.
 func slab(points: PackedVector2Array, x: float, half_edge: float, half_face: float, inset: float,

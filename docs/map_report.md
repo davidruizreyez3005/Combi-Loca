@@ -84,8 +84,8 @@ The positions are from OpenStreetMap. The names are parodies from `tools/osm/pla
 
 ## Generated, not from the map
 
-- 204540 houses, along the real blocks
-- 21942 trees, palms and bushes, 42058 poles, 1324 topes, 2327 potholes
+- 204532 houses, along the real blocks
+- 21931 trees, palms and bushes, 42058 poles, 1324 topes, 2327 potholes
 - 31727 parked vehicles, stalls and things on the sidewalk, 29773 people
 
 These numbers include a strip of scenery 300 m wide outside the municipality.

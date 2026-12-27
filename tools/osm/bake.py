@@ -293,8 +293,12 @@ class Baker:
             self.landmarks.append({
                 "id": info["id"], "x": round(x, 2), "z": round(z, 2), "turn": round(math.atan2(face[0], face[1]), 4),
                 "stop": info.get("stop") or [round(stop.x, 1), round(stop.y, 1), round(math.degrees(math.atan2(-d[0], -d[1])), 1)],
-                "clear": clear, "way": str(info.get("way")), "keep": info.get("keep_building", False)})
-        self.clear = unary_union([mark["clear"] for mark in self.landmarks])
+                "clear": clear, "way": str(info.get("way")), "keep": info.get("keep_building", False),
+                # Only bushes and a few small palms grow here, so that the landmark can be seen from the street.
+                "view": Point(x, z).buffer(max(info.get("view", 0), 0.1)).union(clear)})
+        # "open" outlines are real open ground around a landmark, so no houses are generated there.
+        self.clear = unary_union([mark["clear"] for mark in self.landmarks]
+                                 + [Polygon(info["open"]) for info in self.style["landmarks"] if "open" in info])
 
     def fit_medians(self):
         """Narrow the lanes of divided avenues, so the median keeps its real place."""
@@ -404,6 +408,7 @@ class Baker:
         self.others = STRtree([r["line"] for r in self.roads])
         self.busy = {size: prep(unary_union([Point(self.nodes[r]).buffer(size) for r in self.junctions])) for size in (10, 13)}
         self.drivable = prep(self.area.buffer(-3))
+        self.views = Near([mark["view"] for mark in self.landmarks])
         self.marks = Near([*[mark["clear"] for mark in self.landmarks], *polygons(self.station_ground)])
         self.near_places = Near(self.places, lambda p: p["at"])
         print(f"{len(self.blocks)} blocks, {len(self.roads)} streets, {len(self.buildings)} mapped buildings")
@@ -762,8 +767,14 @@ class Baker:
             self.plant_park(block, unary_union([path.buffer(1.0), water.buffer(1.0), self.near_buildings.union(block).buffer(2.0)]))
 
     def plant(self, x, z, size, kind):
-        if not self.marks.around(Point(x, z), 3.0) or kind == BUSH:
-            self.add("trees", x, z, (x, z, size, self.rng.random(), kind))
+        spot = Point(x, z)
+        if kind != BUSH and self.marks.around(spot, 3.0):
+            return
+        if kind != BUSH and self.views.around(spot, 0.5):
+            if self.rng.random() > 0.3:
+                return
+            size, kind = 0.5, PALM
+        self.add("trees", x, z, (x, z, size, self.rng.random(), kind))
 
     def plant_park(self, block, taken):
         room = block.buffer(-1.6).difference(taken)

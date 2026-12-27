@@ -12,9 +12,9 @@ const SHADOW_SHADER: Shader = preload("res://shaders/ground_shadow.gdshader")
 const SKY_SHADER: Shader = preload("res://shaders/sky.gdshader")
 
 ## Atlas areas in UV space. The layout is documented in tools/art/build_atlas.js.
-const UV_WHITE := Rect2(0.26, 0.1, 0.03, 0.015)
-const UV_PLAQUE := Rect2(0.3135, 0.09425, 0.1855, 0.03025)
-const UV_NEZA := Rect2(0.0, 0.221, 0.25, 0.0285)
+const UV_WHITE := Rect2(0.208, 0.1, 0.024, 0.015)
+const UV_PLAQUE := Rect2(0.2508, 0.09425, 0.1484, 0.03025)
+const UV_NEZA := Rect2(0.0, 0.221, 0.2, 0.0285)
 const SIGN_COUNT := 23
 ## Parody signs come after the others. Their names are in tools/osm/places.json.
 const PLACE_COUNT := 64
@@ -31,7 +31,7 @@ static var _materials := {}
 
 
 static func _cell(x: float, y: float, width: float, height: float) -> Rect2:
-	return Rect2(x / 2048.0 + _EDGE, y / 4096.0 + _EDGE * 0.5, width / 2048.0 - _EDGE * 2.0, height / 4096.0 - _EDGE)
+	return Rect2(x / 2560.0 + _EDGE, y / 4096.0 + _EDGE * 0.5, width / 2560.0 - _EDGE * 2.0, height / 4096.0 - _EDGE)
 
 
 ## Shop signs, four times as wide as high.
@@ -71,6 +71,18 @@ static func board_uv(index: int) -> Rect2:
 ## Walls painted by hand, four times as wide as high.
 static func wall_uv(index: int) -> Rect2:
 	return _cell(1024 + (index % 2) * 512, 1536 + (index / 2) * 128, 512, 128)
+
+
+## Lettering and art of the landmarks, in the strip on the right side of the atlas.
+static func mark_uv(id: String) -> Rect2:
+	var cells := {
+		"town_hall_1": [0, 0, 512, 128], "town_hall_2": [0, 128, 512, 128], "welcome": [0, 256, 512, 128],
+		"park": [0, 384, 512, 128], "rose": [0, 512, 512, 512], "elder": [0, 1024, 512, 384],
+		"lava": [0, 1408, 512, 512], "clock": [0, 1920, 256, 256], "shield": [256, 1920, 256, 256],
+		"lattice": [0, 2176, 256, 256], "tiles": [256, 2176, 256, 256],
+	}
+	var c: Array = cells[id]
+	return _cell(2048.0 + c[0], c[1], c[2], c[3])
 
 
 static func world() -> ShaderMaterial:

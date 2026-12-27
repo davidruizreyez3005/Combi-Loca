@@ -1,6 +1,7 @@
 // Draws game/assets/textures/atlas.png: original hand-lettered signs and murals.
 // Run: node tools/art/build_atlas.js   (needs Playwright with Chromium)
-// Layout (2048 x 4096). The upper half has four squares of 1024:
+// Layout (2560 x 4096). The strip on the right (512 wide) is lettering and art for the
+// landmarks; it is free below 2432. The rest is 2048 wide. Its upper half has four squares of 1024:
 //   top left:     8 cells of 512 x 128, then 2 murals of 512 x 512. Cell 7 holds a plain
 //                 white square (used by untextured faces) and the route plaque.
 //   top right:    16 more shop signs of 512 x 128
@@ -213,13 +214,85 @@ const spoof = ([name, small, bg, ink, accent, emblem], i) => {
     <path d="M128 4h380v120H128" fill="none" stroke="#${accent}" stroke-width="6"/></svg>`;
 };
 
+// Landmarks: the right strip. Lettering follows what the real places say, drawn by hand.
+const mark = (y, height, art, x = 0, width = 512) => `<svg x="${2048 + x}" y="${y}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${art}</svg>`;
+const plate = (words, x) => `<rect width="512" height="128" fill="#fbf4ea"/><text x="${x}" y="110" font-family="Bangers" font-size="88" fill="#8a5a1c" textLength="488" lengthAdjust="spacingAndGlyphs">${words}</text>
+  <text x="${x}" y="104" font-family="Bangers" font-size="88" fill="#e0a52e" textLength="488" lengthAdjust="spacingAndGlyphs">${words}</text>`;
+const wedge = (r0, r1, a0, a1, fill) => {
+  const p = (r, a) => `${(256 + Math.cos(a) * r).toFixed(1)} ${(256 + Math.sin(a) * r).toFixed(1)}`;
+  return `<path d="M${p(r0, a0)}L${p(r1, a0)}A${r1} ${r1} 0 0 1 ${p(r1, a1)}L${p(r0, a1)}A${r0} ${r0} 0 0 0 ${p(r0, a0)}" fill="${fill}" stroke="#21122a" stroke-width="5"/>`;
+};
+const rose = () => {
+  let art = '<rect width="512" height="512" fill="#cbb6a4"/><circle cx="256" cy="256" r="250" fill="#a58d7c"/><circle cx="256" cy="256" r="226" fill="#21122a"/>';
+  const warm = ['#ffc53d', '#f08a2b', '#ffe08a', '#d8602b'];
+  const low = ['#c9263f', '#8a2b4a', '#ee4561', '#2f7fd0', '#7fd0ff', '#1f5fa8'];
+  for (let i = 0; i < 24; i++) {
+    const a = (Math.PI * 2 * i) / 24;
+    const below = i > 0 && i < 12;
+    art += wedge(160, 220, a, a + Math.PI / 12, below ? low[Math.floor(i / 2) % 6] : warm[i % 4]);
+    if (i % 2 === 0) art += wedge(60, 156, a, a + Math.PI / 6, below ? low[i / 2] : ['#6a4ad0', '#8b6cf0', '#4a5ab8'][(i / 2) % 3]);
+  }
+  return `${art}<circle cx="256" cy="256" r="66" fill="#fff3d6"/><g transform="translate(256 226) scale(1.25)" fill="#ffffff" stroke="#21122a" stroke-width="4" stroke-linejoin="round">
+    <path d="M-8 30C-60 34 -92 -6 -96 -54C-58 -48 -30 -34 -10 -4C0 -44 30 -66 78 -70C74 -30 52 16 22 30L34 74L6 60L-20 78z"/><circle cx="4" cy="-14" r="17"/></g>`;
+};
+const elder = `<rect width="512" height="384" fill="#efe7da"/><path d="M0 0h512v384H0z" fill="none"/><g stroke="#6a4a44" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="#d8c8b6">
+  <path d="M40 384C60 330 110 306 170 300L176 250C128 230 116 170 130 120C150 60 250 40 310 78C346 100 348 130 346 150L374 206L346 216C350 236 344 250 330 256C334 284 316 296 270 288L262 306C340 316 392 340 410 384z"/>
+  <path d="M112 132C110 60 190 16 262 26C322 34 356 66 362 104L340 116C290 92 200 96 134 146z" fill="#b89a88"/><path d="M150 112C210 78 290 74 350 98M142 126C120 170 116 220 128 262" fill="none"/>
+  <path d="M250 28C300 -30 420 -20 500 40C440 34 380 44 330 66z" fill="#c9ac9a"/><path d="M286 36C350 6 420 14 470 34M206 26C210 0 230 -10 250 -14" fill="none"/>
+  <path d="M278 156q22 -16 48 -4q-22 16 -48 4zM268 138q30 -20 64 -8M326 246q-24 -8 -44 4M214 190q20 40 12 84M300 180q12 22 4 38" fill="none"/><circle cx="196" cy="206" r="24" fill="#b89a88"/><circle cx="196" cy="206" r="9"/>
+  <path d="M110 330q80 40 210 10M90 356q120 40 280 4" fill="none"/></g><g fill="none" stroke="#a88a7c" stroke-width="6"><path d="M430 130h54v-34h-34v20M430 200h54v-34h-34v20M430 270h54v-34h-34v20"/><path d="M20 60h54v34H40V74M20 140h54v34H40v-20M20 220h54v34H40v-20"/></g>`;
+const lava = () => {
+  // Fixed seed, so that the picture is the same on every run.
+  let seed = 7;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const points = [];
+  for (let j = 0; j < 7; j++) for (let i = 0; i < 6; i++) points.push([(i + 0.5 + (j % 2) * 0.5) * 85 - 20 + next() * 34, (j + 0.5) * 73 + next() * 30 - 15]);
+  let art = '<rect width="512" height="512" fill="#cdbcc0"/>';
+  points.forEach(([x, y], k) => {
+    const corners = [];
+    for (let i = 0; i < 7; i++) {
+      const a = (Math.PI * 2 * i) / 7 + next() * 0.35;
+      corners.push(`${(x + Math.cos(a) * (50 + next() * 7)).toFixed(0)},${(y + Math.sin(a) * (44 + next() * 7)).toFixed(0)}`);
+    }
+    art += `<polygon points="${corners.join(' ')}" fill="${['#5a4a5e', '#4a3c50', '#6a586c', '#524456'][k % 4]}" stroke="#cdbcc0" stroke-width="7"/>`;
+  });
+  return art;
+};
+const clock = () => {
+  let art = '<rect width="256" height="256" fill="#c4ae9c"/><rect x="22" y="22" width="212" height="212" fill="#fff8e8" stroke="#8a7468" stroke-width="8"/>';
+  for (let i = 0; i < 12; i++) art += `<path d="M128 38v${i % 3 ? 14 : 26}" stroke="#21122a" stroke-width="${i % 3 ? 7 : 12}" transform="rotate(${i * 30} 128 128)"/>`;
+  return `${art}<path d="M128 128V62M128 128L176 156" stroke="#21122a" stroke-width="13" stroke-linecap="round"/><circle cx="128" cy="128" r="12" fill="#d8263f"/>`;
+};
+const shield = `<rect width="256" height="256" fill="#fbf4ea"/><path d="M24 20h208v120q0 72 -104 104Q24 212 24 140z" fill="#8a2b4a" stroke="#e0a52e" stroke-width="12"/><circle cx="128" cy="112" r="58" fill="#ffe08a"/>
+  <path d="M84 176V122l12 -42l16 26l30 -6l44 -26l8 14l-34 32q-4 30 -24 34l6 22z" fill="#21122a"/>`;
+const lattice = () => {
+  let art = '<rect width="256" height="256" fill="#cbb6a4"/><rect x="24" y="24" width="208" height="208" fill="#2a1c33"/>';
+  for (let i = 0; i < 6; i++) art += `<path d="M${24 + i * 41.6} 24v208M24 ${24 + i * 41.6}h208" stroke="#a58d7c" stroke-width="9"/>`;
+  for (let i = 0; i < 25; i++) if (i % 2) art += `<circle cx="${45 + (i % 5) * 41.6}" cy="${45 + Math.floor(i / 5) * 41.6}" r="9" fill="#ffc98a"/>`;
+  return art;
+};
+const tiles = () => {
+  let art = '<rect width="256" height="256" fill="#ffffff"/>';
+  for (let i = 0; i < 8; i++) art += `<path d="M${i * 32} 0v256" stroke="#9a7f86" stroke-width="7"/><path d="M${i * 32 + 11} 0v256" stroke="#d8c6c6" stroke-width="6"/>`;
+  for (let j = 0; j < 4; j++) art += `<path d="M0 ${j * 64 + 60}q16 -12 32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0" fill="none" stroke="#8a6f78" stroke-width="6"/>`;
+  return art;
+};
+const landmarks = [
+  mark(0, 128, plate('H. AYUNTAMIENTO DE', 12)), mark(128, 128, plate('CD. NEZAHUALCÓYOTL', 12)),
+  mark(256, 128, `<rect width="512" height="128" fill="#f3ede4"/><text x="256" y="106" text-anchor="middle" font-family="Chango" font-size="92" fill="#2f8fd0" textLength="480" lengthAdjust="spacingAndGlyphs">BIENVENIDOS</text>`),
+  mark(384, 128, `<rect width="512" height="128" fill="#ffd23f"/><path d="M0 0h512v10H0zM0 118h512v10H0z" fill="#d8263f"/><text x="250" y="56" text-anchor="middle" font-family="Lobster" font-size="50" fill="#d83a8a" stroke="#ffffff" stroke-width="8" paint-order="stroke">¡Pásele, pásele!</text>
+    <text x="256" y="110" text-anchor="middle" font-family="Bangers" font-size="58" fill="#21122a" textLength="450" lengthAdjust="spacingAndGlyphs">PARQUE DEL PUEBLO</text>`),
+  mark(512, 512, rose()), mark(1024, 384, elder), mark(1408, 512, lava()),
+  mark(1920, 256, clock(), 0, 256), mark(1920, 256, shield, 256, 256), mark(2176, 256, lattice(), 0, 256), mark(2176, 256, tiles(), 256, 256),
+];
+
 const html = `<style>${['Lobster', 'Bangers', 'Chango'].map(font).join('')}body{margin:0}</style>
-  <svg width="2048" height="4096" style="display:block"><rect width="2048" height="4096" fill="#fff"/>
-  ${signs.map((s, i) => sign(s, i)).join('')}${moreSigns.map((s, i) => sign(s, i, 1024)).join('')}${logos.map(logo).join('')}${tall.map(totem).join('')}${boards.join('')}${walls.join('')}${spoofs.map(spoof).join('')}${plaque}${coyoteMural}${soundMural}</svg>`;
+  <svg width="2560" height="4096" style="display:block"><rect width="2560" height="4096" fill="#fff"/>
+  ${signs.map((s, i) => sign(s, i)).join('')}${moreSigns.map((s, i) => sign(s, i, 1024)).join('')}${logos.map(logo).join('')}${tall.map(totem).join('')}${boards.join('')}${walls.join('')}${spoofs.map(spoof).join('')}${plaque}${coyoteMural}${soundMural}${landmarks.join('')}</svg>`;
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 2048, height: 4096 } });
+  const page = await browser.newPage({ viewport: { width: 2560, height: 4096 } });
   await page.setContent(html);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(root, 'game/assets/textures/atlas.png') });

@@ -16,12 +16,12 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 
 | Place | Where the position comes from | Question for you |
 |---|---|---|
-| Statue of Nezahualcóyotl by the Coyote | way 1029472871 | What does it look like? No close photo was found, so the model is a draft. |
+| Statue of Nezahualcóyotl by the Coyote | way 1029472871 | Solved from [a night photo](https://commons.wikimedia.org/wiki/File:Coyote_en_ayuno_(Nezahualc%C3%B3yotl,_Estado_de_M%C3%A9xico).jpg): a bronze man in a long open cloak with one arm out, on a white pedestal. His face, his clothes under the cloak and what the low hand holds are a guess. |
 | NEZA letters by the Coyote | Estimated from the position of [one photo](https://commons.wikimedia.org/wiki/File:Coyote_en_ayuno_(Neza,_Edomex).jpg) | Moved out of the road, to the middle of the camellón west of the Coyote. Is that the right spot? |
-| Fountain of Nezahualcóyotl | The pond "Estanque Palacio", way 552249065 | Does the statue stand in the pond? The model is a draft. |
-| Cuauhtémoc monument | Estimated from the position of [a photo](https://commons.wikimedia.org/wiki/File:Monumento_a_Cuauht%C3%A9moc,_Ciudad_Neza.jpg) | Its exact spot on the plaza, and its base |
-| Monumento México 86 | node 8462675119, [photo](https://commons.wikimedia.org/wiki/File:Monumento_M%C3%A9xico_86,_Neza_I.jpg) | Which way it faces |
-| Centro Pluricultural | The building closest to [this photo](https://commons.wikimedia.org/wiki/File:Centro_Pluricultural_(Nezahualc%C3%B3yotl,_Edomex)_mx003.jpg), way 649136437 | The map does not name the building. Is it the right one? |
+| Fountain of Nezahualcóyotl | The pond "Estanque Palacio", way 552249065 | A photo of the plaza shows a green bronze figure in a long robe, with a book and a pen, on a gray pedestal. Does it stand in the pond, or beside it? |
+| Cuauhtémoc monument | Estimated from the position of [a photo](https://commons.wikimedia.org/wiki/File:Monumento_a_Cuauht%C3%A9moc,_Ciudad_Neza.jpg) | Its exact spot on the plaza, and what is carved on the block he sits on (the glyphs are mine) |
+| Monumento México 86 | node 8462675119, [photo](https://commons.wikimedia.org/wiki/File:Monumento_M%C3%A9xico_86,_Neza_I.jpg) | Which way it faces. The golden bird is a simple version. |
+| Centro Pluricultural | The building closest to [this photo](https://commons.wikimedia.org/wiki/File:Centro_Pluricultural_(Nezahualc%C3%B3yotl,_Edomex)_mx003.jpg), way 649136437 | The map does not name the building. Is it the right one? The ground around it, inside the ring of service roads, is now open; before, generated houses covered its entrance. |
 
 ## The map of the municipality
 
@@ -46,10 +46,10 @@ The models are original cartoon versions. Photos were only looked at, and none i
 
 | Landmark | What the sources show | Still in doubt |
 |---|---|---|
-| Coyote en Ayuno | 19 m figure on a 21 m base ([Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Coyote_en_Ayuno)), 40 m in total ([El Universal](https://archivo.eluniversal.com.mx/ciudad/89871.html), [Posta](https://www.posta.com.mx/mexico/el-coyote-en-ayuno-que-significa-la-escultura-emblema-de-nezahualcoyotl/vl1622476)), opened on 23 April 2008 ([Infobae](https://www.infobae.com/mexico/2026/02/13/anuncian-restauracion-del-coyote-en-ayuno-simbolo-emblematico-de-nezahualcoyotl/)) | Solved: street photos show it faces west-northwest, and it is terracotta red. |
-| Palacio Municipal | Low, stepped, white and maroon, with a canopy and a big flag ([photos](https://commons.wikimedia.org/wiki/Category:Ciudad_Nezahualc%C3%B3yotl)). An older photo shows it orange. | Is it still white and maroon? |
+| Coyote en Ayuno | 19 m figure on a 21 m base ([Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Coyote_en_Ayuno)), 40 m in total ([El Universal](https://archivo.eluniversal.com.mx/ciudad/89871.html), [Posta](https://www.posta.com.mx/mexico/el-coyote-en-ayuno-que-significa-la-escultura-emblema-de-nezahualcoyotl/vl1622476)), opened on 23 April 2008 ([Infobae](https://www.infobae.com/mexico/2026/02/13/anuncian-restauracion-del-coyote-en-ayuno-simbolo-emblematico-de-nezahualcoyotl/)) | Solved: street photos show it faces west-northwest, and it is terracotta red. Photos show paths, clipped bushes and a few small palms on the island, not big trees. The paths are not in the game, because the map does not have them. |
+| Palacio Municipal | Low, stepped, white and maroon, with a canopy and a big flag ([photos](https://commons.wikimedia.org/wiki/Category:Ciudad_Nezahualc%C3%B3yotl)). An older photo shows it orange. | Is it still white and maroon? The shields on the front are my own drawing, not the real coat of arms. |
 | Cathedral | Cream walls, two towers with clocks, round window, tiled porch ([photos](https://es.wikipedia.org/wiki/Catedral_de_Nezahualc%C3%B3yotl)) | Solved: you said around 20 m. Wikipedia says 73 m. |
-| Estadio Neza 86 | Two tiers in blue and red, a roof on one side, a blue NEZA tower ([photos](https://commons.wikimedia.org/wiki/Category:Estadio_Neza_86)) | Which side has the roof |
+| Estadio Neza 86 | Two tiers in blue and red, a roof on one side, a blue NEZA tower ([photos](https://commons.wikimedia.org/wiki/Category:Estadio_Neza_86)) | Which side has the roof, and whether half of the seats are still faded |
 | Universidad Tecnológica | Teal wall with gates and a tall steel sculpture ([photo](https://commons.wikimedia.org/wiki/File:EntranceUniTecdeNeza.JPG)) | The classrooms are plain blocks on their real footprints. The photo of the gate is old. |
-| Parque del Pueblo | Concrete entrance roof, lava stone walls, glass pyramid ([Aunam Noticias](http://aunamnoticias.blogspot.com/2019/04/el-parque-del-pueblo-un-respiro-en-la.html)). Opened on 10 May 1975, 8.5 hectares. | Where the pyramid is, seen from the entrance |
-| Ciudad Jardín | Cream blocks, glass entrance, corner with orange tiles ([photos](https://en.wikipedia.org/wiki/Ciudad_Jard%C3%ADn_Bicentenario)) | Shop names are left out on purpose |
+| Parque del Pueblo | Concrete entrance roof, lava stone walls, glass pyramid ([Aunam Noticias](http://aunamnoticias.blogspot.com/2019/04/el-parque-del-pueblo-un-respiro-en-la.html)). Opened on 10 May 1975, 8.5 hectares. | Where the pyramid is, seen from the entrance. The painted wall is a new drawing, not a copy. |
+| Ciudad Jardín | Cream blocks, glass entrance, corner with orange tiles ([photos](https://en.wikipedia.org/wiki/Ciudad_Jard%C3%ADn_Bicentenario)) | The shops have parody names |
