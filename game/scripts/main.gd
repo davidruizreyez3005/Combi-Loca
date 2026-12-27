@@ -62,6 +62,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	# The world does not exist yet on the first loading frame.
+	if _world == null:
+		return
 	var sky := _world.get_node_or_null("Sky") as Node3D
 	if sky != null:
 		sky.global_position = _camera.global_position
