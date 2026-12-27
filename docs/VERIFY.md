@@ -16,7 +16,7 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 
 | Place | Where the position comes from | Question for you |
 |---|---|---|
-| Statue of Nezahualcóyotl by the Coyote | way 1029472871 | Solved from [a night photo](https://commons.wikimedia.org/wiki/File:Coyote_en_ayuno_(Nezahualc%C3%B3yotl,_Estado_de_M%C3%A9xico).jpg): a bronze man in a long open cloak with one arm out, on a white pedestal. His face, his clothes under the cloak and what the low hand holds are a guess. |
+| Statue of Nezahualcóyotl by the Coyote | way 1029472871 | Solved from [a close photo of 2015](https://suenos-atrevidos-d.wixsite.com/cdnezahualcoyotl/nosotros): right arm high, a written scroll in the left hand, feather skirt and shins, heavy cloak, wide yellow slab on a white pedestal. Is the slab still yellow? |
 | NEZA letters by the Coyote | Estimated from the position of [one photo](https://commons.wikimedia.org/wiki/File:Coyote_en_ayuno_(Neza,_Edomex).jpg) | Moved out of the road, to the middle of the camellón west of the Coyote. Is that the right spot? |
 | Fountain of Nezahualcóyotl | The pond "Estanque Palacio", way 552249065 | Solved: the statue stands in the middle of the round fountain ([El Valle, August 2024](https://elvalle.com.mx/2024/08/14/inaugura-cerqueda-la-rehabilitacion-de-la-explanada-municipal-de-neza/), [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Monumento_al_Rey_Poeta,_Ciudad_Nezahualc%C3%B3yotl.jpg)). Tall pointed crown, cape on one shoulder, paper on the left arm, feather pen in the right hand. |
 | Cuauhtémoc monument | Position of [three photos](https://commons.wikimedia.org/wiki/File:Monumento_a_Cuauht%C3%A9moc,_Ciudad_Neza.jpg) | What is carved on the block he sits on (the glyphs are mine) |
@@ -27,6 +27,7 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 | Morelos monument | Between the positions of [two](https://commons.wikimedia.org/wiki/File:Morelos_-_panoramio.jpg) old [photos](https://commons.wikimedia.org/wiki/File:Morelos_-_panoramio_-_Manuel_Gomez_Ruano.jpg), on the same camellón. Can be 10 m off. | Is it still there, and which way does the horse look? |
 | Antimonumenta and pink crosses | Position of [this photo](https://commons.wikimedia.org/wiki/File:Antimonumenta_(Nezahualc%C3%B3yotl,_Edomex)_MX1.jpg). The crosses are from [a news report](https://www.laizquierdadiario.mx/Las-cruces-de-Neza-en-contra-de-la-impunidad-en-el-EdoMex) and a small street photo. | How many crosses there are, and their exact places |
 | Sor Juana monument | A node in the map, at Av. Chimalhuacán and Av. Sor Juana, and [a photo](https://commons.wikimedia.org/wiki/File:Monumento_a_Sor_Juana_(Nezahualc%C3%B3yotl,_Edomex).jpg) | Which way she faces |
+| Bust of Francisco Zarco | Position of [this photo of October 2026](https://commons.wikimedia.org/wiki/File:Monumento_a_Francisco_Zarco_(Nezahualc%C3%B3yotl,_Edomex).jpg), at the Foro Frida Kahlo, on the camellón of Av. Sor Juana | Which way he looks, how long the white wall is, and what the rest of the forum looks like |
 | El Pulpo | A node and the outline of its fountain in the map, on Pantitlán. Shape from [Chilango](https://www.chilango.com/ocio/lugares-para-salir-en-neza/amp/) and [La Prensa](https://laprensamx.com/reabren-parques-acuaticos-en-neza-a-dos-anos-de-cerrar-por-pandemia/) | Which way his face looks |
 | El Barquito | Way 552229542 is the outline of the ship, way 552229124 the park. Shape from [Crónica](https://www.cronica.com.mx/notas-un_barco_navega_nuevamente_los_mares_de_neza-972031-2016.html) | The place of the hoops, the palapa and the mushroom shower |
 | El Castillito | A node in the map, in the Parque del Castillo | Which way the door looks. The dragon and the ogre are my own drawings, not copies of the real murals. |
@@ -36,14 +37,20 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 
 ### Real monuments without a place yet
 
-- **Benito Juárez**, a stone statue on round gray and yellow steps with white columns around it: [a photo exists](https://suenos-atrevidos-d.wixsite.com/cdnezahualcoyotl/criticas), but not where it is.
-- **Moctezuma**, near the Palacio according to [Wikipedia](https://es.wikipedia.org/wiki/Municipio_de_Nezahualc%C3%B3yotl): no photo and no exact place.
+- **Benito Juárez**, in gray stone on a fountain of round bowls with yellow edges, with white columns around it. The model is ready, from [these](https://suenos-atrevidos-d.wixsite.com/cdnezahualcoyotl/criticas) [photos](https://suenos-atrevidos-d.wixsite.com/cdnezahualcoyotl/sitios-de-tu-interes), but it is only in the model viewer.
+  - Clues: the same camera took the statue by the Coyote 19 minutes later, so it is probably not far from there. It has tall trees around it and a tire shop with a yellow and blue Goodyear sign across the street. The page is about the colonia Benito Juárez.
+  - Searched without finding its place: OpenStreetMap, Wikimedia Commons, Overture Maps, and the business directory (DENUE) and street map of INEGI. The sculpture of Juárez in OpenStreetMap (node 11909140697) is a different one, outside the municipality.
+
+### Probably the same statue
+
+- **Moctezuma:** [Wikipedia](https://es.wikipedia.org/wiki/Municipio_de_Nezahualc%C3%B3yotl) lists five bronzes around the Palacio: Moctezuma, Cuauhtémoc, Morelos, Hidalgo and Nezahualcóyotl. Its photo of the king next to Cuauhtémoc says Cuitláhuac. No source shows both, so the game has one statue, called Cuitláhuac. What does its plaque say?
 
 ### Sources of street photos
 
 - **Wikimedia Commons:** 267 photos with a position in or around Neza, some from 2026. The best open source so far.
 - **News sites:** good photos of single places from 2021 to 2024.
 - **KartaView:** only 111 photos, from 2016 and 2017. **Panoramax:** none.
+- **INEGI:** its business directory (DENUE) has about 56,000 businesses of the municipality with their positions. The game does not use it yet.
 - **Mapillary:** not checked yet. It needs a free access token.
 - **Google Street View:** not used, because its terms do not allow it.
 

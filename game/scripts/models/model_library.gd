@@ -12,7 +12,7 @@ const GROUPS := {
 		"street_lamp", "totem", "gas_station", "paletas_cart", "mexibus"],
 	"LANDMARKS": ["coyote", "palacio", "catedral", "estadio", "utn", "parque_pueblo", "ciudad_jardin",
 		"estatua_neza", "fuente_neza", "cuauhtemoc", "letras_neza", "mexico_86", "pluricultural",
-		"cuitlahuac", "hidalgo", "morelos", "sor_juana", "antimonumenta", "pulpo", "barquito", "castillito", "cabeza_juarez", "locomotora"],
+		"cuitlahuac", "hidalgo", "morelos", "sor_juana", "zarco", "juarez", "antimonumenta", "pulpo", "barquito", "castillito", "cabeza_juarez", "locomotora"],
 }
 
 

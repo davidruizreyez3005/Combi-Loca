@@ -315,17 +315,26 @@ class Baker:
             if dry := info.get("dry"):
                 around = Point(x, z).buffer(dry)
                 self.areas = [a for a in self.areas if a["tags"].get("natural") != "water" or not around.contains(a["shape"].centroid)]
-        # Paved ground of a model, where not even bushes grow.
-        self.floors = []
+        # Paved ground of a model, where not even bushes grow, and concrete under the monuments.
+        self.floors, pads = [], []
         for mark, info in zip(self.landmarks, self.style["landmarks"]):
             if "floor" in info:
-                wide, long = (size / 2 + 1.2 for size in info["floor"])
-                c, s = math.cos(mark["turn"]), math.sin(mark["turn"])
-                self.floors.append(Polygon([(mark["x"] + u * c + v * s, mark["z"] - u * s + v * c) for u, v in ((-wide, -long), (wide, -long), (wide, long), (-wide, long))]))
+                self.floors.append(self.ground_of(mark, *(size + 2.4 for size in info["floor"])))
+            # A radius, or rectangles as [width, depth, x, z] with x and z like in the model.
+            pad = info.get("pad", [])
+            pads.extend([Point(mark["x"], mark["z"]).buffer(pad, 10)] if not isinstance(pad, list) else [self.ground_of(mark, *part) for part in pad])
+        self.near_pads = Near(pads)
         self.islands = [Point(info["at"]) for info in self.style["landmarks"] if info.get("island")]
         # "open" outlines are real open ground around a landmark, so no houses are generated there.
         self.clear = unary_union([mark["clear"] for mark in self.landmarks]
                                  + [Polygon(info["open"]) for info in self.style["landmarks"] if "open" in info])
+
+    @staticmethod
+    def ground_of(mark, wide, long, x=0.0, z=0.0):
+        """A rectangle on the ground around a landmark, turned like it."""
+        c, s, wide, long = math.cos(mark["turn"]), math.sin(mark["turn"]), wide / 2, long / 2
+        corners = ((x - wide, z - long), (x + wide, z - long), (x + wide, z + long), (x - wide, z + long))
+        return Polygon([(mark["x"] + u * c + v * s, mark["z"] - u * s + v * c) for u, v in corners])
 
     def fit_medians(self):
         """Narrow the lanes of divided avenues, so the median keeps its real place."""
@@ -807,7 +816,7 @@ class Baker:
         return bool(near) and max(near.values()) > 0.6 * ring.area
 
     def bake_green(self, block):
-        grass = block.buffer(-0.35)
+        grass = block.buffer(-0.35).difference(self.near_pads.union(block))
         path = self.near_paths.union(grass).intersection(grass)
         self.add_flat("walk", block.difference(grass))
         water = self.near_water.union(grass).intersection(grass)
@@ -956,7 +965,9 @@ class Baker:
         open_ground = self.near_open.union(block)
         edge = block.buffer(-0.35)
         water = self.near_water.union(block).intersection(edge)
-        green = self.near_green.union(block).intersection(edge).difference(water).difference(path)
+        pads = self.near_pads.union(block)
+        path = path.difference(pads)
+        green = self.near_green.union(block).intersection(edge).difference(water).difference(path).difference(pads)
         self.add_flat("walk", block.difference(path).difference(green).difference(water))
         self.add_flat("grass", green)
         self.add_flat("water", water)

@@ -152,6 +152,17 @@ static func coyote_garden(mesh: MeshBuilder) -> void:
 			continue
 		var at := Vector3(cos(angle) * 11.6, 0, sin(angle) * 12.0)
 		var size := 1.0 + (i % 3) * 0.3
+		# Tall cacti and yuccas grow between the bushes.
+		if i % 5 == 2:
+			for k in 4:
+				var stem := at + Vector3(cos(k * 1.7) * 0.5, 0, sin(k * 1.7) * 0.5) * (1.0 if k else 0.0)
+				mesh.cylinder(stem, stem + Vector3(0, 2.6 - k * 0.45, 0), 0.17, 6, Color("5f9a4e"), 0.13, Color("8fc06a"), true)
+			continue
+		if i % 5 == 4:
+			for k in 9:
+				var out := Vector3(cos(TAU * k / 9), 0.75 + (k % 3) * 0.5, sin(TAU * k / 9)).normalized() * 1.5
+				mesh.cylinder(at + Vector3(0, 0.1, 0), at + out, 0.11, 4, Color("8fae5a") if k % 2 else Color("a9c46c"), 0.01)
+			continue
 		mesh.ball(at + Vector3(0, size * 0.55, 0), Vector3(1.0, 1.1, 1.0) * size, [Color("c8d63a"), Color("e2d23c"), Color("7cb844")][i % 3], 7, 5)
 
 
@@ -207,14 +218,15 @@ static func _cloak(mesh: MeshBuilder, rows: Array, color: Color) -> void:
 	mesh.loft(rings, color)
 
 
-static func _head(mesh: MeshBuilder, at: Vector3, skin: Color, hair: Color, lips := hair) -> void:
+static func _head(mesh: MeshBuilder, at: Vector3, skin: Color, hair: Color, lips := hair, jaw := true) -> void:
 	_limb(mesh, [at + Vector3(0, -0.42, -0.04), at + Vector3(0, -0.15, 0)] as Array[Vector3], [0.13, 0.12] as Array[float], skin)
 	mesh.ball(at, Vector3(0.4, 0.54, 0.46), skin, 10, 7)
-	mesh.ball(at + Vector3(0, -0.13, 0.07), Vector3(0.3, 0.26, 0.34), skin, 8, 5, false)
+	if jaw:
+		mesh.ball(at + Vector3(0, -0.13, 0.07), Vector3(0.3, 0.26, 0.34), skin, 8, 5, false)
 	mesh.loft([PackedVector3Array([at + Vector3(-0.06, -0.07, 0.2), at + Vector3(0.06, -0.07, 0.2), at + Vector3(0, -0.06, 0.32)]),
 			PackedVector3Array([at + Vector3(-0.025, 0.1, 0.2), at + Vector3(0.025, 0.1, 0.2), at + Vector3(0, 0.1, 0.235)])] as Array[PackedVector3Array], skin, false, false)
 	mesh.box(at + Vector3(0, 0.1, 0.21), Vector3(0.3, 0.045, 0.06), hair)
-	mesh.box(at + Vector3(0, -0.13, 0.235), Vector3(0.13, 0.03, 0.05), lips)
+	mesh.box(at + Vector3(0, -0.13, 0.235 if jaw else 0.19), Vector3(0.13, 0.03, 0.05), lips)
 	for side: float in [-1.0, 1.0]:
 		mesh.box(at + Vector3(side * 0.085, 0.045, 0.215), Vector3(0.07, 0.04, 0.03), DARK)
 		mesh.ball(at + Vector3(side * 0.2, 0.0, 0.0), Vector3(0.07, 0.15, 0.1), skin, 6, 4, false)
@@ -224,51 +236,6 @@ static func _head(mesh: MeshBuilder, at: Vector3, skin: Color, hair: Color, lips
 static func _foot(mesh: MeshBuilder, at: Vector3, color: Color) -> void:
 	mesh.loft([PackedVector3Array([at + Vector3(-0.11, 0, -0.14), at + Vector3(0.11, 0, -0.14), at + Vector3(0.09, 0.16, -0.12), at + Vector3(-0.09, 0.16, -0.12)]),
 			PackedVector3Array([at + Vector3(-0.13, 0, 0.28), at + Vector3(0.13, 0, 0.28), at + Vector3(0.1, 0.06, 0.28), at + Vector3(-0.1, 0.06, 0.28)])] as Array[PackedVector3Array], color)
-
-
-## Nezahualcóyotl beside the Coyote: he stands on a white pedestal in a long cloak that is
-## open in front, one arm out over the avenue and the other hand low, holding the cloak.
-static func poet_king(mesh: MeshBuilder) -> void:
-	var bronze := Color("6b6350")
-	var shade := Color("4a4540")
-	var light := Color("8a7f63")
-	mesh.loft([_square(0, 0, 1.25), _square(0, 0.3, 1.2), _square(0, 0.32, 0.95), _square(0, 0.6, 0.85), _square(0, 2.3, 0.75)] as Array[PackedVector3Array], CREAM)
-	mesh.box(Vector3(0, 2.42, 0), Vector3(2.1, 0.26, 2.1), Color("a8405a"), true)
-	mesh.box(Vector3(0, 1.5, 0.83), Vector3(0.9, 0.6, 0.06), GOLD)
-	for i in 3:
-		mesh.box(Vector3(0, 1.32 + i * 0.17, 0.87), Vector3(0.68 - i * 0.1, 0.045, 0.02), shade)
-	for i in 8:
-		var angle := TAU * (i + 0.5) / 8
-		mesh.ball(Vector3(cos(angle) * 1.95, 0.22, sin(angle) * 1.95), Vector3(0.95, 0.8, 0.95), Color("4fa85a") if i % 2 == 0 else FLOWERS[i / 2], 6, 4, false)
-	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.3), Vector3(0, 2.55, 0))
-	# Legs, one a step ahead.
-	for side: float in [-1.0, 1.0]:
-		var ahead := 0.16 if side < 0 else -0.06
-		_limb(mesh, [Vector3(side * 0.15, 1.35, 0), Vector3(side * 0.18, 0.78, ahead * 0.9 + 0.05), Vector3(side * 0.17, 0.1, ahead)] as Array[Vector3], [0.19, 0.13, 0.085] as Array[float], light)
-		_foot(mesh, Vector3(side * 0.18, 0, ahead + 0.02), shade)
-		mesh.cylinder(Vector3(side * 0.18, 0.28, ahead * 0.95), Vector3(side * 0.18, 0.46, ahead * 0.95 + 0.02), 0.125, 7, shade)
-	# Loincloth with a long front knot.
-	_body(mesh, [[1.12, 0.33, 0.25, 0], [1.45, 0.3, 0.22, 0]], shade, 10)
-	mesh.box(Vector3(0, 1.02, 0.25), Vector3(0.24, 0.62, 0.06), bronze, true)
-	_body(mesh, [[1.4, 0.29, 0.2, 0], [1.75, 0.32, 0.22, 0.02], [2.05, 0.42, 0.25, 0.02], [2.25, 0.36, 0.19, 0], [2.34, 0.14, 0.12, 0]], light)
-	# Collar of round beads.
-	for i in 7:
-		var angle := lerpf(0.25, PI - 0.25, i / 6.0)
-		mesh.ball(Vector3(cos(angle) * 0.26, 2.2 - sin(angle) * 0.12, 0.1 + sin(angle) * 0.17), Vector3(0.1, 0.1, 0.08), GOLD, 6, 4, false)
-	_cloak(mesh, [[0.16, 0.72, 0.75, 1.0], [0.9, 0.6, 0.8, 1.0], [1.7, 0.53, 0.85, 0.7], [2.2, 0.47, 0.75, 0.2], [2.34, 0.26, 0.5, 0.0]], bronze)
-	mesh.ball(Vector3(-0.2, 2.2, 0.24), Vector3(0.2, 0.2, 0.14), GOLD, 8, 5)
-	# Right arm out, open hand.
-	_limb(mesh, [Vector3(-0.38, 2.12, 0.02), Vector3(-0.8, 1.98, 0.22), Vector3(-1.18, 2.22, 0.48)] as Array[Vector3], [0.15, 0.115, 0.075] as Array[float], light)
-	mesh.ball(Vector3(-1.24, 2.27, 0.53), Vector3(0.14, 0.17, 0.12), light, 6, 4)
-	for i in 4:
-		_limb(mesh, [Vector3(-1.26, 2.32, 0.52 + i * 0.035), Vector3(-1.36 - i * 0.015, 2.47 - i * 0.03, 0.55 + i * 0.05)] as Array[Vector3], [0.03, 0.022] as Array[float], light, 4)
-	# Left arm down and a little back, with a fold of the cloak in the hand.
-	_limb(mesh, [Vector3(0.38, 2.12, 0.02), Vector3(0.66, 1.72, 0.06), Vector3(0.8, 1.34, 0.3)] as Array[Vector3], [0.15, 0.115, 0.08] as Array[float], light)
-	mesh.ball(Vector3(0.82, 1.27, 0.34), Vector3(0.17, 0.2, 0.18), light, 6, 4)
-	_limb(mesh, [Vector3(0.8, 1.3, 0.34), Vector3(0.74, 0.85, 0.2), Vector3(0.66, 0.3, 0.08)] as Array[Vector3], [0.07, 0.13, 0.17] as Array[float], bronze, 6)
-	_head(mesh, Vector3(0, 2.72, 0.05), light, shade)
-	mesh.cylinder(Vector3(0, 2.8, 0.0), Vector3(0, 2.89, -0.01), 0.245, 10, GOLD, 0.24)
-	mesh.transform = Transform3D.IDENTITY
 
 
 static func _square(x: float, y: float, half: float) -> PackedVector3Array:
@@ -570,7 +537,7 @@ static func hidalgo(mesh: MeshBuilder) -> void:
 	var bronze := Color("5c5552")
 	var light := Color("837a72")
 	var shade := Color("3b3536")
-	mesh.lathe(Vector3.ZERO, [Vector2(3.6, 0), Vector2(3.5, 0.22), Vector2(0.0, 0.24)] as Array[Vector2], 16, StreetKit.GRASS)
+	mesh.box(Vector3(0, 0.1, 0), Vector3(4.6, 0.2, 6.4), GRAY, true)
 	var ring := func(x: float, y: float, z: float) -> PackedVector3Array:
 		return PackedVector3Array([Vector3(-x, y, z), Vector3(x, y, z), Vector3(x, y, -z), Vector3(-x, y, -z)])
 	mesh.loft([ring.call(1.6, 0.1, 2.5), ring.call(1.15, 3.0, 2.05), ring.call(1.25, 3.02, 2.15), ring.call(1.25, 3.2, 2.15)] as Array[PackedVector3Array], Color("8fa6c4"))
@@ -605,7 +572,10 @@ static func morelos(mesh: MeshBuilder) -> void:
 	var bronze := Color("6c6c84")
 	var light := Color("8a8aa2")
 	var shade := Color("4a4860")
-	mesh.lathe(Vector3.ZERO, [Vector2(4.2, 0), Vector2(3.6, 0.5), Vector2(2.6, 0.9), Vector2(0.0, 1.0)] as Array[Vector2], 16, StreetKit.GRASS)
+	# A round concrete curb holds the hill, and the horse stands on a slab.
+	mesh.lathe(Vector3.ZERO, [Vector2(4.3, 0), Vector2(4.3, 0.34), Vector2(3.95, 0.34), Vector2(3.95, 0.2)] as Array[Vector2], 18, GRAY)
+	mesh.lathe(Vector3.ZERO, [Vector2(3.95, 0.24), Vector2(3.4, 0.55), Vector2(2.3, 0.85)] as Array[Vector2], 18, StreetKit.GRASS, false)
+	mesh.lathe(Vector3.ZERO, [Vector2(2.35, 0.6), Vector2(2.3, 0.98), Vector2(0.0, 1.0)] as Array[Vector2], 18, GRAY)
 	for i in 11:
 		var angle := TAU * i / 11
 		var at := Vector3(cos(angle) * 3.3, 0.55, sin(angle) * 3.3)

@@ -5,6 +5,8 @@ extends RefCounted
 const COYOTE_HEIGHT := 40.0
 ## Models with parts that no photo confirmed yet.
 const DRAFTS: Array[String] = []
+## Real monuments that wait for someone to tell us where they stand.
+const UNPLACED: Array[String] = ["juarez"]
 const RED := Color("e0242f")
 const CREAM := Color("fff3d6")
 const DARK := Color("2a1c33")
@@ -31,7 +33,7 @@ static func build(id: String, coarse := false) -> MeshBuilder:
 		"utn": _university(mesh)
 		"parque_pueblo": _park_gate(mesh)
 		"ciudad_jardin": _garden_city(mesh)
-		"estatua_neza": MonumentModels.poet_king(mesh)
+		"estatua_neza": StatueModels.poet_king(mesh)
 		"fuente_neza": MonumentModels.fountain(mesh)
 		"cuauhtemoc": MonumentModels.cuauhtemoc(mesh)
 		"letras_neza": MonumentModels.letters(mesh)
@@ -41,6 +43,8 @@ static func build(id: String, coarse := false) -> MeshBuilder:
 		"hidalgo": MonumentModels.hidalgo(mesh)
 		"morelos": MonumentModels.morelos(mesh)
 		"sor_juana": MonumentModels.sor_juana(mesh)
+		"zarco": StatueModels.zarco(mesh)
+		"juarez": StatueModels.juarez(mesh)
 		"antimonumenta": MonumentModels.antimonumenta(mesh)
 		"pulpo": PlaygroundModels.octopus(mesh)
 		"barquito": PlaygroundModels.ship(mesh)
@@ -60,16 +64,18 @@ static func solids(id: String) -> Array[PackedVector2Array]:
 		"utn": return [_rect(9, 6, 68, 1.6), _rect(-34, 8, 11, 2.5), _rect(5.6, 3.2, 2.4, 2.4)]
 		"parque_pueblo": return [_rect(-6, -0.5, 56, 6), _rect(18, -22, 22, 22)]
 		"ciudad_jardin": return [_rect(-1, -9, 82, 21), _rect(-6, 3.5, 0.8, 0.8), _rect(6, 3.5, 0.8, 0.8)]
-		"estatua_neza": return [_rect(0, 0, 2.6, 2.6)]
+		"estatua_neza": return [_rect(0, 0, 3.0, 3.0)]
 		"fuente_neza": return [_oval(6.6, 6.6)]
 		"cuauhtemoc": return [_rect(0, 0, 6, 6)]
 		"letras_neza": return [_rect(0, 0, 11.4, 1.9)]
 		"mexico_86": return [_rect(0, 0, 11.2, 5.2), _rect(-6.2, 2.6, 4, 0.9)]
 		"pluricultural": return [_rect(0, 0, 57.8, 49.4)]
 		"cuitlahuac": return [_rect(0, 0, 6, 6)]
-		"hidalgo": return [_rect(0, 0, 3.2, 5.0)]
-		"morelos": return [_oval(3.0, 3.0)]
+		"hidalgo": return [_rect(0, 0, 4.0, 5.8)]
+		"morelos": return [_oval(4.3, 4.3)]
 		"sor_juana": return [_oval(5.3, 5.3)]
+		"zarco": return [_rect(0, -0.25, 6.6, 1.6)]
+		"juarez": return [_oval(6.3, 6.3)]
 		"antimonumenta": return [_rect(0, 0, 1.0, 0.5), _rect(6.4, -0.5, 0.5, 0.5), _rect(9.0, 0.2, 0.5, 0.5), _rect(11.6, -0.5, 0.5, 0.5)]
 		"pulpo": return [_oval(7.0, 7.0), _rect(-4.4, 9.6, 4.6, 0.3), _rect(4.4, 9.6, 4.6, 0.3)]
 		"barquito": return [_rect(0, 0, 5.6, 12.6), _rect(4.6, 6.4, 0.5, 0.5), _rect(4.2, -12.6, 2.2, 2.2)]

@@ -390,7 +390,10 @@ func _test_map_data() -> void:
 		used[info.id] = true
 		_check(not LandmarkModels.solids(info.id).is_empty(), info.id + " is solid")
 	for id in ModelLibrary.all():
-		_check(used.has(id), id + " is somewhere on the map")
+		_check(used.has(id) != (id in LandmarkModels.UNPLACED), id + " is on the map, or waits for its place")
+	for info: Dictionary in index.landmarks:
+		if info.id != "estadio":  # Its ground is the field around it.
+			_check(_corners_on_grass(info) == 0, info.id + " stands on concrete, not on grass")
 	# Positions from OpenStreetMap, to notice if the projection ever changes.
 	for place: Array in [["coyote", 0, 1], ["palacio", 1108, -961], ["catedral", 2949, -1010], ["estadio", 4384, -635], ["mexico_86", 2384, -180]]:
 		for info: Dictionary in index.landmarks:
@@ -399,6 +402,31 @@ func _test_map_data() -> void:
 	_check(absf(LandmarkModels.build("coyote").build().get_aabb().end.y - 40.0) < 1.5, "the Coyote is 40 m tall")
 	_check(absf(LandmarkModels.build("catedral").build().get_aabb().end.y - 20.0) < 2.0, "the Cathedral is about 20 m tall")
 	_test_camellones()
+
+
+## Corners of a landmark, and of the ground 30 cm around it, that touch the grass of the map.
+func _corners_on_grass(info: Dictionary) -> int:
+	var pose := Transform3D(Basis(Vector3.UP, info.turn), Vector3(info.x, 0, info.z))
+	var grass := {}
+	var bad := 0
+	for outline in LandmarkModels.solids(info.id):
+		var middle := Vector2.ZERO
+		for corner in outline:
+			middle += corner / outline.size()
+		for corner in outline:
+			var out := corner + (corner - middle).normalized() * 0.3
+			var at := pose * Vector3(out.x, 0, out.y)
+			var key := Vector2i(floori(at.x / 250.0), floori(at.z / 250.0))
+			if not grass.has(key):
+				var path := CityMap.DATA_PATH + "chunk_%d_%d.bin" % [key.x, key.y]
+				grass[key] = ChunkData.load_file(path).points("grass") if FileAccess.file_exists(path) else PackedVector3Array()
+			var points: PackedVector3Array = grass[key]
+			var here := Vector2(at.x - key.x * 250.0, at.z - key.y * 250.0)
+			for i in range(0, points.size(), 3):
+				if Geometry2D.point_is_inside_triangle(here, Vector2(points[i].x, points[i].z), Vector2(points[i + 1].x, points[i + 1].z), Vector2(points[i + 2].x, points[i + 2].z)):
+					bad += 1
+					break
+	return bad
 
 
 ## Both camellones of López Mateos exist all the way, with openings only at crossings.
@@ -468,7 +496,7 @@ func _test_small_landmarks(main: Node, city: CityMap) -> void:
 	_check(city.landmark_at("catedral") != null and city.landmark_at("nothing") == null, "the bells know where the Cathedral is")
 	for place: Dictionary in city.places():
 		if not place.id in ["coyote", "letras_neza", "estatua_neza", "mexico_86", "cuauhtemoc", "fuente_neza",
-				"cuitlahuac", "hidalgo", "morelos", "sor_juana", "antimonumenta", "pulpo", "barquito", "castillito", "cabeza_juarez"]:
+				"cuitlahuac", "hidalgo", "morelos", "sor_juana", "zarco", "antimonumenta", "pulpo", "barquito", "castillito", "cabeza_juarez"]:
 			continue
 		var pose := Transform3D(Basis(Vector3.UP, place.turn), Vector3(place.x, 0, place.z))
 		await main.move_to(CityMap.stop_of(place))
