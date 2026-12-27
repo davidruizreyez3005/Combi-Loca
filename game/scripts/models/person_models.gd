@@ -22,8 +22,10 @@ const LOOKS := {
 }
 
 
-static func build(id: String) -> MeshBuilder:
+static func build(id: String, simple := false) -> MeshBuilder:
 	var mesh := MeshBuilder.new()
+	if simple:
+		mesh.max_sides = 6
 	if id == "perro":
 		_dog(mesh)
 		return mesh

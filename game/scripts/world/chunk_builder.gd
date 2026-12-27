@@ -10,6 +10,10 @@ const NEAR_CELLS := 4
 const NEAR_DISTANCE := 100.0
 const MIDDLE_CELLS := 2
 const MIDDLE_DISTANCE := 215.0
+const FENCE_HEIGHT := 2.5
+const WALL_HEIGHT := 9.0
+const EDGE_HEIGHT := 30.0
+const WATER := Color("5cc0d6")
 const FENCE := Color("c9b3b8")
 const PATH := Color("cbb7c0")
 const MARKET := [Color("ff8fb8"), Color("ffb347"), Color("7fd6a8"), Color("5cc0d6"),
@@ -28,6 +32,8 @@ var ground_faces := PackedVector3Array()
 var wall_faces := PackedVector3Array()
 var post_faces := PackedVector3Array()
 var potholes: Array[Vector3] = []
+## People who live here, as [position, heading, kind, walking distance].
+var people: Array = []
 
 var _near: Array[MeshBuilder] = []
 var _middle: Array[MeshBuilder] = []
@@ -49,24 +55,42 @@ func build(path: String, corner: Vector2, stock: ModelStock) -> void:
 		_add("world", mesh.arrays(), mesh.hull_arrays(), NEAR_DISTANCE)
 	for mesh in _middle:
 		_add("world", mesh.arrays(), mesh.hull_arrays(), MIDDLE_DISTANCE)
-	wall_faces.append_array(data.points("collision"))
+	for row in data.rows("collision"):
+		_wall(wall_faces, row, WALL_HEIGHT)
+	# The border of the municipality: nobody drives past it, so it faces inward.
+	for row in data.rows("edge"):
+		_wall(post_faces, PackedFloat32Array([row[2], row[3], row[0], row[1]]), EDGE_HEIGHT)
+	for row in data.rows("people"):
+		people.append([Vector3(row[0] + corner.x, StreetKit.CURB, row[1] + corner.y), row[2], int(row[3]), row[4]])
+
+
+## Two triangles that stop the vehicle, from a segment [x, z, x, z].
+func _wall(faces: PackedVector3Array, row: PackedFloat32Array, height: float) -> void:
+	var a := Vector3(row[0], 0, row[1])
+	var b := Vector3(row[2], 0, row[3])
+	var up := Vector3.UP * height
+	faces.append_array([a, b + up, b, a, a + up, b + up])
 
 
 func _ground() -> void:
 	var mesh := MeshBuilder.new()
 	mesh.quad(Vector3(0, 0, SIZE), Vector3(SIZE, 0, SIZE), Vector3(SIZE, 0, 0), Vector3.ZERO, StreetKit.ASPHALT)
+	for strip: Array in [["curb", 0.0, StreetKit.CURB, StreetKit.CURB_COLOR], ["fence", StreetKit.CURB, FENCE_HEIGHT, FENCE]]:
+		for row in data.rows(strip[0]):
+			var a := Vector3(row[0], strip[1], row[1])
+			var b := Vector3(row[2], strip[1], row[3])
+			var up := Vector3.UP * (float(strip[2]) - float(strip[1]))
+			mesh.quad(a, b, b + up, a + up, strip[3])
 	_buildings(mesh)
 	var arrays := mesh.arrays()
-	for layer: Array in [["walk", StreetKit.SIDEWALK_COLOR], ["grass", StreetKit.GRASS], ["path", PATH],
-			["curb", StreetKit.CURB_COLOR], ["fence", FENCE]]:
+	for layer: Array in [["walk", StreetKit.SIDEWALK_COLOR], ["grass", StreetKit.GRASS], ["path", PATH], ["water", WATER]]:
 		var points := data.points(layer[0])
 		if points.is_empty():
 			continue
-		var normals := data.points(layer[0] + "_normals")
-		if normals.is_empty():
-			normals.resize(points.size())
-			normals.fill(Vector3.UP)
-			ground_faces.append_array(points)
+		var normals := PackedVector3Array()
+		normals.resize(points.size())
+		normals.fill(Vector3.UP)
+		ground_faces.append_array(points)
 		var colors := PackedColorArray()
 		colors.resize(points.size())
 		colors.fill(layer[1])

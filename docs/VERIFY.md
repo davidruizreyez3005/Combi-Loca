@@ -9,17 +9,31 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 | Cathedral | way 906454239 | 19.40914, -99.00082 | The map calls it "Catedral Metropolitana de Cd. Nezahualcoyotl", on Av. Doctor Gustavo Baz. Is this the one you mean? |
 | Parque del Pueblo | ways 1307282557 and 145656836 | 19.39455, -99.00485 | The map has two areas with this name. Which one is the real outline? |
 | Estadio Neza 86 | way 280279000 | 19.40577, -98.98706 | The map uses the name "Estadio Universidad Tecnológica de Nezahualcóyotl". |
-| Universidad Tecnológica | way 960713985 | 19.40392, -98.98655 | The search places its address in Chimalhuacán. I will check it against the municipal boundary in milestone 2. |
-| Ciudad Jardín Bicentenario | not found by name | | Which streets mark its edges? |
+| Universidad Tecnológica | way 960713985 | 19.40392, -98.98655 | It is inside the municipal boundary of the map. |
+| Ciudad Jardín Bicentenario | way 160059268 | 19.42510, -99.02367 | The entrance model stands on the north side of the building. Is that the main entrance? |
 
-## The map around the Coyote
+## Smaller monuments
 
-The numbers and the list of doubtful places are in [map_report_coyote.md](map_report_coyote.md).
+| Place | Where the position comes from | Question for you |
+|---|---|---|
+| Statue of Nezahualcóyotl by the Coyote | way 1029472871 | What does it look like? No close photo was found, so the model is a draft. |
+| NEZA letters by the Coyote | Estimated from the position of [one photo](https://commons.wikimedia.org/wiki/File:Coyote_en_ayuno_(Neza,_Edomex).jpg) | Are they still there, on the west side, facing west? |
+| Fountain of Nezahualcóyotl | The pond "Estanque Palacio", way 552249065 | Does the statue stand in the pond? The model is a draft. |
+| Cuauhtémoc monument | Estimated from the position of [a photo](https://commons.wikimedia.org/wiki/File:Monumento_a_Cuauht%C3%A9moc,_Ciudad_Neza.jpg) | Its exact spot on the plaza, and its base |
+| Monumento México 86 | node 8462675119, [photo](https://commons.wikimedia.org/wiki/File:Monumento_M%C3%A9xico_86,_Neza_I.jpg) | Which way it faces |
+| Centro Pluricultural | The building closest to [this photo](https://commons.wikimedia.org/wiki/File:Centro_Pluricultural_(Nezahualc%C3%B3yotl,_Edomex)_mx003.jpg), way 649136437 | The map does not name the building. Is it the right one? |
 
-- **Buildings:** OpenStreetMap has only a few dozen here. Almost every house is generated along the real blocks.
+## The map of the municipality
+
+The numbers and the list of doubtful places are in [map_report.md](map_report.md).
+
+- **Buildings:** OpenStreetMap has about 19,900, most of them in the north. The other houses are generated along the real blocks.
 - **Street widths:** the map has none. Residential streets use 7 m of asphalt and 2 m sidewalks. Is that close?
 - **López Mateos:** solved. You confirmed the camellón is continuous. The map has a central road and a side road on each side, so there are two camellones, with openings where the map has crossings. An error in my baking tool had erased them.
-- **Wide blocks:** five blocks are too wide for the usual pattern. Something may be missing there.
+- **Bridges:** 41 pieces of street are bridges in the map. The game draws them on the ground for now, so big junctions are flat.
+- **Bordo de Xochiaca:** the empty land in the east has little in the map, so it is mostly grass and bare ground.
+- **People, stalls, kiosks and sound systems** in parks and camellones are decoration too.
+- **Wide blocks:** some blocks are too wide for the usual pattern. Something may be missing there.
 - **Topes, potholes, trees, poles and parked vehicles** are decoration in invented places. Tell me the real ones you want.
 
 ## Landmark sources
@@ -28,19 +42,10 @@ The models are original cartoon versions. Photos were only looked at, and none i
 
 | Landmark | What the sources show | Still in doubt |
 |---|---|---|
-| Coyote en Ayuno | 19 m figure on a 21 m base ([Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Coyote_en_Ayuno)), 40 m in total ([El Universal](https://archivo.eluniversal.com.mx/ciudad/89871.html), [Posta](https://www.posta.com.mx/mexico/el-coyote-en-ayuno-que-significa-la-escultura-emblema-de-nezahualcoyotl/vl1622476)), opened on 23 April 2008 ([Infobae](https://www.infobae.com/mexico/2026/02/13/anuncian-restauracion-del-coyote-en-ayuno-simbolo-emblematico-de-nezahualcoyotl/)) | The exact direction it faces. The game uses east. |
+| Coyote en Ayuno | 19 m figure on a 21 m base ([Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Coyote_en_Ayuno)), 40 m in total ([El Universal](https://archivo.eluniversal.com.mx/ciudad/89871.html), [Posta](https://www.posta.com.mx/mexico/el-coyote-en-ayuno-que-significa-la-escultura-emblema-de-nezahualcoyotl/vl1622476)), opened on 23 April 2008 ([Infobae](https://www.infobae.com/mexico/2026/02/13/anuncian-restauracion-del-coyote-en-ayuno-simbolo-emblematico-de-nezahualcoyotl/)) | The exact direction it faces. The game now uses west, estimated from a photo taken on that side. |
 | Palacio Municipal | Low, stepped, white and maroon, with a canopy and a big flag ([photos](https://commons.wikimedia.org/wiki/Category:Ciudad_Nezahualc%C3%B3yotl)). An older photo shows it orange. | Is it still white and maroon? |
-| Cathedral | Cream walls, two towers with clocks, round window, tiled porch ([photos](https://es.wikipedia.org/wiki/Catedral_de_Nezahualc%C3%B3yotl)) | Wikipedia says 73 m tall. The photos look closer to 20 m, so the game uses 20 m. |
+| Cathedral | Cream walls, two towers with clocks, round window, tiled porch ([photos](https://es.wikipedia.org/wiki/Catedral_de_Nezahualc%C3%B3yotl)) | Solved: you said around 20 m. Wikipedia says 73 m. |
 | Estadio Neza 86 | Two tiers in blue and red, a roof on one side, a blue NEZA tower ([photos](https://commons.wikimedia.org/wiki/Category:Estadio_Neza_86)) | Which side has the roof |
-| Universidad Tecnológica | Teal wall with gates and a tall steel sculpture ([photo](https://commons.wikimedia.org/wiki/File:EntranceUniTecdeNeza.JPG)) | The classrooms: no photo found. The photo of the gate is old. |
+| Universidad Tecnológica | Teal wall with gates and a tall steel sculpture ([photo](https://commons.wikimedia.org/wiki/File:EntranceUniTecdeNeza.JPG)) | The classrooms are plain blocks on their real footprints. The photo of the gate is old. |
 | Parque del Pueblo | Concrete entrance roof, lava stone walls, glass pyramid ([Aunam Noticias](http://aunamnoticias.blogspot.com/2019/04/el-parque-del-pueblo-un-respiro-en-la.html)). Opened on 10 May 1975, 8.5 hectares. | Where the pyramid is, seen from the entrance |
 | Ciudad Jardín | Cream blocks, glass entrance, corner with orange tiles ([photos](https://en.wikipedia.org/wiki/Ciudad_Jard%C3%ADn_Bicentenario)) | Shop names are left out on purpose |
-
-Only the Coyote is in the city now. The others are outside this first square kilometer and get
-their real place with the full map, in milestone 4.
-
-## Landmarks to consider
-
-These have photos too. None is added until you say so: Monumento México 86, the Cuauhtémoc
-monument, the Centro Pluricultural with its painted walls, the big NEZA letters near the
-Coyote, and the fountain of Nezahualcóyotl at the Palacio Municipal.

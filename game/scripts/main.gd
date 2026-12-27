@@ -9,6 +9,7 @@ extends Node3D
 @onready var _loading: ColorRect = $UI/Loading
 
 var ready_to_play := false
+var _places: PlacesMenu
 ## A CityMap or a TestBlock. Both have build, spawn, potholes and pothole_depth.
 var _world: Node3D
 var _viewer: ModelViewer
@@ -51,10 +52,11 @@ func _ready() -> void:
 	_menu.resume_pressed.connect(_set_paused.bind(false))
 	_menu.recover_pressed.connect(_recover)
 	_menu.restart_pressed.connect(_restart)
+	_menu.places_pressed.connect(_open_places)
 	_menu.map_pressed.connect(_change_map)
 	_menu.models_pressed.connect(_open_viewer)
 	GameSettings.apply(get_tree())
-	_loading.queue_free()
+	_loading.hide()
 	_hud.show()
 	_touch.show()
 	ready_to_play = true
@@ -73,6 +75,9 @@ func _process(_delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if not ready_to_play:
 		return
+	# Nothing should let the vehicle through the ground, but the city is big.
+	if _vehicle.global_position.y < -5.0:
+		_recover()
 	_vehicle.steer = Controls.steer()
 	_vehicle.throttle = Controls.strength("gas")
 	_vehicle.brake = Controls.strength("brake")
@@ -94,6 +99,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _viewer != null:
 			_close_viewer()
+		elif _places != null:
+			_close_places()
 		else:
 			_set_paused(not get_tree().paused)
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
@@ -101,7 +108,7 @@ func _notification(what: int) -> void:
 
 
 func _set_paused(paused: bool) -> void:
-	if _viewer != null:
+	if _viewer != null or _places != null:
 		return
 	_touch.release_all()
 	_touch.visible = not paused
@@ -120,8 +127,11 @@ func _recover() -> void:
 
 
 func _restart() -> void:
-	_vehicle.place(_world.spawn)
-	_camera.snap()
+	if _world is CityMap:
+		await move_to(_world.spawn)
+	else:
+		_vehicle.place(_world.spawn)
+		_camera.snap()
 	_set_paused(false)
 
 
@@ -140,6 +150,42 @@ func _change_map() -> void:
 	ready_to_play = false
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+func _open_places() -> void:
+	_menu.hide()
+	_places = PlacesMenu.new()
+	$UI.add_child(_places)
+	_places.setup(_world.places())
+	_places.chosen.connect(_travel)
+	_places.closed.connect(_close_places)
+
+
+func _close_places() -> void:
+	_places.queue_free()
+	_places = null
+	_menu.open()
+
+
+## Jump to a landmark: load the streets there first, then put the vehicle down.
+func _travel(place: Dictionary) -> void:
+	_places.queue_free()
+	_places = null
+	await move_to(CityMap.stop_of(place))
+	_set_paused(false)
+
+
+func move_to(where: Transform3D) -> void:
+	ready_to_play = false
+	_loading.show()
+	_vehicle.freeze = true
+	_vehicle.place(where)
+	await _world.load_around(where.origin, func() -> void: await get_tree().process_frame)
+	_vehicle.freeze = false
+	_vehicle.place(where)
+	_camera.snap()
+	_loading.hide()
+	ready_to_play = true
 
 
 ## Look at every model. The game stays paused behind it.

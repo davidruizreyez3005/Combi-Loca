@@ -14,8 +14,10 @@ const RED := Color("e8323f")
 const LEAF := Color("4fa85a")
 
 
-static func build(id: String) -> MeshBuilder:
+static func build(id: String, simple := false) -> MeshBuilder:
 	var mesh := MeshBuilder.new()
+	if simple:
+		mesh.max_sides = 6
 	match id:
 		"stall_fruit": _stall_fruit(mesh)
 		"stall_clothes": _stall_clothes(mesh)
@@ -63,6 +65,9 @@ static func _tarp(mesh: MeshBuilder, size: Vector2, color: Color) -> void:
 
 ## A pyramid of round things in a crate.
 static func _pile(mesh: MeshBuilder, at: Vector3, color: Color, size: float) -> void:
+	if mesh.max_sides < 99:
+		mesh.lathe(at, [Vector2(0.3, 0.0), Vector2(0.17, 0.2), Vector2(0.0, 0.3)] as Array[Vector2], 6, color, false)
+		return
 	mesh.box(at + Vector3(0, 0.08, 0), Vector3(0.62, 0.16, 0.62), WOOD, true)
 	for layer in 3:
 		var count := 3 - layer

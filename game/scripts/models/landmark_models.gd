@@ -1,14 +1,10 @@
 class_name LandmarkModels
 extends RefCounted
 ## Landmarks of Neza as simple original cartoon models, shaped after photos of the real
-## places. docs/VERIFY.md lists the sources and doubts. The front faces +Z, except the
-## Coyote, which looks east (+X).
-
-## What a car can hit at the foot of the Coyote.
-const COYOTE_BASE := 8.5
+## places. docs/VERIFY.md lists the sources and doubts. The front faces +Z.
 const COYOTE_HEIGHT := 40.0
 ## Models with parts that no photo confirmed yet.
-const DRAFTS := ["utn"]
+const DRAFTS := ["estatua_neza", "fuente_neza"]
 const RED := Color("e0242f")
 const RED_SHADE := Color("b81a35")
 const CREAM := Color("fff3d6")
@@ -17,6 +13,7 @@ const GLASS := Color("4a5a86")
 const STONE := Color("e3cdbd")
 const GRAY := Color("cfc5c2")
 const MAROON := Color("8a2b4a")
+const BRONZE := Color("4d4a63")
 const LAVA := Color("5a4a5e")
 
 
@@ -30,15 +27,52 @@ static func build(id: String) -> MeshBuilder:
 		"utn": _university(mesh)
 		"parque_pueblo": _park_gate(mesh)
 		"ciudad_jardin": _garden_city(mesh)
+		"estatua_neza": _statue(mesh)
+		"fuente_neza": _fountain(mesh)
+		"cuauhtemoc": _cuauhtemoc(mesh)
+		"letras_neza": _letters(mesh)
+		"mexico_86": _mexico_86(mesh)
+		"pluricultural": _cultural_center(mesh)
 	return mesh
+
+
+## Outlines on the ground that stop a car, as (x, z), counterclockwise from above.
+static func solids(id: String) -> Array[PackedVector2Array]:
+	match id:
+		"coyote": return [_oval(8.5, 9.5)]
+		"palacio": return [_rect(0, -3, 80, 34), _rect(0, 16, 25, 7), _rect(18, 30, 1.6, 1.6)]
+		"catedral": return [_rect(0, -2.5, 47, 49)]
+		"estadio": return [_oval(94, 76), _rect(0, 86, 9, 3)]
+		"utn": return [_rect(9, 6, 68, 1.6), _rect(-34, 8, 11, 2.5)]
+		"parque_pueblo": return [_rect(-6, -0.5, 56, 6), _rect(18, -22, 22, 22)]
+		"ciudad_jardin": return [_rect(-1, -9, 82, 21), _rect(-6, 3.5, 0.8, 0.8), _rect(6, 3.5, 0.8, 0.8)]
+		"estatua_neza": return [_oval(2.4, 2.4)]
+		"fuente_neza": return [_oval(2.6, 2.6)]
+		"cuauhtemoc": return [_rect(0, 0, 6, 6)]
+		"letras_neza": return [_rect(0, 0, 11, 1.6)]
+		"mexico_86": return [_rect(0, 0, 9, 4)]
+		"pluricultural": return [_rect(0, 0, 57.8, 49.4)]
+	return []
+
+
+static func _rect(x: float, z: float, width: float, depth: float) -> PackedVector2Array:
+	var h := Vector2(width, depth) * 0.5
+	return PackedVector2Array([Vector2(x - h.x, z + h.y), Vector2(x + h.x, z + h.y), Vector2(x + h.x, z - h.y), Vector2(x - h.x, z - h.y)])
+
+
+static func _oval(width: float, depth: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 20:
+		out.append(Vector2(cos(TAU * i / 20) * width, -sin(TAU * i / 20) * depth))
+	return out
 
 
 ## Coyote en Ayuno: a 21 m base that opens toward the ground, and a 19 m head with
 ## open jaws and two round ears, all in red folded steel.
 static func coyote(height: float) -> MeshBuilder:
 	var mesh := MeshBuilder.new()
-	# Designed 40 units tall with forward toward -Z, then turned to face east (+X).
-	var turn := Transform3D(Basis(Vector3.UP, -PI / 2).scaled(Vector3.ONE * height / COYOTE_HEIGHT), Vector3.ZERO)
+	# Designed 40 units tall with forward toward -Z, then turned to face +Z.
+	var turn := Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * height / COYOTE_HEIGHT), Vector3.ZERO)
 	mesh.transform = turn
 	var ring := func(points: Array, y: float) -> PackedVector3Array:
 		var out := PackedVector3Array()
@@ -153,7 +187,7 @@ static func _cathedral(mesh: MeshBuilder) -> void:
 	var wall := Color("ffeecb")
 	var stone := Color("b9a59a")
 	var tile := Color("c9603f")
-	mesh.box(Vector3(0, 0.1, 6), Vector3(56, 0.2, 72), STONE)
+	mesh.box(Vector3(0, 0.1, -1), Vector3(54, 0.2, 56), STONE)
 	mesh.box(Vector3(0, 6.2, -6), Vector3(32, 12.4, 42), wall, true, GRAY)
 	mesh.box(Vector3(0, 13.1, 14.4), Vector3(19, 1.6, 1.6), wall, true)
 	mesh.box(Vector3(0, 12.6, 14.3), Vector3(31, 0.8, 1.5), wall, true)
@@ -245,10 +279,10 @@ static func _stadium(mesh: MeshBuilder) -> void:
 
 
 ## The teal wall with its gates, and the tall steel sculpture beside it.
-## No photo of the classrooms was found, so those are plain brick blocks.
+## The classrooms are not here: the map has their real footprints.
 static func _university(mesh: MeshBuilder) -> void:
 	var teal := Color("1f9a92")
-	mesh.box(Vector3(6, 0.05, -14), Vector3(84, 0.1, 44), StreetKit.GRASS)
+	mesh.box(Vector3(6, 0.05, -1), Vector3(84, 0.1, 16), StreetKit.GRASS)
 	mesh.box(Vector3(-8, 2.0, 6), Vector3(34, 4.0, 1.0), teal, true)
 	mesh.quad(Vector3(-23, 1.0, 6.56), Vector3(-12, 1.0, 6.56), Vector3(-12, 3.4, 6.56), Vector3(-23, 3.4, 6.56), Color.WHITE, Toon.UV_NEZA)
 	mesh.box(Vector3(18, 5.7, 6), Vector3(19, 1.8, 1.6), teal, true)
@@ -259,11 +293,7 @@ static func _university(mesh: MeshBuilder) -> void:
 			mesh.box(Vector3(10.6 + i * 1.14, 2.4, 6), Vector3(0.16, 4.8, 0.16), CREAM)
 	mesh.box(Vector3(35, 3.0, 6), Vector3(15, 6.0, 1.0), teal, true)
 	for i in 3:
-		_flag(mesh, Vector3(30 + i * 4, 0, 11), 11.0, [StreetKit.FLAGS[i]], 2.2)
-	for i in 2:
-		var center := Vector3(4 + i * 30, 3.6, -16 - i * 6)
-		mesh.box(center, Vector3(26, 7.2, 10), Color("c9704f"), true, GRAY)
-		_windows(mesh, center, Vector3(26, 7.2, 10), 2, 8)
+		_flag(mesh, Vector3(30 + i * 4, 0, 8.5), 11.0, [StreetKit.FLAGS[i]], 2.2)
 	for i in 6:
 		StreetKit.tree(mesh, Vector3(-18 + i * 11, 0, -3.5 - (i % 2) * 3), 1.0, 0.9, 1.7)
 	# The sculpture: a curved sail of crossed beams.
@@ -353,3 +383,165 @@ static func _garden_city(mesh: MeshBuilder) -> void:
 	mesh.transform = Transform3D.IDENTITY
 	for i in 5:
 		StreetKit.palm(mesh, Vector3(-36 + i * 18, 0.1, 13), 0.8, i * 0.21)
+
+
+## A strong figure in dark bronze, looking toward +Z, about 3 units tall when standing.
+static func _figure(mesh: MeshBuilder, place: Transform3D, seated: bool) -> void:
+	mesh.transform = place
+	var shade := BRONZE.darkened(0.25)
+	var hip := 0.95 if seated else 1.35
+	for side: float in [-1.0, 1.0]:
+		var top := Vector3(side * 0.24, hip, 0.05)
+		var knee := Vector3(side * 0.42, hip + 0.12, 0.85) if seated else Vector3(side * 0.28, hip * 0.5, 0.1)
+		var foot := Vector3(side * 0.4, 0.08, 0.8) if seated else Vector3(side * 0.3, 0.08, 0.0)
+		mesh.cylinder(top, knee, 0.24, 7, BRONZE, 0.2, BRONZE, true)
+		mesh.cylinder(knee, foot, 0.19, 7, BRONZE, 0.13, BRONZE, true)
+		mesh.box(foot + Vector3(0, 0, 0.12), Vector3(0.24, 0.16, 0.46), shade)
+	mesh.lathe(Vector3(0, hip - 0.15, 0), [Vector2(0, 0), Vector2(0.4, 0.05), Vector2(0.36, 0.45), Vector2(0.52, 0.95), Vector2(0.46, 1.15),
+			Vector2(0.16, 1.28), Vector2(0, 1.3)] as Array[Vector2], 10, BRONZE, true, Vector2(1.0, 0.7))
+	var chest := Vector3(0, hip + 0.85, 0)
+	# A cape that falls behind.
+	mesh.prism(PackedVector3Array([Vector3(-0.72, 0.25, -0.3), Vector3(0.72, 0.25, -0.3), Vector3(0.72, 0.25, -0.55), Vector3(-0.72, 0.25, -0.55)]),
+			PackedVector3Array([chest + Vector3(-0.5, 0.2, -0.1), chest + Vector3(0.5, 0.2, -0.1), chest + Vector3(0.5, 0.2, -0.4), chest + Vector3(-0.5, 0.2, -0.4)]),
+			shade, true)
+	# Right arm up with a spear, left arm down with a round shield.
+	var hand := chest + Vector3(-0.95, 0.75, 0.35)
+	mesh.cylinder(chest + Vector3(-0.45, 0.1, 0), chest + Vector3(-0.95, 0.02, 0.2), 0.17, 6, BRONZE, 0.14, BRONZE, true)
+	mesh.cylinder(chest + Vector3(-0.95, 0.02, 0.2), hand, 0.14, 6, BRONZE, 0.1, BRONZE, true)
+	mesh.ball(hand, Vector3(0.26, 0.26, 0.26), BRONZE, 6, 4)
+	mesh.cylinder(Vector3(hand.x, 0.1, hand.z), Vector3(hand.x, hand.y + 1.5, hand.z), 0.06, 5, shade, 0.06, shade, true)
+	mesh.lathe(Vector3(hand.x, hand.y + 1.4, hand.z), [Vector2(0.12, 0), Vector2(0.16, 0.3), Vector2(0.0, 1.0)] as Array[Vector2], 5, BRONZE)
+	mesh.cylinder(chest + Vector3(0.45, 0.1, 0), chest + Vector3(0.7, -0.6, 0.2), 0.17, 6, BRONZE, 0.12, BRONZE, true)
+	mesh.cylinder(chest + Vector3(0.78, -0.65, 0.2), chest + Vector3(0.92, -0.62, 0.22), 0.55, 10, shade, 0.5, BRONZE, true)
+	# Head, eagle helmet with a beak, and feathers that sweep back.
+	var head := chest + Vector3(0, 0.72, 0.04)
+	mesh.ball(head, Vector3(0.52, 0.62, 0.56), BRONZE, 8, 6)
+	mesh.box(head + Vector3(0, -0.04, 0.29), Vector3(0.1, 0.18, 0.14), BRONZE)
+	mesh.ball(head + Vector3(0, 0.16, -0.06), Vector3(0.62, 0.52, 0.62), shade, 8, 5)
+	mesh.cylinder(head + Vector3(0, 0.34, 0.12), head + Vector3(0, 0.2, 0.52), 0.15, 5, shade, 0.03, shade, true)
+	for i in 7:
+		var fan := (i - 3) * 0.24
+		mesh.cylinder(head + Vector3(fan * 0.4, 0.2, -0.2), head + Vector3(fan * 1.5, 0.75 - absf(fan) * 0.6, -1.0), 0.07, 4, shade, 0.03, shade, true)
+	mesh.transform = Transform3D.IDENTITY
+
+
+## Nezahualcóyotl beside the Coyote. The map has the statue; no close photo was found.
+static func _statue(mesh: MeshBuilder) -> void:
+	mesh.cylinder(Vector3.ZERO, Vector3(0, 0.4, 0), 2.6, 12, STONE, 2.5, STONE, true)
+	mesh.box(Vector3(0, 1.2, 0), Vector3(1.9, 1.7, 1.9), LAVA, true, GRAY)
+	mesh.box(Vector3(0, 1.3, 0.96), Vector3(1.2, 0.7, 0.06), Color("ffc53d"))
+	_figure(mesh, Transform3D(Basis.IDENTITY, Vector3(0, 2.05, 0)), false)
+
+
+## Nezahualcóyotl in the pond of the plaza, with jets around.
+static func _fountain(mesh: MeshBuilder) -> void:
+	mesh.cylinder(Vector3.ZERO, Vector3(0, 0.7, 0), 2.8, 12, LAVA, 2.5, GRAY, true)
+	mesh.box(Vector3(0, 1.5, 0), Vector3(1.9, 1.8, 1.9), STONE, true)
+	_figure(mesh, Transform3D(Basis.IDENTITY, Vector3(0, 2.4, 0)), false)
+	var foam := Color("e8f8fb")
+	for i in 8:
+		var at := Vector3(cos(TAU * i / 8), 0, sin(TAU * i / 8)) * 4.6
+		mesh.lathe(at, [Vector2(0.7, 0.05), Vector2(0.3, 0.25), Vector2(0.16, 1.1), Vector2(0.26, 1.7), Vector2(0.0, 2.1)] as Array[Vector2], 6, foam)
+
+
+## Cuauhtémoc sits with spear, shield and eagle helmet on a stepped stone base.
+static func _cuauhtemoc(mesh: MeshBuilder) -> void:
+	for i in 4:
+		_leaning(mesh, Vector3(0, 0.45 + i * 0.9, 0), Vector3(6.0 - i * 0.9, 0.9, 6.0 - i * 0.9), 0.2, 0.2, STONE if i % 2 == 0 else Color("cbb0a4"), STONE)
+	mesh.box(Vector3(0, 4.2, -0.35), Vector3(1.5, 1.2, 1.2), LAVA, true)
+	_figure(mesh, Transform3D(Basis.from_scale(Vector3.ONE * 1.35), Vector3(0, 3.6, 0)), true)
+
+
+## The four letters by the Coyote: yellow, white, white and pale blue.
+static func _letters(mesh: MeshBuilder) -> void:
+	mesh.box(Vector3(0, 0.25, 0), Vector3(11, 0.5, 1.6), Color("f6efe8"), true, GRAY)
+	var strokes := [
+		[[0, 0, 0, 3], [0, 3, 1.7, 0], [1.7, 0, 1.7, 3]],
+		[[0, 0, 0, 3], [0, 0.26, 1.7, 0.26], [0, 1.5, 1.4, 1.5], [0, 2.74, 1.7, 2.74]],
+		[[-0.2, 0.26, 1.8, 0.26], [0.0, 0.3, 1.6, 2.7], [-0.2, 2.74, 1.8, 2.74]],
+		[[-0.1, 0, 0.85, 3], [1.8, 0, 0.85, 3], [0.3, 0.95, 1.4, 0.95]],
+	]
+	var colors := [Color("ffd23f"), CREAM, CREAM, Color("8fc7ea")]
+	for letter in 4:
+		for line: Array in strokes[letter]:
+			var from := Vector2(line[0], line[1])
+			var to := Vector2(line[2], line[3])
+			var along := to - from
+			var middle := (from + to) * 0.5
+			mesh.transform = Transform3D(Basis(Vector3.BACK, along.angle()), Vector3(-4.7 + letter * 2.6 + middle.x, 0.5 + middle.y, 0))
+			mesh.box(Vector3.ZERO, Vector3(along.length(), 0.52, 0.7), colors[letter], true)
+	mesh.transform = Transform3D.IDENTITY
+
+
+## A green ring of rough stone with a golden bird in relief, and four white poles.
+static func _mexico_86(mesh: MeshBuilder) -> void:
+	var green := Color("1f8a6a")
+	var gold := Color("e8b23a")
+	mesh.box(Vector3(0, 0.4, 0), Vector3(10, 0.8, 4.4), LAVA, true, StreetKit.GRASS)
+	var center := Vector3(0, 4.7, 0)
+	var ring := func(inner: float, outer: float, half: float, color: Color, hull: bool) -> void:
+		mesh.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), center)
+		var corners := [Vector2(inner, -half), Vector2(outer, -half), Vector2(outer, half), Vector2(inner, half), Vector2(inner, -half)]
+		var profile: Array[Vector2] = []
+		for i in 4:
+			profile.append(corners[i])
+			profile.append(corners[i + 1])
+		mesh.lathe(Vector3.ZERO, profile, 24, color, hull)
+	ring.call(1.75, 4.1, 1.1, green, true)
+	ring.call(1.85, 2.55, 1.2, gold, false)
+	# Feathers, wing, head and tail of the bird around the ring.
+	for side: float in [1.0, -1.0]:
+		var turned := Basis(Vector3.UP, 0.0 if side > 0 else PI)
+		var bar := func(angle: float, radius: float, size: Vector2) -> void:
+			mesh.transform = Transform3D(turned, center) * Transform3D(Basis(Vector3.BACK, angle), Vector3.ZERO) * Transform3D(Basis.IDENTITY, Vector3(radius, 0, 1.13))
+			mesh.box(Vector3.ZERO, Vector3(size.x, size.y, 0.14), gold)
+		for i in 9:
+			bar.call(-0.75 + i * 0.13, 3.35, Vector2(0.9, 0.2))
+		for i in 6:
+			bar.call(0.75 + i * 0.17, 3.0 + i * 0.12, Vector2(0.34, 0.62))
+		for i in 5:
+			bar.call(2.1 + i * 0.14, 3.3 - i * 0.08, Vector2(1.1 - i * 0.16, 0.3))
+		for i in 5:
+			bar.call(3.75 + i * 0.2, 3.1, Vector2(0.26, 0.6))
+	mesh.transform = Transform3D.IDENTITY
+	for i in 4:
+		mesh.cylinder(Vector3(-7.5 + i * 0.9, 0, 2.6), Vector3(-7.5 + i * 0.9, 10, 2.6), 0.09, 6, CREAM, 0.06)
+
+
+## A big box of orange, red, plum and white panels, with a red corner and a canopy.
+## Footprint on the map: 58 by 49 m.
+static func _cultural_center(mesh: MeshBuilder) -> void:
+	var size := Vector3(57.8, 14.0, 49.4)
+	var orange := Color("ffa043")
+	mesh.box(Vector3(0, 7, 0), size, orange, true, GRAY)
+	var tints := [Color("e0312f"), Color("7a2b52"), Color("f6efe8"), Color("c79be8"), Color("b8234f"), Color("ffc05c")]
+	for face in 4:
+		var wide := size.x if face % 2 == 0 else size.z
+		var deep := size.z if face % 2 == 0 else size.x
+		mesh.transform = Transform3D(Basis(Vector3.UP, face * PI / 2), Vector3.ZERO)
+		var columns := int(wide / 3.0)
+		var step := wide / columns
+		for i in columns:
+			for j in 6:
+				var dice := absi(hash(Vector3i(face, i, j))) % 17
+				if j == 0 or dice >= 11:
+					continue
+				var x := -wide * 0.5 + i * step
+				var y := 1.0 + j * 2.1
+				var a := Vector3(x, y, deep * 0.5 + 0.05)
+				if dice % 4 == 3:  # Some panels are cut from corner to corner.
+					mesh.triangle(a, a + Vector3(step, 0, 0), a + Vector3(0, 2.1, 0), tints[dice % 6])
+				else:
+					mesh.quad(a, a + Vector3(step, 0, 0), a + Vector3(step, 2.1, 0), a + Vector3(0, 2.1, 0), tints[dice % 6])
+		mesh.box(Vector3(-wide * 0.18, 6.2, deep * 0.5), Vector3(wide * 0.3, 2.0, 0.3), GLASS)
+		for i in 4:
+			mesh.box(Vector3(-wide * 0.4 + i * wide * 0.22, 1.6, deep * 0.5), Vector3(2.2, 3.0, 0.3), GLASS)
+	mesh.transform = Transform3D.IDENTITY
+	# The entrance: a red wall crossed by white lines, under a flat canopy on plum posts.
+	mesh.box(Vector3(17, 6.4, 24.9), Vector3(20, 12.8, 0.7), Color("e0312f"), true)
+	for line: Array in [[8, 1, 15, 12], [12, 12, 20, 5], [18, 1, 26, 11], [9, 8, 26, 7]]:
+		mesh.cylinder(Vector3(line[0], line[1], 25.3), Vector3(line[2], line[3], 25.3), 0.14, 4, CREAM)
+	mesh.box(Vector3(17, 2.0, 25.3), Vector3(7, 4.0, 0.3), GLASS)
+	mesh.box(Vector3(17, 6.6, 28), Vector3(19, 0.35, 6), GRAY, true)
+	for i in 4:
+		mesh.box(Vector3(8.5 + i * 5.7, 3.2, 30.5), Vector3(0.8, 6.4, 0.8), Color("7a2b52"), true)

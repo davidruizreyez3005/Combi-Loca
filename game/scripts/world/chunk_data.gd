@@ -4,7 +4,7 @@ extends RefCounted
 ## Positions are local to the chunk corner.
 
 const MAGIC := "NEZA"
-const VERSION := 1
+const VERSION := 2
 
 ## Streets as [name, width, [x, z, x, z, ...]] in map meters.
 var names: Array = []

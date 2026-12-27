@@ -1,13 +1,15 @@
 class_name CityMap
 extends Node3D
-## The real streets, from OpenStreetMap data. Chunks load around the player in a
+## The whole municipality of Neza, from OpenStreetMap data. Chunks load around the player in a
 ## worker thread and enter the scene one piece per frame, to avoid stutter.
 
-const DATA_PATH := "res://data/world/coyote/"
+const DATA_PATH := "res://data/world/neza/"
 const LOAD_DISTANCE := 320.0
 const DROP_DISTANCE := 400.0
 ## Detail distance for low, medium and high graphics.
 const DETAIL := [0.75, 1.0, 1.45]
+## Landmarks are seen from this many times their size.
+const LANDMARK_VIEW := 9.0
 const SIGN_DISTANCE := 60.0
 const SIGNS_SHOWN := 3
 
@@ -16,7 +18,8 @@ var potholes: Array[Vector3] = []
 var pothole_depth := 0.14
 var vertex_count := 0
 ## What the player drives. Chunks follow it.
-var focus: Node3D
+var focus: ArcadeVehicle
+var crowd := Crowd.new()
 
 var _index := {}
 var _stock := ModelStock.new()
@@ -41,15 +44,17 @@ func build(after_step: Callable) -> void:
 	spawn = Transform3D(Basis(Vector3.UP, deg_to_rad(start[2])), Vector3(start[0], 0.4, start[1]))
 	while not _stock.build_step(_index.prop_kinds):
 		await after_step.call()
-	_build_floor()
+	add_child(crowd)
+	for kind: String in _index.people_kinds:
+		crowd.add_kind(ModelLibrary.build_mesh(kind, true))
+		await after_step.call()
 	for info: Dictionary in _index.landmarks:
 		_build_landmark(info)
 		await after_step.call()
 	add_child(StreetKit.sky())
 	for i in SIGNS_SHOWN:
 		_sign_labels.append(_make_sign())
-	while not _update_chunks(spawn.origin):
-		await after_step.call()
+	await load_around(spawn.origin, after_step)
 
 
 func _process(delta: float) -> void:
@@ -57,10 +62,40 @@ func _process(delta: float) -> void:
 		return
 	var at := focus.global_position
 	_update_chunks(at)
+	crowd.update(delta, at, _people_near, focus)
 	_sign_timer -= delta
 	if _sign_timer <= 0.0:
 		_sign_timer = 0.3
 		_update_signs(at)
+
+
+## Load everything near a place, as fast as possible.
+func load_around(at: Vector3, after_step: Callable) -> void:
+	set_process(false)
+	while not _update_chunks(at, true):
+		await after_step.call()
+	set_process(true)
+
+
+## Landmarks that the player can jump to.
+func places() -> Array:
+	return _index.landmarks
+
+
+## Where to stop for a landmark: on the closest street.
+static func stop_of(place: Dictionary) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(place.stop[2])), Vector3(place.stop[0], 0.4, place.stop[1]))
+
+
+func _people_near() -> Dictionary:
+	var out := {}
+	for key: Vector2i in _builders:
+		if _distance(key, focus.global_position) < Crowd.FORGET:
+			var people: Array = (_builders[key] as ChunkBuilder).people
+			for i in people.size():
+				# Chunk coordinates stay below 1000.
+				out[Vector2i(key.x * 1000 + key.y, i)] = people[i]
+	return out
 
 
 func _exit_tree() -> void:
@@ -110,10 +145,10 @@ static func _distance(key: Vector2i, at: Vector3) -> float:
 
 
 ## One step of streaming. Returns true when everything near is in the scene.
-func _update_chunks(at: Vector3) -> bool:
+func _update_chunks(at: Vector3, hurry := false) -> bool:
 	if not _queue.is_empty():
 		# While loading there is time for many pieces; while driving, one per frame.
-		var stop := Time.get_ticks_msec() + (0 if focus != null else 12)
+		var stop := Time.get_ticks_msec() + (12 if hurry else 0)
 		while not _queue.is_empty():
 			(_queue.pop_front() as Callable).call()
 			if Time.get_ticks_msec() >= stop:
@@ -164,6 +199,7 @@ func _insert(key: Vector2i, builder: ChunkBuilder) -> void:
 	_chunks[key] = holder
 	_builders[key] = builder
 	_collect_potholes()
+	_queue.append(_add_floor.bind(holder))
 	for solid: Array in [[ArcadeVehicle.LAYER_GROUND, builder.ground_faces],
 			[ArcadeVehicle.LAYER_WALL, builder.wall_faces], [ArcadeVehicle.LAYER_POST, builder.post_faces]]:
 		if not solid[1].is_empty():
@@ -217,47 +253,40 @@ func _collect_potholes() -> void:
 		potholes.append_array(builder.potholes)
 
 
-## Flat ground under everything and invisible walls at the edge. Neza is a drained
-## lake bed, so flat is right.
-func _build_floor() -> void:
-	var limit: float = _index.playable
+## Flat ground under every chunk. Neza is a drained lake bed, so flat is right.
+func _add_floor(holder: Node3D) -> void:
+	var half := ChunkBuilder.SIZE * 0.5
 	var ground := StaticBody3D.new()
 	ground.collision_layer = ArcadeVehicle.LAYER_GROUND
-	_add_box(ground, Vector3(0, -1, 0), Vector3(limit * 4.0, 2, limit * 4.0))
-	add_child(ground)
-	var walls := StaticBody3D.new()
-	walls.collision_layer = ArcadeVehicle.LAYER_POST
-	for side: float in [-1.0, 1.0]:
-		_add_box(walls, Vector3(side * (limit + 5.0), 10, 0), Vector3(10, 20, limit * 2.0 + 20.0))
-		_add_box(walls, Vector3(0, 10, side * (limit + 5.0)), Vector3(limit * 2.0 + 20.0, 20, 10))
-	add_child(walls)
+	ground.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(half * 2.0, 2, half * 2.0)
+	shape.shape = box
+	shape.position = Vector3(half, -1, half)
+	ground.add_child(shape)
+	holder.add_child(ground)
 
 
 func _build_landmark(info: Dictionary) -> void:
-	var node := LandmarkModels.coyote(info.height).to_node(Toon.world())
+	var node := LandmarkModels.build(info.id).to_node(Toon.world())
 	node.name = "Landmark_" + info.id
 	node.position = Vector3(info.x, StreetKit.CURB, info.z)
+	node.rotation.y = info.turn
+	var distance := clampf(node.get_aabb().size.length() * LANDMARK_VIEW, 160.0, 900.0)
+	node.visibility_range_end = distance
+	for lines: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		lines.visibility_range_end = distance * 0.5
+	vertex_count += (node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	add_child(node)
-	var body := StaticBody3D.new()
-	body.collision_layer = ArcadeVehicle.LAYER_POST
-	var shape := CollisionShape3D.new()
-	var cylinder := CylinderShape3D.new()
-	cylinder.radius = LandmarkModels.COYOTE_BASE
-	cylinder.height = 6.0
-	shape.shape = cylinder
-	shape.position.y = 3.0
-	body.add_child(shape)
-	node.add_child(body)
-
-
-static func _add_box(body: StaticBody3D, center: Vector3, size: Vector3) -> void:
-	body.collision_mask = 0
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	shape.position = center
-	body.add_child(shape)
+	var faces := PackedVector3Array()
+	for wall in LandmarkModels.solids(info.id):
+		for i in wall.size():
+			var a := Vector3(wall[i].x, -1, wall[i].y)
+			var b := Vector3(wall[(i + 1) % wall.size()].x, -1, wall[(i + 1) % wall.size()].y)
+			var up := Vector3.UP * 9.0
+			faces.append_array([a, b + up, b, a, a + up, b + up])
+	_add_solid(node, ArcadeVehicle.LAYER_POST, faces)
 
 
 ## Labels for one corner: two streets, readable from both sides.

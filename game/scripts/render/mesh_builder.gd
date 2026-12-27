@@ -7,6 +7,8 @@ extends RefCounted
 ## whole meshes can be copied with fast array operations.
 
 var transform := Transform3D.IDENTITY
+## Lower this for simple versions of round models.
+var max_sides := 99
 
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -93,6 +95,7 @@ func hull_rings(points: Array[PackedVector3Array], normals: Array[PackedVector3A
 ## A closed cylinder or cone between two points.
 func cylinder(from: Vector3, to: Vector3, radius: float, sides: int, color: Color,
 		end_radius := -1.0, cap_color := color, hull := false) -> void:
+	sides = mini(sides, max_sides)
 	if end_radius < 0.0:
 		end_radius = radius
 	var axis := (to - from).normalized()
@@ -145,6 +148,7 @@ func _fan(points: PackedVector3Array, normal: Vector3, color: Color) -> void:
 ## Good for heads, skirts, tanks and domes. "stretch" makes it oval.
 func lathe(base: Vector3, profile: Array[Vector2], sides: int, color: Color, hull := true,
 		stretch := Vector2.ONE) -> void:
+	sides = mini(sides, max_sides)
 	var points: Array[PackedVector3Array] = []
 	var normals: Array[PackedVector3Array] = []
 	for row in profile.size():
@@ -200,6 +204,7 @@ func prism(low: PackedVector3Array, high: PackedVector3Array, color: Color, hull
 
 ## An egg or ball: a lathe with a round profile.
 func ball(center: Vector3, size: Vector3, color: Color, sides := 10, rows := 6, hull := true) -> void:
+	rows = mini(rows, max_sides)
 	var profile: Array[Vector2] = []
 	for i in rows + 1:
 		var angle := PI * i / rows - PI / 2

@@ -4,5 +4,5 @@ The map data in this folder is made from OpenStreetMap data.
 It is available under the Open Database License 1.0:
 https://opendatacommons.org/licenses/odbl/1-0/
 
-The tool that made it is in tools/osm. Houses, trees, poles, topes, potholes and
-parked vehicles in these files are generated and are not part of OpenStreetMap.
+The tool that made it is in tools/osm. Houses, trees, poles, topes, potholes,
+parked vehicles, stalls and people in these files are generated and are not part of OpenStreetMap.

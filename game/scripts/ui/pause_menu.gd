@@ -6,6 +6,7 @@ signal resume_pressed
 signal recover_pressed
 signal restart_pressed
 signal map_pressed
+signal places_pressed
 signal models_pressed
 
 var _title: Label
@@ -37,11 +38,12 @@ func _ready() -> void:
 	var left := VBoxContainer.new()
 	var right := VBoxContainer.new()
 	for side: VBoxContainer in [left, right]:
-		side.add_theme_constant_override("separation", 12)
+		side.add_theme_constant_override("separation", 10)
 		row.add_child(side)
 	_add(left, "resume", UiStyle.PINK, resume_pressed.emit)
 	_add(left, "recover", UiStyle.TEAL, recover_pressed.emit)
 	_add(left, "restart", UiStyle.TEAL, restart_pressed.emit)
+	_add(left, "places", UiStyle.YELLOW.darkened(0.25), places_pressed.emit)
 	_add(left, "map", UiStyle.PINK, map_pressed.emit)
 	_add(left, "models", UiStyle.PINK, models_pressed.emit)
 	_add(right, "stats", UiStyle.TEAL, func() -> void: GameSettings.show_stats = not GameSettings.show_stats)
@@ -75,6 +77,7 @@ func apply_settings() -> void:
 		"resume": tr("MENU_RESUME"),
 		"recover": tr("MENU_RECOVER"),
 		"restart": tr("MENU_RESTART"),
+		"places": tr("MENU_PLACES"),
 		"map": tr("MENU_TO_CITY" if GameSettings.practice else "MENU_TO_PRACTICE"),
 		"models": tr("MENU_MODELS"),
 		"stats": tr("MENU_STATS") % (on if GameSettings.show_stats else off),
@@ -85,13 +88,14 @@ func apply_settings() -> void:
 	}
 	for key: String in texts:
 		(_buttons[key] as Button).text = texts[key]
+	(_buttons.places as Button).visible = not GameSettings.practice
 	if visible:
 		_info.text = DeviceReport.text()
 
 
 func _add(parent: Control, key: String, color: Color, action: Callable) -> void:
 	var button := UiStyle.button(28, color)
-	button.custom_minimum_size = Vector2(420, 66)
+	button.custom_minimum_size = Vector2(420, 60)
 	button.pressed.connect(func() -> void:
 		action.call()
 		if key in ["stats", "quality", "steering", "sound", "language"]:

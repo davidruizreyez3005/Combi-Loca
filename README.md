@@ -3,8 +3,9 @@
 An arcade driving game set in the real streets of Ciudad Nezahualcóyotl.
 Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
-**Now:** milestone 2. Drive a combi on 1 km² of real streets around the Coyote en Ayuno.
-The pause menu also has the practice block and a viewer with every model.
+**Now:** the whole municipality. Drive a combi on every mapped street of Neza, with 13 landmarks
+in their real places. In the pause menu, **Ir a un lugar** jumps to a landmark. It also has the
+practice block and a viewer with every model.
 
 ## Controls
 
@@ -78,18 +79,19 @@ The baked map is in the repository, so you only need this to change it.
 
 ```bash
 pip install -r tools/osm/requirements.txt
-python3 tools/osm/fetch.py --lat 19.400065 --lon -99.028793 --half-size 800 --out tools/osm/extracts/coyote.osm.gz
-python3 tools/osm/bake.py --extract tools/osm/extracts/coyote.osm.gz --lat 19.400065 --lon -99.028793 \
-    --chunks 3 --playable 500 --out game/data/world/coyote --report docs/map_report_coyote.md
+python3 tools/osm/fetch.py --relation 5606086 --out tools/osm/extracts/neza.osm.gz   # new download, optional
+python3 tools/osm/bake.py --extract tools/osm/extracts/neza.osm.gz --relation 5606086 \
+    --lat 19.400065 --lon -99.028793 --out game/data/world/neza --report docs/map_report.md
 ```
 
-Street widths, sidewalks and lot sizes are numbers in [tools/osm/styles.json](tools/osm/styles.json).
+Baking takes about 2 minutes on 4 processors. Street widths, sidewalks, lot sizes, landmark
+positions and what stands in parks are numbers in [tools/osm/styles.json](tools/osm/styles.json).
 
 ## More
 
 - [Design, folders and risks](docs/DESIGN.md)
 - [Facts for you to verify](docs/VERIFY.md)
-- [What the map has and what is generated](docs/map_report_coyote.md)
+- [What the map has and what is generated](docs/map_report.md)
 - [Signed releases](docs/RELEASE.md)
 - [Asset sources and licenses](docs/ASSETS.md)
 

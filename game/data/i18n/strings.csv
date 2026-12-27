@@ -14,6 +14,9 @@ MENU_RECOVER,Enderezar la combi,Flip the van upright
 MENU_RESTART,Volver a la salida,Back to the start
 MENU_TO_PRACTICE,Ir a la zona de práctica,Go to the practice block
 MENU_TO_CITY,Ir a las calles de Neza,Go to the streets of Neza
+MENU_PLACES,Ir a un lugar,Go to a place
+PLACES_TITLE,¿A dónde vamos?,Where to?
+PLACES_BACK,Regresar,Back
 MENU_MODELS,Ver los modelos,See the models
 CREDIT_MAP,"Mapa: © OpenStreetMap contributors, licencia ODbL. openstreetmap.org/copyright","Map: © OpenStreetMap contributors, ODbL license. openstreetmap.org/copyright"
 VIEWER_BACK,Volver,Back
@@ -61,6 +64,12 @@ MODEL_ESTADIO,Estadio Neza 86,Neza 86 Stadium
 MODEL_UTN,Universidad Tecnológica,Technological University
 MODEL_PARQUE_PUEBLO,Parque del Pueblo,Parque del Pueblo
 MODEL_CIUDAD_JARDIN,Ciudad Jardín Bicentenario,Ciudad Jardín Bicentenario
+MODEL_ESTATUA_NEZA,Estatua de Nezahualcóyotl,Statue of Nezahualcóyotl
+MODEL_LETRAS_NEZA,Letras NEZA,NEZA letters
+MODEL_FUENTE_NEZA,Fuente de Nezahualcóyotl,Fountain of Nezahualcóyotl
+MODEL_CUAUHTEMOC,Monumento a Cuauhtémoc,Cuauhtémoc monument
+MODEL_MEXICO_86,Monumento México 86,Mexico 86 monument
+MODEL_PLURICULTURAL,Centro Pluricultural,Pluricultural Center
 MENU_STATS,Datos de rendimiento: %s,Performance numbers: %s
 MENU_QUALITY,Gráficos: %s,Graphics: %s
 MENU_STEERING,Volante: %s,Steering: %s

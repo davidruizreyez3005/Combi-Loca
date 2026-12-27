@@ -22,13 +22,15 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 ## Technical approach
 
 - **World:** a Python tool turns OpenStreetMap data into 250 m chunks in local meters. The baked files are committed.
-  The game loads chunks around the player on a background thread. About 63 km² is roughly 1,000 chunks, plus the border.
+  The game loads chunks around the player on a background thread. The city is 62.7 km², in 1,342 chunks with a strip of scenery around it.
 - **Drawing:** Compatibility renderer (OpenGL ES 3). The Mobile renderer (Vulkan) showed a black screen on the
   test phone, a Samsung Galaxy A03s (SM-A037M, PowerVR GE8320, Android 13), and Compatibility worked at 60 FPS. One shared texture atlas per district style,
   MultiMesh for repeated props, simple blocks for far buildings.
 - **Light:** the toon shader computes the sun itself, and shadows are flat shapes on the ground. This avoids
   light and shadow passes, which are slow on entry-level phones.
 - **Precision:** the city is about 10 km across, so the baker stores positions relative to each chunk.
+- **People:** the map says where people stand. A pool of 7 to 16 figures moves to the closest places.
+  They have no collision and jump away from the vehicle, so nobody can be hit.
 - **Driving:** custom arcade physics with ray-cast wheels, not a full simulation.
 - **Data files:** vehicles, fares, missions and text live in `game/data/`, so tuning does not need code changes.
 
@@ -52,8 +54,8 @@ tools/osm/           map download and baking tool
 
 | Risk | Plan |
 |---|---|
-| The test phone is entry-level, below the mid-range target, and the whole city at 1:1 is unproven on it. | Tight budgets for triangles, draw calls and shadows. Measure on your phone from milestone 1. In milestone 4, bring you numbers and options before any cut. |
-| APK size grows with the baked map. The empty APK is 27 MB. | Compact binary chunks: 2.25 km² take 0.85 MB, so the whole city should take about 25 MB. Measure again at milestone 4. |
+| The test phone is entry-level, below the mid-range target, and the whole city at 1:1 is unproven on it. | Tight budgets for triangles, draw calls and shadows. The whole map now loads in pieces, with the same amount of detail on screen as before. Your phone decides. |
+| APK size grows with the baked map. The empty APK is 27 MB. | Compact binary chunks: the whole city takes about 24 MB. |
 | Public map servers can be overloaded. Overpass returned errors on 27 December 2026. | Several servers, small requests, a local cache, and committed baked data. |
 | OpenStreetMap may lack building footprints, heights or street names. | Fill with procedural houses, never with invented streets. List every gap in `VERIFY.md`. |
 | The Coyote sculpture is a modern work and its artist's rights may cover a 3D copy. The same can apply to murals and modern buildings. | Get permission or legal advice before a public release. Build it for private testing meanwhile. |

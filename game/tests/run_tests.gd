@@ -332,29 +332,47 @@ func _test_models() -> void:
 func _test_map_data() -> void:
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CityMap.DATA_PATH + "index.json"))
 	_check("OpenStreetMap contributors" in index.attribution, "the map data carries its credit")
-	_check(index.chunks.size() == 36, "36 chunks cover the area and its surroundings")
+	_check(index.chunks.size() > 1300, "chunks cover the whole municipality (%d)" % index.chunks.size())
+	var used := {}
+	var bad := 0
 	var streets := {}
 	var houses := 0
 	for key: Array in index.chunks:
 		var chunk := ChunkData.load_file(CityMap.DATA_PATH + "chunk_%d_%d.bin" % [key[0], key[1]])
-		_check(chunk != null, "chunk %s loads" % str(key))
 		if chunk == null:
+			bad += 1
 			continue
 		for street: Array in chunk.names:
 			streets[street[0]] = true
 		houses += chunk.rows("lots").size()
 		var inside := true
-		for layer: String in ["lots", "poles", "trees", "props", "signals"]:
+		for row in chunk.rows("props"):
+			used[index.prop_kinds[int(row[3])]] = true
+		for row in chunk.rows("people"):
+			used[index.people_kinds[int(row[3])]] = true
+		if not chunk.rows("signals").is_empty():
+			used["traffic_light"] = true
+		for layer: String in ["lots", "poles", "trees", "props", "signals", "people"]:
 			for row in chunk.rows(layer):
 				inside = inside and row[0] >= -0.1 and row[0] <= 250.1 and row[1] >= -0.1 and row[1] <= 250.1
-		_check(inside, "everything is inside chunk %s" % str(key))
-		_check(chunk.points("walk").size() % 3 == 0 and not chunk.points("walk").is_empty(), "sidewalks are triangles")
-	for name: String in ["Avenida Adolfo López Mateos", "Avenida Pantitlán", "Calle Coatepec", "Calle Tenancingo"]:
+		bad += 0 if inside and chunk.points("walk").size() % 3 == 0 else 1
+	_check(bad == 0, "every chunk loads and keeps its things inside (%d bad)" % bad)
+	for name: String in ["Avenida Adolfo López Mateos", "Avenida Pantitlán", "Calle Coatepec", "Calle Tenancingo",
+			"Avenida Chimalhuacán", "Avenida General Lázaro Cárdenas", "Avenida Vicente Villada"]:
 		_check(streets.has(name), name + " is on the map")
-	_check(houses > 7000, "the blocks have houses")
-	var coyote: Dictionary = index.landmarks[0]
-	_check(Vector2(coyote.x, coyote.z).length() < 2.0, "the Coyote is where OpenStreetMap puts it")
-	_check(absf(LandmarkModels.coyote(coyote.height).build().get_aabb().end.y - 40.0) < 1.5, "the Coyote is 40 m tall")
+	_check(houses > 150000, "the blocks have houses")
+	for info: Dictionary in index.landmarks:
+		used[info.id] = true
+		_check(not LandmarkModels.solids(info.id).is_empty(), info.id + " is solid")
+	for id in ModelLibrary.all():
+		_check(used.has(id), id + " is somewhere on the map")
+	# Positions from OpenStreetMap, to notice if the projection ever changes.
+	for place: Array in [["coyote", 0, 1], ["palacio", 1108, -961], ["catedral", 2949, -1010], ["estadio", 4384, -635], ["mexico_86", 2384, -180]]:
+		for info: Dictionary in index.landmarks:
+			if info.id == place[0]:
+				_check(Vector2(info.x - place[1], info.z - place[2]).length() < 25.0, info.id + " is where OpenStreetMap puts it")
+	_check(absf(LandmarkModels.build("coyote").build().get_aabb().end.y - 40.0) < 1.5, "the Coyote is 40 m tall")
+	_check(absf(LandmarkModels.build("catedral").build().get_aabb().end.y - 20.0) < 2.0, "the Cathedral is about 20 m tall")
 	_test_camellones()
 
 
@@ -417,11 +435,48 @@ func _test_city() -> void:
 	_check(most <= 16, "old chunks leave the scene")
 	_check(walls >= 3, "houses are solid in the corners")
 	car.freeze = false
+
+	# Drive straight at people. They must always get out of the way.
+	await main.move_to(city.spawn)
+	main.set_physics_process(false)
+	var crowd := city.crowd
+	await create_timer(0.6).timeout
+	var shown := crowd.figures.filter(func(f: Crowd.Figure) -> bool: return f.used)
+	_check(shown.size() >= 3 and shown.size() <= Crowd.COUNT[2], "people are near the start (%d)" % shown.size())
+	var closest := 99.0
+	var before := crowd.jumps
+	for figure: Crowd.Figure in shown.slice(0, 4):
+		figure.walk = 0.0
+		figure.home = car.global_position - car.global_basis.z * 24.0
+		figure.home.y = 0.0
+		figure.away = Vector3.ZERO
+		car.steer = 0.0
+		car.throttle = 1.0
+		var stop := Time.get_ticks_msec() + 2600
+		while Time.get_ticks_msec() < stop:
+			await process_frame
+			var local := car.global_transform.affine_inverse() * figure.node.position
+			var half := car.spec.collision_size * 0.5
+			if absf(local.z) < half.z:
+				closest = minf(closest, absf(local.x) - half.x)
+		car.throttle = 0.0
+	_check(crowd.jumps > before and closest > 0.2 and closest < 50.0, "people jump out of the way (closest %.2f m)" % closest)
+
+	# Jump to a landmark on the other side of town.
+	for place: Dictionary in city.places():
+		if place.id == "estadio":
+			main._set_paused(true)
+			main._open_places()
+			await main._travel(place)
+	main.set_physics_process(false)
+	await _drive(car, 1.5, 0.0)
+	_check(car.global_position.distance_to(Vector3(4384, 0, -635)) < 250.0 and car.grounded_wheels == 4, "the place menu goes to the stadium")
+	_check(city.street_at(car.global_position) == "Avenida General Lázaro Cárdenas", "the street there has its name")
 	main._recover()
 	main._set_paused(true)
 	main._open_viewer()
 	main._viewer.show_model(-1)
-	_check(main._viewer._name.text == tr("MODEL_CIUDAD_JARDIN"), "the model viewer opens and goes around")
+	_check(main._viewer._name.text == tr("MODEL_PLURICULTURAL"), "the model viewer opens and goes around")
 	main._close_viewer()
 	_check(main._menu.visible and main._world.visible, "the viewer goes back to the menu")
 	main._set_paused(false)

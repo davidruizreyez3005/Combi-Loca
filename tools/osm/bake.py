@@ -6,9 +6,9 @@ Houses, trees, poles, topes and potholes are generated decoration: OpenStreetMap
 has very few of them here. No street is ever invented or moved.
 
 Example:
-  python3 tools/osm/bake.py --extract tools/osm/extracts/coyote.osm.gz \
-      --lat 19.400065 --lon -99.028793 --chunks 3 --playable 500 \
-      --out game/data/world/coyote --report docs/map_report_coyote.md
+  python3 tools/osm/bake.py --extract tools/osm/extracts/neza.osm.gz \
+      --relation 5606086 --lat 19.400065 --lon -99.028793 \
+      --out game/data/world/neza --report docs/map_report.md
 
 Data: (c) OpenStreetMap contributors, Open Database License 1.0.
 """
@@ -16,6 +16,8 @@ import argparse
 import gzip
 import json
 import math
+import multiprocessing
+import os
 import random
 import struct
 import xml.etree.ElementTree as ET
@@ -25,32 +27,73 @@ from pathlib import Path
 
 import mapbox_earcut
 import numpy as np
-from shapely import STRtree
+from shapely import STRtree, clip_by_rect
 from shapely.affinity import translate
 from shapely.geometry import LineString, MultiPoint, Point, Polygon, box
 from shapely.geometry.polygon import orient
-from shapely.ops import nearest_points, unary_union
+from shapely.ops import nearest_points, polygonize, unary_union
 from shapely.prepared import prep
 
 from project import Projection
 
 HERE = Path(__file__).parent
 CHUNK = 250.0
+TILE = 500.0
 MAGIC = b"NEZA"
-VERSION = 1
+VERSION = 2
 CURB = 0.15
 FLOOR = 2.75
 # The same sun as game/scripts/render/toon.gd.
 SUN = (-0.5, 0.74, 0.449)
 WALL_HEIGHT = 9.0
 FENCE_HEIGHT = 2.5
-# Height of each flat layer, in meters.
 # Kinds of plants, the last column of the "trees" layer.
 SMALL_TREE, BIG_TREE, PALM, BUSH = range(4)
-FLAT = {"walk": CURB, "grass": CURB, "path": CURB, "shadow_walk": CURB + 0.02, "shadow_road": 0.025}
-# Vertical strips: bottom, top.
-STRIPS = {"curb": (0.0, CURB), "fence": (CURB, FENCE_HEIGHT), "collision": (0.0, WALL_HEIGHT)}
-OPEN_LAND = ("school", "kindergarten", "hospital", "marketplace")
+# Scenery past the border, so the city does not end at a wall.
+MARGIN = 300.0
+# Height of each flat layer, in meters.
+FLAT = {"water": CURB, "walk": CURB, "grass": CURB, "path": CURB, "shadow_walk": CURB + 0.02, "shadow_road": 0.025}
+# Vertical strips, stored as segments. ChunkBuilder knows their heights.
+STRIPS = ("curb", "fence", "collision", "edge")
+# Land without generated houses, because something else is really there.
+OPEN_LAND = {
+    "amenity": ("school", "kindergarten", "hospital", "marketplace", "university", "college", "grave_yard", "parking", "clinic", "bus_station"),
+    "leisure": ("park", "garden", "pitch", "stadium", "sports_centre", "golf_course", "playground", "track", "nature_reserve", "water_park", "recreation_ground"),
+    "landuse": ("cemetery", "greenfield", "brownfield", "industrial", "recreation_ground", "retail", "commercial", "landfill",
+                "grass", "forest", "meadow", "farmland", "basin", "railway", "military", "religious", "education", "construction"),
+    "natural": ("scrub", "water", "wetland", "grassland", "wood"),
+}
+# Places without a wall: you can drive across their parking lots.
+NO_WALL = {"amenity": ("parking", "university", "college", "bus_station"), "landuse": ("retail", "commercial"), "leisure": ("sports_centre", "stadium")}
+GREEN = {
+    "amenity": ("university", "college"),
+    "leisure": ("park", "garden", "pitch", "golf_course", "stadium", "nature_reserve"),
+    "landuse": ("greenfield", "cemetery", "recreation_ground", "grass", "forest", "meadow", "farmland"),
+    "natural": ("scrub", "wetland", "grassland", "wood"),
+}
+
+
+def tagged(area, kinds):
+    return any(area["tags"].get(key) in values for key, values in kinds.items())
+
+
+class Near:
+    """Find shapes near another shape without looking at the whole city."""
+
+    def __init__(self, items, shape=lambda item: item):
+        self.items = list(items)
+        self.shapes = [shape(item) for item in self.items]
+        self.tree = STRtree(self.shapes)
+
+    def around(self, shape, distance=0.0):
+        where = shape.buffer(distance).envelope if distance else shape
+        return [self.items[i] for i in sorted(self.tree.query(where))]
+
+    def union(self, shape):
+        return unary_union([self.shapes[i] for i in sorted(self.tree.query(shape))])
+
+    def closest(self, point):
+        return self.items[self.tree.nearest(point)]
 
 
 def polygons(shape):
@@ -90,19 +133,34 @@ def ring_segments(shape, longest=60.0):
                            *(a[k] + (b[k] - a[k]) * (i + 1) / parts for k in (0, 1)))
 
 
+CITY = None
+
+
+def run_tile(tile):
+    return CITY.tile_of_asphalt(tile)
+
+
+def run_batch(batch):
+    """Runs in a copy of the program. Each item has its own dice, so a change in one
+    place does not reshuffle the rest of the city."""
+    work, jobs = batch
+    CITY.layers, CITY.lots, CITY.prop_count = defaultdict(lambda: defaultdict(list)), [], 0
+    for index in jobs:
+        CITY.rng = random.Random(f"{work} {index}")
+        getattr(CITY, work)(index)
+    return {key: dict(found) for key, found in CITY.layers.items()}, CITY.lots, CITY.prop_count
+
+
 class Baker:
     def __init__(self, args):
         self.args = args
         self.style = json.loads((HERE / "styles.json").read_text())
         self.projection = Projection(args.lat, args.lon)
-        self.half = args.chunks * CHUNK
-        self.region = box(-self.half, -self.half, self.half, self.half)
         self.rng = random.Random(57000)
         # chunk -> layer -> list of rows
         self.layers = defaultdict(lambda: defaultdict(list))
         self.names = defaultdict(list)
         self.signs = defaultdict(list)
-        self.report = []
         self.landmarks = []
         self.read()
 
@@ -118,6 +176,9 @@ class Baker:
             if found := tags(node):
                 self.node_tags[key] = found
         self.roads, self.paths, self.areas = [], [], []
+        self.read_border(root)
+        view = prep(self.region.buffer(60))
+        lines = {}
         use = defaultdict(int)
         for way in root.findall("way"):
             info = tags(way)
@@ -125,13 +186,17 @@ class Baker:
             points = [self.nodes[r] for r in refs]
             if len(points) < 2:
                 continue
+            line = LineString(points)
+            lines[way.get("id")] = line
+            if not view.intersects(line):
+                continue
             kind = info.get("highway")
-            entry = {"id": way.get("id"), "tags": info, "refs": refs, "line": LineString(points)}
-            if kind in self.style["road_width"] and info.get("area") != "yes":
+            entry = {"id": way.get("id"), "tags": info, "refs": refs, "line": line}
+            if kind in self.style["road_width"] and info.get("area") != "yes" and info.get("tunnel") != "yes":
                 entry["kind"] = kind
                 entry["width"] = self.road_width(info)
                 self.roads.append(entry)
-                for ref in set(refs):
+                for ref in dict.fromkeys(refs):
                     use[ref] += 2
                 use[refs[0]] -= 1
                 use[refs[-1]] -= 1
@@ -141,19 +206,67 @@ class Baker:
             elif refs[0] == refs[-1] and len(points) >= 4 and kind is None:
                 entry["shape"] = Polygon(points).buffer(0)
                 self.areas.append(entry)
+        for relation in root.findall("relation"):
+            info = tags(relation)
+            parts = {role: [lines[m.get("ref")] for m in relation.findall("member") if m.get("ref") in lines and m.get("role") == role]
+                     for role in ("outer", "inner")}
+            if info.get("type") == "multipolygon" and parts["outer"]:
+                shape = unary_union(list(polygonize(unary_union(parts["outer"]))))
+                shape = shape.difference(unary_union(list(polygonize(unary_union(parts["inner"])))))
+                if view.intersects(shape):
+                    self.areas.append({"id": "r" + relation.get("id"), "tags": info, "refs": [], "shape": shape})
+        self.near_roads = Near(self.roads, lambda road: road["line"])
         self.fit_medians()
+        self.read_landmarks()
         # A crossing is a node where at least three road ends meet.
         self.junctions = [r for r, count in use.items() if count >= 3]
 
+    def read_border(self, root):
+        """The municipality is where you can drive. Around it there is only scenery."""
+        border = next(e for e in root.findall("relation") if e.get("id") == str(self.args.relation))
+        wanted = {m.get("ref") for m in border.findall("member") if m.get("type") == "way" and m.get("role") != "inner"}
+        lines = [LineString([self.nodes[n.get("ref")] for n in way.findall("nd")])
+                 for way in root.findall("way") if way.get("id") in wanted]
+        self.border = max(polygonize(unary_union(lines)), key=lambda p: p.area)
+        # Streets on the border belong to both sides, so all of them can be driven.
+        self.area = self.border.buffer(18).simplify(3)
+        self.region = Polygon(self.area.buffer(MARGIN).simplify(5).exterior)
+
+    def read_landmarks(self):
+        """Real places with their own model. "at" is x and z in the map; "face" is a compass heading."""
+        shapes = {a["id"]: a["shape"] for a in self.areas}
+        for info in self.style["landmarks"]:
+            shape = shapes.get(str(info.get("way")))
+            center = shape.centroid if shape is not None else Point(info["at"])
+            x, z = info.get("at", (center.x, center.y))
+            turn = math.radians(info["face"])
+            face = (math.sin(turn), -math.cos(turn))
+            if radius := info.get("clear"):
+                clear = Point(x, z).buffer(radius)
+            else:
+                clear = shape.buffer(4)
+            front = Point(x + face[0] * info.get("front", 10), z + face[1] * info.get("front", 10))
+            roads = [r for r in self.near_roads.around(front, 150) if r["kind"] not in ("service", "track", "busway")]
+            road = min(roads, key=lambda r: r["line"].distance(front))
+            # A little before the landmark, so it is in view.
+            at = max(road["line"].project(front) - info.get("before", 35), min(4.0, road["line"].length / 2))
+            stop, d = road["line"].interpolate(at), self.direction(road["line"], at)
+            self.landmarks.append({
+                "id": info["id"], "x": round(x, 2), "z": round(z, 2), "turn": round(math.atan2(face[0], face[1]), 4),
+                "stop": info.get("stop") or [round(stop.x, 1), round(stop.y, 1), round(math.degrees(math.atan2(-d[0], -d[1])), 1)],
+                "clear": clear, "way": str(info.get("way")), "keep": info.get("keep_building", False)})
+        self.clear = unary_union([mark["clear"] for mark in self.landmarks])
+
     def fit_medians(self):
         """Narrow the lanes of divided avenues, so the median keeps its real place."""
-        named = [r for r in self.roads if r["tags"].get("name") and r["kind"] in ("primary", "secondary", "tertiary")]
+        named = [r for r in self.roads if r["tags"].get("name") and r["kind"] in ("trunk", "primary", "secondary", "tertiary")]
+        near = Near(named, lambda road: road["line"])
         fitted = {}
         for road in named:
             for fraction in (0.2, 0.5, 0.8):
                 p = road["line"].interpolate(fraction, normalized=True)
                 d = self.direction(road["line"], fraction * road["line"].length)
-                for other in named:
+                for other in near.around(p, 41):
                     if other is road or other["tags"]["name"] != road["tags"]["name"]:
                         continue
                     gap = other["line"].distance(p)
@@ -183,9 +296,9 @@ class Baker:
 
     # Output ------------------------------------------------------------------
 
-    def key(self, x, z):
-        inside = lambda v: min(max(math.floor(v / CHUNK), -self.args.chunks), self.args.chunks - 1)
-        return inside(x), inside(z)
+    @staticmethod
+    def key(x, z):
+        return math.floor(x / CHUNK), math.floor(z / CHUNK)
 
     def add(self, layer, x, z, row):
         self.layers[self.key(x, z)][layer].append(row)
@@ -196,80 +309,119 @@ class Baker:
             west, north, east, south = polygon.bounds
             for i in range(math.floor(west / CHUNK), math.floor(east / CHUNK) + 1):
                 for j in range(math.floor(north / CHUNK), math.floor(south / CHUNK) + 1):
-                    if -self.args.chunks <= i < self.args.chunks and -self.args.chunks <= j < self.args.chunks:
-                        part = polygon.intersection(box(i * CHUNK, j * CHUNK, (i + 1) * CHUNK, (j + 1) * CHUNK))
-                        y = FLAT[layer]
-                        self.layers[(i, j)][layer].extend([x, y, z] for x, z in triangles(part).tolist())
+                    part = polygon.intersection(box(i * CHUNK, j * CHUNK, (i + 1) * CHUNK, (j + 1) * CHUNK))
+                    y = FLAT[layer]
+                    self.layers[(i, j)][layer].extend([x, y, z] for x, z in triangles(part).tolist())
 
     def add_outline(self, layer, shape):
-        """Store a vertical strip around a shape as triangles, with their normals."""
-        low, high = STRIPS[layer]
+        """Store the outline of a shape as segments, left to right seen from outside."""
         for x1, z1, x2, z2 in ring_segments(shape):
-            x, z = (x1 + x2) / 2, (z1 + z2) / 2
-            # Skip the cut at the edge of the map.
-            if max(abs(x), abs(z)) < self.half - 0.05:
-                corners = ((x1, low, z1), (x2, high, z2), (x2, low, z2), (x1, low, z1), (x1, high, z1), (x2, high, z2))
-                for corner in corners:
-                    self.add(layer, x, z, corner)
-                if layer != "collision":
-                    length = math.dist((x1, z1), (x2, z2)) or 1.0
-                    for _ in corners:
-                        self.add(layer + "_normals", x, z, (-(z2 - z1) / length, 0.0, (x2 - x1) / length))
+            middle = Point((x1 + x2) / 2, (z1 + z2) / 2)
+            if self.inside.contains(middle):  # Skip the cut at the end of the scenery.
+                self.add(layer, middle.x, middle.y, (x1, z1, x2, z2))
+
+    def workers(self):
+        global CITY
+        CITY = self
+        return multiprocessing.get_context("fork").Pool(os.cpu_count())
+
+    def spread(self, work, jobs):
+        """Do the same work for many items on all processors, and join the results."""
+        size = max(1, len(jobs) // 160)
+        batches = [(work, jobs[i:i + size]) for i in range(0, len(jobs), size)]
+        with self.workers() as pool:
+            for layers, lots, count in pool.imap(run_batch, batches):
+                for key, found in layers.items():
+                    for layer, rows in found.items():
+                        self.layers[key][layer].extend(rows)
+                self.lots += lots
+                self.prop_count += count
 
     # Baking ------------------------------------------------------------------
 
     def bake(self):
-        road = unary_union([r["line"].buffer(r["width"] / 2) for r in self.roads])
+        self.lots, self.prop_count, self.shrunk = [], 0, {}
+        self.inside = prep(self.region.buffer(-0.5))
+        west, north, east, south = (math.floor(v / TILE) for v in self.region.bounds)
+        tiles = [(i, j) for i in range(west, east + 1) for j in range(north, south + 1)]
+        with self.workers() as pool:
+            asphalt = [p for found in pool.imap(run_tile, tiles, 4) for p in polygons(found)]
+        self.near_asphalt = Near(asphalt)
+        self.road = unary_union(asphalt)
+        self.blocks = [p for p in polygons(self.region.difference(self.road)) if not p.buffer(-0.6).is_empty]
+        self.near_blocks = Near(self.blocks)
+        self.near_paths = Near([p["line"].buffer(p["width"] / 2) for p in self.paths])
+        self.near_parks = Near([a["shape"] for a in self.areas if a["tags"].get("leisure") == "park"])
+        self.near_green = Near([a["shape"] for a in self.areas if tagged(a, GREEN)])
+        self.near_water = Near([a["shape"] for a in self.areas if a["tags"].get("natural") == "water"])
+        replaced = {mark["way"] for mark in self.landmarks if not mark["keep"]}
+        self.buildings = [a for a in self.areas if "building" in a["tags"] and a["id"] not in replaced
+                          and self.region.contains(a["shape"]) and not self.replaced(a["shape"])]
+        self.near_buildings = Near([b["shape"] for b in self.buildings])
+        self.near_open = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, OPEN_LAND)])
+        self.near_no_wall = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, NO_WALL)])
+        self.kinds = [self.kind_of_block(block) for block in self.blocks]
+        self.others = STRtree([r["line"] for r in self.roads])
+        self.busy = {size: prep(unary_union([Point(self.nodes[r]).buffer(size) for r in self.junctions])) for size in (10, 13)}
+        self.drivable = prep(self.area.buffer(-3))
+        self.marks = Near([mark["clear"] for mark in self.landmarks])
+        print(f"{len(self.blocks)} blocks, {len(self.roads)} streets, {len(self.buildings)} mapped buildings")
+        self.spread("bake_any_block", range(len(self.blocks)))
+        self.spread("bake_building", range(len(self.buildings)))
+        self.spread("bake_road", range(len(self.roads)))
+        self.near_lots = Near(self.lots, lambda lot: lot[0])
+        west, north, east, south = (math.floor(v / CHUNK) for v in self.region.bounds)
+        self.keys = [(i, j) for i in range(west, east + 1) for j in range(north, south + 1)
+                     if self.region.intersects(box(i * CHUNK, j * CHUNK, (i + 1) * CHUNK, (j + 1) * CHUNK))]
+        self.spread("bake_shadows", range(len(self.keys)))
+        self.bake_paint()
+        self.bake_corners()
+        self.bake_edge()
+        self.bake_names()
+        self.write_report()
+
+    def replaced(self, shape):
+        """True for a mapped building that a landmark model already shows."""
+        return any(shape.intersection(mark["clear"]).area > 0.3 * shape.area for mark in self.landmarks if not mark["keep"])
+
+    def tile_of_asphalt(self, tile):
+        """The streets of one square, with rounded corners. The whole city at once is slow."""
+        i, j = tile
+        square = box(i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE)
+        wide = square.buffer(20, join_style="mitre")
+        near = self.near_roads.around(wide.buffer(20, join_style="mitre"))
+        road = unary_union([r["line"].buffer(r["width"] / 2) for r in near]).intersection(wide)
         # Rounded corners: grow and shrink the asphalt.
         radius = self.style["corner_radius"]
         rounded = road.buffer(radius).buffer(-radius)
         # Rounding also swallows narrow camellones, so give those back.
         lost = [p for p in polygons(rounded.difference(road)) if p.area > 25]
-        self.road = rounded.difference(unary_union(lost)).buffer(0.01).simplify(0.06)
-        # Slivers too thin to be a real curb become asphalt.
-        slivers = [p for p in polygons(self.region.difference(self.road)) if p.buffer(-0.6).is_empty]
-        self.road = unary_union([self.road, *(p.buffer(0.02) for p in slivers)])
-        blocks = polygons(self.region.difference(self.road))
-        parks = unary_union([a["shape"] for a in self.areas if a["tags"].get("leisure") == "park"])
-        self.paths_shape = unary_union([p["line"].buffer(p["width"] / 2) for p in self.paths])
-        self.buildings = [a for a in self.areas if "building" in a["tags"] and a["id"] not in self.style["landmarks"]
-                          and a["shape"].intersects(self.region)]
-        self.building_shape = unary_union([b["shape"] for b in self.buildings])
-        self.open_land = unary_union([
-            a["shape"] for a in self.areas if "building" not in a["tags"] and (
-                a["tags"].get("amenity") in OPEN_LAND
-                or a["tags"].get("leisure") in ("pitch", "stadium", "sports_centre"))])
-        self.lots, self.walls, green, houses = [], [], [], []
-        for block in blocks:
-            if block.area < 6:
-                green.append(block)
-                continue
-            is_park = block.intersection(parks).area > 0.35 * block.area
-            is_median = block.buffer(-self.style["median_max_width"] / 2).is_empty and self.between_same_road(block)
-            (green if is_park or is_median else houses).append(block)
-        for block in green:
+        return rounded.difference(unary_union(lost)).buffer(0.01).simplify(0.06).intersection(square)
+
+    def on_asphalt(self, x, z):
+        point = Point(x, z)
+        return any(shape.distance(point) < 0.15 for shape in self.near_asphalt.around(point, 0.2))
+
+    def kind_of_block(self, block):
+        if block.area < 6:
+            return "green"
+        if block.intersection(self.near_parks.union(block)).area > 0.35 * block.area:
+            return "green"
+        thin = block.buffer(-self.style["median_max_width"] / 2).is_empty
+        return "green" if thin and self.between_same_road(block) else "houses"
+
+    def bake_any_block(self, index):
+        block = self.blocks[index]
+        if self.kinds[index] == "green":
             self.bake_green(block)
-        for block in houses:
+        else:
             self.bake_block(block)
-        for building in self.buildings:
-            self.bake_building(building)
-        self.bake_shadows(unary_union(blocks))
-        self.bake_paint()
-        # Where a pole can stand: just inside the curb.
-        self.solid_ground = unary_union([b.buffer(-0.45) for b in blocks if b.area > 40])
-        self.bake_street_things()
-        self.bake_props()
-        self.bake_signs()
-        self.bake_landmarks()
-        self.bake_edge()
-        self.bake_names()
-        self.write_report(blocks, green)
 
     def between_same_road(self, block):
         """True for the strip between the two directions of one avenue."""
         near = defaultdict(float)
         ring = block.exterior.buffer(1.0)
-        for road in self.roads:
+        for road in self.near_roads.around(block, 16):
             if road["tags"].get("oneway") == "yes" or road["kind"] == "primary":
                 name = road["tags"].get("name", road["id"])
                 near[name] += road["line"].buffer(road["width"] / 2 + 0.5).intersection(ring).area
@@ -277,35 +429,77 @@ class Baker:
 
     def bake_green(self, block):
         grass = block.buffer(-0.35)
-        path = self.paths_shape.intersection(grass)
+        path = self.near_paths.union(grass).intersection(grass)
         self.add_flat("walk", block.difference(grass))
-        self.add_flat("grass", grass.difference(path))
+        water = self.near_water.union(grass).intersection(grass)
+        self.add_flat("grass", grass.difference(path).difference(water))
+        self.add_flat("water", water.difference(path))
         self.add_flat("path", path)
         self.add_outline("curb", block)
-        if any(block.contains(a["shape"].centroid) for a in self.areas if a["id"] in self.style["landmarks"]):
+        if block.area < 2500 and self.marks.around(block):
             self.plant_shrubs(block)
         elif self.half_thickness(block) < 5.0:
             self.plant_camellon(block)
         else:
-            self.plant_park(block, path)
+            self.plant_park(block, unary_union([path.buffer(1.0), water.buffer(1.0), self.near_buildings.union(block).buffer(2.0)]))
 
     def plant(self, x, z, size, kind):
-        self.add("trees", x, z, (x, z, size, self.rng.random(), kind))
+        if not self.marks.around(Point(x, z), 3.0) or kind == BUSH:
+            self.add("trees", x, z, (x, z, size, self.rng.random(), kind))
 
-    def plant_park(self, block, path):
-        room = block.buffer(-1.6).difference(path.buffer(1.0))
+    def plant_park(self, block, taken):
+        room = block.buffer(-1.6).difference(taken)
         if room.is_empty:
             return
-        spacing = self.style["tree_spacing"]
+        room = self.furnish(room)
+        spacing = self.style["tree_spacing"] * (1.0 if block.area < 30000 else 1.6)
         inside = prep(room)
         west, north, east, south = room.bounds
         for i in range(math.floor(west / spacing), math.ceil(east / spacing)):
             for j in range(math.floor(north / spacing), math.ceil(south / spacing)):
                 x = (i + self.rng.uniform(0.15, 0.85)) * spacing
                 z = (j + self.rng.uniform(0.15, 0.85)) * spacing
-                if inside.contains(Point(x, z)) and self.region.contains(Point(x, z)):
+                if inside.contains(Point(x, z)) and self.inside.contains(Point(x, z)):
                     kind = self.rng.choice((SMALL_TREE, BIG_TREE, BIG_TREE))
                     self.plant(x, z, self.rng.uniform(0.85, 1.2), kind)
+
+    def furnish(self, room):
+        """Markets, a kiosk and street parties in parks and wide camellones. Decoration."""
+        box_ = room.minimum_rotated_rectangle
+        if box_.geom_type != "Polygon":
+            return room
+        c = list(box_.exterior.coords)
+        a, b = max(((c[i], c[i + 1]) for i in range(2)), key=lambda e: math.dist(*e))
+        length = math.dist(a, b)
+        along = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+        middle = box_.centroid
+        taken = []
+        for step in range(-int(length / 2 / 34), int(length / 2 / 34) + 1):
+            x, z = middle.x + along[0] * step * 34, middle.y + along[1] * step * 34
+            name = self.rng.choice(("market", "market", "party", "kiosk", None, None, None, None))
+            if name is None or not self.drivable.contains(Point(x, z)) or self.marks.around(Point(x, z), 12.0):
+                continue
+            scene = self.style["scenes"][name]
+            if not room.contains(Point(x, z).buffer(scene["radius"])):
+                continue
+            # Front toward a long side of the park.
+            side = self.rng.choice((-1, 1))
+            out = (-along[1] * side, along[0] * side)
+            right = (out[1], -out[0])
+            for kind, u, v, turn in scene["things"]:
+                px, pz = x + right[0] * u + out[0] * v, z + right[1] * u + out[1] * v
+                heading = math.atan2(out[0], out[1]) + math.radians(turn)
+                if kind in self.style["props"]:
+                    self.put(kind, px, pz, heading, CURB)
+                else:
+                    self.add("people", px, pz, (px, pz, heading, self.style["people"].index(kind), 0.0))
+            taken.append(Point(x, z).buffer(scene["radius"] + 1.0))
+        return room.difference(unary_union(taken))
+
+    def put(self, kind, x, z, heading, y):
+        width, length = self.style["props"][kind]
+        self.prop_count += 1
+        self.add("props", x, z, (x, z, heading, list(self.style["props"]).index(kind), y, width, length))
 
     def plant_shrubs(self, block):
         """The island of a sculpture: low plants along the edge, so it stays visible."""
@@ -321,8 +515,10 @@ class Baker:
     def plant_camellon(self, block):
         """A row of large trees and palms in the middle of a strip, with flowers between them."""
         ring = block.exterior.buffer(1.0)
-        road = max(self.roads, key=lambda r: r["line"].buffer(r["width"] / 2 + 0.6).intersection(ring).area
-                   if r["line"].distance(block) < 12 else 0.0)
+        near = self.near_roads.around(block, 12)
+        if not near:
+            return
+        road = max(near, key=lambda r: r["line"].buffer(r["width"] / 2 + 0.6).intersection(ring).area)
         step = self.style["camellon_spacing"] / 2
         for i in range(int(road["line"].length / step)):
             p, d = road["line"].interpolate(i * step), self.direction(road["line"], i * step)
@@ -332,7 +528,7 @@ class Baker:
                 continue
             middle = cut.interpolate(0.5, normalized=True)
             # Stay clear of the ends, where cars cross and need to see.
-            if block.exterior.distance(middle) < cut.length * 0.4 or not self.region.contains(middle):
+            if block.exterior.distance(middle) < cut.length * 0.4 or not self.inside.contains(middle):
                 continue
             if i % 2:
                 self.plant(middle.x, middle.y, self.rng.uniform(0.9, 1.2), BUSH)
@@ -340,24 +536,36 @@ class Baker:
                 self.plant(middle.x, middle.y, self.rng.uniform(0.9, 1.25), PALM if i % 4 else BIG_TREE)
 
     def bake_block(self, block):
-        path = self.paths_shape.intersection(block)
-        self.add_flat("walk", block.difference(path))
+        paths = self.near_paths.union(block)
+        path = paths.intersection(block)
+        open_ground = self.near_open.union(block)
+        edge = block.buffer(-0.35)
+        water = self.near_water.union(block).intersection(edge)
+        green = self.near_green.union(block).intersection(edge).difference(water).difference(path)
+        self.add_flat("walk", block.difference(path).difference(green).difference(water))
+        self.add_flat("grass", green)
+        self.add_flat("water", water)
         self.add_flat("path", path)
         self.add_outline("curb", block)
-        inner = block.buffer(-self.style["sidewalk"], join_style="mitre").difference(self.paths_shape.buffer(0.5))
+        inner = block.buffer(-self.style["sidewalk"], join_style="mitre").difference(paths.buffer(0.5))
+        inner = inner.difference(self.clear)
+        taken = unary_union([self.near_buildings.union(block), open_ground])
         for part in polygons(inner):
             if part.area < 25:
                 continue
-            self.walls.append(part)
+            if self.near_no_wall.union(part).intersection(part).area > 0.4 * part.area:
+                continue
             self.add_outline("collision", part)
             self.add_outline("fence", part.buffer(-0.3, join_style="mitre"))
-            self.fill_lots(part)
+            self.fill_lots(part, taken)
 
-    def fill_lots(self, inner):
+    def fill_lots(self, inner, taken):
         """Place houses along the edges of a block, longest edges first."""
         outline = orient(inner.simplify(0.6), sign=-1.0)
-        taken_by_map = unary_union([self.building_shape, self.open_land])
-        free = inner.buffer(0.35).difference(taken_by_map)
+        free = inner.buffer(0.35).difference(taken)
+        if free.is_empty:
+            return
+        prepared, wide = prep(free), prep(inner.buffer(0.1))
         half_width = self.half_thickness(inner)
         depth_limit = min(self.style["lot_depth"] * 1.25, half_width)
         edges = []
@@ -369,7 +577,7 @@ class Baker:
             length = math.dist(a, b)
             along = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
             inward = (along[1], -along[0])  # The street is on the other side.
-            if not inner.buffer(0.1).contains(Point((a[0] + b[0]) / 2 + inward[0], (a[1] + b[1]) / 2 + inward[1])):
+            if not wide.contains(Point((a[0] + b[0]) / 2 + inward[0], (a[1] + b[1]) / 2 + inward[1])):
                 inward = (-inward[0], -inward[1])
             position = 0.0
             while position < length - 4.0:
@@ -385,14 +593,14 @@ class Baker:
                     p = [(a[0] + along[0] * s + inward[0] * d, a[1] + along[1] * s + inward[1] * d)
                          for s, d in ((position, 0), (position + width, 0), (position + width, depth), (position, depth))]
                     lot = Polygon(p)
-                    if free.contains(lot.buffer(-0.45)) and not any(lot.buffer(-0.3).intersects(o) for o in placed):
+                    small = lot.buffer(-0.3)
+                    if prepared.contains(lot.buffer(-0.45)) and not any(small.intersects(o) for o in placed):
                         placed.append(lot)
                         self.add_lot(a, along, inward, position + width / 2, width, depth, lot)
                         break
                 else:
                     step = 2.0
                 position += step
-        self.lots_placed = placed
 
     @staticmethod
     def half_thickness(shape):
@@ -412,16 +620,15 @@ class Baker:
         self.lots.append((shape, floors * FLOOR + 0.25))
         self.add("lots", x, z, (x, z, angle, width, depth, floors, variant))
 
-    def bake_building(self, building):
+    def bake_building(self, index):
+        building = self.buildings[index]
         info, shape = building["tags"], building["shape"].simplify(0.1)
         try:
             height = float(info.get("height", "").split()[0])
         except (ValueError, IndexError):
             levels = info.get("building:levels", "")
-            height = int(levels) * 3.0 if levels.isdigit() else 7.0 if shape.area > 900 else 5.8
+            height = min(int(levels), 30) * 3.0 if levels.isdigit() and int(levels) > 0 else 7.0 if shape.area > 900 else 5.8
         x, z = shape.representative_point().coords[0]
-        if max(abs(x), abs(z)) > self.half:
-            return
         open_roof = info.get("building") == "roof"
         color = self.rng.randrange(8)
         for piece in polygons(shape):
@@ -433,15 +640,20 @@ class Baker:
                 self.add_outline("collision", piece)
                 self.lots.append((piece, height))
 
-    def bake_shadows(self, blocks):
+    def bake_shadows(self, index):
         """Cartoon shadows: each footprint swept along the sun direction."""
-        sweeps = []
-        for shape, height in self.lots:
+        i, j = self.keys[index]
+        square = (i * CHUNK, j * CHUNK, (i + 1) * CHUNK, (j + 1) * CHUNK)
+        sweeps, solid = [], []
+        for shape, height in self.near_lots.around(box(*square), 40):
+            height = min(height, 24.0)
             dx, dz = -SUN[0] / SUN[1] * height, -SUN[2] / SUN[1] * height
             hull = shape.convex_hull
             sweeps.append(MultiPoint([*hull.exterior.coords, *translate(hull, dx, dz).exterior.coords]).convex_hull.buffer(0.03))
-        solid = unary_union([s for s, _ in self.lots])
-        shadow = unary_union(sweeps).intersection(self.region).difference(solid.buffer(-0.2)).simplify(0.08)
+            solid.append(shape)
+        shadow = clip_by_rect(unary_union(sweeps).buffer(0), *square).intersection(self.region)
+        shadow = shadow.difference(unary_union(solid).buffer(-0.2)).simplify(0.08)
+        blocks = self.near_blocks.union(box(*square))
         self.add_flat("shadow_walk", shadow.intersection(blocks))
         self.add_flat("shadow_road", shadow.difference(blocks))
 
@@ -449,11 +661,9 @@ class Baker:
         """Lane lines and zebra crossings, kept out of junctions."""
         clear = unary_union([Point(self.nodes[r]).buffer(9) for r in self.junctions])
         crossings = [Point(self.nodes[r]) for r, t in self.node_tags.items() if t.get("highway") == "crossing"]
-        lines = [r["line"] for r in self.roads]
-        tree = STRtree(lines)
         for point in crossings:
-            road = self.roads[tree.nearest(point)]
-            if road["line"].distance(point) > 1.0 or not self.region.contains(point):
+            road = self.near_roads.closest(point)
+            if road["line"].distance(point) > 1.0 or not self.inside.contains(point):
                 continue
             at = road["line"].project(point)
             direction = self.direction(road["line"], at)
@@ -465,7 +675,7 @@ class Baker:
         clear = unary_union([clear, *[c.buffer(4) for c in crossings]])
         inside = prep(clear)
         for road in self.roads:
-            if road["kind"] in ("service", "residential", "living_street", "unclassified"):
+            if road["kind"] in ("service", "residential", "living_street", "unclassified", "track", "busway"):
                 continue
             lanes = int(road["tags"].get("lanes", "2")) if road["tags"].get("lanes", "2").isdigit() else 2
             for lane in range(1, lanes):
@@ -474,7 +684,7 @@ class Baker:
                 while at < road["line"].length - 3:
                     p, d = road["line"].interpolate(at), self.direction(road["line"], at)
                     x, z = p.x - d[1] * offset, p.y + d[0] * offset
-                    if not inside.contains(p) and self.region.contains(Point(x, z)):
+                    if not inside.contains(p) and self.inside.contains(Point(x, z)):
                         self.add("paint", x, z, (x, z, math.atan2(-d[0], -d[1]), 0.15, 2.4))
                     at += 7.0
 
@@ -484,129 +694,147 @@ class Baker:
         length = math.dist((a.x, a.y), (b.x, b.y)) or 1.0
         return (b.x - a.x) / length, (b.y - a.y) / length
 
-    def bake_street_things(self):
-        """Poles with wires, topes, potholes, paper flags and traffic lights."""
-        busy = prep(unary_union([Point(self.nodes[r]).buffer(10) for r in self.junctions]))
-        blocked = prep(self.road.buffer(0.15))
-        others = STRtree([r["line"] for r in self.roads])
-        for number, road in enumerate(self.roads):
-            line = road["line"]
-            if road["kind"] not in ("residential", "tertiary", "unclassified") or line.length < 25:
-                continue
-            last = None
-            at = 6.0
-            while at < line.length:
-                p, d = line.interpolate(at), self.direction(line, at)
-                offset = road["width"] / 2 + 0.55
-                x, z = p.x - d[1] * offset, p.y + d[0] * offset
-                if blocked.contains(Point(x, z)) or not self.region.contains(Point(x, z)):
-                    at += 4.0
-                    continue
-                self.add("poles", x, z, (x, z, math.atan2(-d[0], -d[1]), 1.0 if self.rng.random() < 0.3 else 0.0))
-                if last and math.dist(last, (x, z)) < 60:
-                    self.add("wires", x, z, (*last, x, z))
-                last = (x, z)
-                at += self.style["pole_spacing"]
-            if road["kind"] != "residential" or line.length < 90:
-                continue
-            for fraction in (0.33, 0.67):
-                if self.rng.random() < 0.3:
-                    self.add_across("topes", road, fraction, busy, others, number)
-            if self.rng.random() < 0.12:
-                self.add_across("flags", road, self.rng.uniform(0.4, 0.6), busy, others, number)
-            for _ in range(int(line.length / 120)):
-                if self.rng.random() < 0.35:
-                    p = line.interpolate(self.rng.uniform(15, line.length - 15))
-                    d = self.direction(line, line.project(p))
-                    side = self.rng.uniform(-0.3, 0.3) * road["width"]
-                    x, z = p.x - d[1] * side, p.y + d[0] * side
-                    if not busy.contains(p) and self.region.contains(p):
-                        self.add("potholes", x, z, (x, z, self.rng.uniform(0.55, 0.95)))
-        for ref, info in self.node_tags.items():
-            if info.get("highway") != "traffic_signals":
-                continue
-            point = Point(self.nodes[ref])
-            road = self.roads[others.nearest(point)]
-            d = self.direction(road["line"], road["line"].project(point))
-            corner = nearest_points(self.solid_ground, point)[0]
-            if self.region.contains(corner):
-                self.add("signals", corner.x, corner.y, (corner.x, corner.y, math.atan2(-d[0], -d[1])))
+    def bake_road(self, index):
+        self.bake_street_things(index)
+        self.bake_props(index)
 
-    def bake_signs(self):
-        """Street names on the corners."""
+    def bake_street_things(self, number):
+        """Poles with wires, topes, potholes and paper flags."""
+        road = self.roads[number]
+        line = road["line"]
+        if road["kind"] not in ("residential", "tertiary", "unclassified", "living_street") or line.length < 25:
+            return
+        last = None
+        at = 6.0
+        while at < line.length:
+            p, d = line.interpolate(at), self.direction(line, at)
+            offset = road["width"] / 2 + 0.55
+            x, z = p.x - d[1] * offset, p.y + d[0] * offset
+            if self.on_asphalt(x, z) or not self.inside.contains(Point(x, z)):
+                at += 4.0
+                continue
+            self.add("poles", x, z, (x, z, math.atan2(-d[0], -d[1]), 1.0 if self.rng.random() < 0.3 else 0.0))
+            if last and math.dist(last, (x, z)) < 60:
+                self.add("wires", x, z, (*last, x, z))
+            last = (x, z)
+            at += self.style["pole_spacing"]
+        if road["kind"] != "residential" or line.length < 90:
+            return
+        for fraction in (0.33, 0.67):
+            if self.rng.random() < 0.3:
+                self.add_across("topes", road, fraction, number)
+        if self.rng.random() < 0.12:
+            self.add_across("flags", road, self.rng.uniform(0.4, 0.6), number)
+        for _ in range(int(line.length / 120)):
+            if self.rng.random() < 0.35:
+                p = line.interpolate(self.rng.uniform(15, line.length - 15))
+                d = self.direction(line, line.project(p))
+                side = self.rng.uniform(-0.3, 0.3) * road["width"]
+                x, z = p.x - d[1] * side, p.y + d[0] * side
+                if not self.busy[10].contains(p) and self.inside.contains(p):
+                    self.add("potholes", x, z, (x, z, self.rng.uniform(0.55, 0.95)))
+
+    def curb_near(self, point):
+        """Where a post can stand near a point: just inside the closest curb."""
+        found = []
+        for block in self.near_blocks.around(point, 40):
+            if block.area > 40:
+                if id(block) not in self.shrunk:
+                    self.shrunk[id(block)] = block.buffer(-0.45)
+                ground = self.shrunk[id(block)]
+                if not ground.is_empty:
+                    found.append(nearest_points(ground, point)[0])
+        return min(found, key=point.distance, default=None)
+
+    def bake_corners(self):
+        """Traffic lights, bus stops and street names, all from the map."""
+        for ref, info in self.node_tags.items():
+            kind = info.get("highway")
+            point = Point(self.nodes[ref])
+            if kind not in ("traffic_signals", "bus_stop") or not self.inside.contains(point):
+                continue
+            road = self.near_roads.closest(point)
+            d = self.direction(road["line"], road["line"].project(point))
+            corner = self.curb_near(point)
+            if corner is None:
+                continue
+            if kind == "traffic_signals":
+                self.add("signals", corner.x, corner.y, (corner.x, corner.y, math.atan2(-d[0], -d[1])))
+            else:
+                # Move it to the closest curb, facing the street.
+                asphalt = self.near_asphalt.union(corner.buffer(30))
+                near = nearest_points(asphalt, corner)[0]
+                away = near.distance(corner)
+                if away < 0.05:
+                    continue
+                out = ((near.x - corner.x) / away, (near.y - corner.y) / away)
+                corner = Point(near.x - out[0] * 0.6, near.y - out[1] * 0.6)
+                self.put("bus_stop", corner.x - out[0] * 0.5, corner.y - out[1] * 0.5, math.atan2(*out), CURB)
         meeting = defaultdict(dict)
         for road in self.roads:
             name = road["tags"].get("name")
-            for ref in set(road["refs"]) if name else ():
+            for ref in dict.fromkeys(road["refs"]) if name else ():
                 at = road["line"].project(Point(self.nodes[ref]))
                 d = self.direction(road["line"], at)
                 meeting[ref].setdefault(name, round(math.atan2(-d[0], -d[1]), 3))
         for ref in self.junctions:
             names = list(meeting[ref].items())[:2]
-            corner = nearest_points(self.solid_ground, Point(self.nodes[ref]))[0]
-            if len(names) == 2 and self.region.contains(corner):
+            if len(names) < 2 or not self.inside.contains(Point(self.nodes[ref])):
+                continue
+            corner = self.curb_near(Point(self.nodes[ref]))
+            if corner is not None:
                 i, j = key = self.key(corner.x, corner.y)
                 self.signs[key].append([round(corner.x - i * CHUNK, 2), round(corner.y - j * CHUNK, 2), names])
 
-    def bake_props(self):
-        """Parked vehicles and small things on the sidewalk. Pure decoration."""
-        kinds = list(self.style["props"])
-        busy = prep(unary_union([Point(self.nodes[r]).buffer(13) for r in self.junctions]))
-        walk = prep(self.solid_ground)
-        used = []
-        self.prop_count = 0
+    def bake_props(self, number):
+        """Parked vehicles, stalls, things on the sidewalk, and people. Decoration."""
+        road = self.roads[number]
+        line = road["line"]
+        quiet = road["kind"] in ("residential", "living_street")
+        if not quiet and road["kind"] not in ("tertiary", "secondary", "primary") or line.length < 40:
+            return
+        at, last = 14.0, -99.0
+        while at < line.length - 14:
+            p, d = line.interpolate(at), self.direction(line, at)
+            side = self.rng.choice((-1, 1))
+            # Traffic keeps to the right, and so do parked cars.
+            heading = math.atan2(-d[0], -d[1]) + (math.pi if side < 0 else 0.0)
+            roll = self.rng.random()
+            if not self.busy[13].contains(p) and self.drivable.contains(p) and not self.marks.around(p, 12.0):
+                curb = road["width"] / 2
+                place = lambda offset: (p.x - d[1] * offset * side, p.y + d[0] * offset * side)
+                on_walk = lambda x, z: not self.on_asphalt(x, z) and self.inside.contains(Point(x, z))
+                if quiet and roll < 0.34 and road["width"] > 6 and at - last > 9:
+                    kind = self.rng.choice(self.style["parked"])
+                    width = self.style["props"][kind][0]
+                    turn = math.pi / 2 if kind in self.style["stands"] else 0.0
+                    deep = self.style["props"][kind][1] if turn else width
+                    self.put(kind, *place(curb - deep / 2 - 0.1), heading - turn, 0.0)
+                    last = at
+                elif quiet and roll < 0.48:
+                    kind = self.rng.choice(self.style["on_sidewalk"])
+                    x, z = place(curb + 1.35)
+                    if on_walk(x, z):  # These face the street, so turn them a quarter.
+                        self.put(kind, x, z, heading - math.pi / 2, CURB)
+                elif roll < 0.8:
+                    x, z = place(curb + 1.35)
+                    if on_walk(x, z):
+                        kind = self.rng.randrange(len(self.style["people"]))
+                        self.add("people", x, z, (x, z, heading, kind, self.rng.choice((0.0, 5.0, 7.0))))
+            at += self.rng.uniform(9, 17)
 
-        def put(kind, x, z, heading, y):
-            width, length = self.style["props"][kind]
-            if any(math.dist((x, z), u[:2]) < (length + u[2]) / 2 + 0.8 for u in used[-60:]):
-                return
-            used.append((x, z, length))
-            self.prop_count += 1
-            self.add("props", x, z, (x, z, heading, kinds.index(kind), y, width, length))
-
-        for road in self.roads:
-            if road["kind"] != "residential" or road["line"].length < 40:
-                continue
-            at = 14.0
-            while at < road["line"].length - 14:
-                p, d = road["line"].interpolate(at), self.direction(road["line"], at)
-                side = self.rng.choice((-1, 1))
-                heading = math.atan2(-d[0], -d[1]) + (math.pi if side < 0 else 0.0)
-                roll = self.rng.random()
-                if not busy.contains(p) and self.region.buffer(-3).contains(p):
-                    if roll < 0.3:
-                        offset = side * (road["width"] / 2 - 1.0)
-                        kind = self.rng.choice(self.style["parked"])
-                        x, z = p.x - d[1] * offset, p.y + d[0] * offset
-                        put(kind, x, z, heading, 0.0)
-                    elif roll < 0.48:
-                        offset = side * (road["width"] / 2 + 1.35)
-                        kind = self.rng.choice(self.style["on_sidewalk"])
-                        x, z = p.x - d[1] * offset, p.y + d[0] * offset
-                        # These face the street, so turn them a quarter.
-                        if walk.contains(Point(x, z)):
-                            put(kind, x, z, heading - math.pi / 2, CURB)
-                at += self.rng.uniform(9, 17)
-
-    def add_across(self, layer, road, fraction, busy, others, number):
+    def add_across(self, layer, road, fraction, number):
         line = road["line"]
         p = line.interpolate(fraction, normalized=True)
         d = self.direction(line, fraction * line.length)
-        near_other = any(i != number for i in others.query(p.buffer(9), predicate="intersects"))
-        if not near_other and not busy.contains(p) and self.region.contains(p):
+        near_other = any(i != number for i in self.others.query(p.buffer(9), predicate="intersects"))
+        if not near_other and not self.busy[10].contains(p) and self.inside.contains(p):
             self.add(layer, p.x, p.y, (p.x, p.y, math.atan2(-d[0], -d[1]), road["width"]))
-
-    def bake_landmarks(self):
-        for area in self.areas:
-            if info := self.style["landmarks"].get(area["id"]):
-                center = area["shape"].centroid
-                self.landmarks.append({**info, "osm_way": int(area["id"]), "x": round(center.x, 2), "z": round(center.y, 2),
-                                       "radius": round(math.sqrt(area["shape"].area / math.pi), 1)})
 
     def spawn(self):
         """A start on the road, about 110 m from the center and driving toward it."""
         best = None
-        for road in self.roads:
+        for road in self.near_roads.around(Point(0, 0), 200):
             if road["tags"].get("oneway") != "yes" or road["kind"] not in ("primary", "secondary"):
                 continue
             for step in range(int(road["line"].length / 5)):
@@ -620,15 +848,16 @@ class Baker:
 
     def bake_edge(self):
         """Barriers where streets leave the area you can drive in."""
-        limit = self.args.playable
-        edge = box(-limit, -limit, limit, limit).exterior
+        edge = self.area.exterior
+        self.add_outline("edge", self.area)
         for road in self.roads:
+            if road["kind"] == "service" or not road["line"].intersects(edge):
+                continue
             crossing = road["line"].intersection(edge)
             for p in getattr(crossing, "geoms", [crossing]):
-                if p.is_empty or p.geom_type != "Point":
-                    continue
-                d = self.direction(road["line"], road["line"].project(p))
-                self.add("barriers", p.x, p.y, (p.x, p.y, math.atan2(-d[0], -d[1]), road["width"]))
+                if p.geom_type == "Point" and not p.is_empty:
+                    d = self.direction(road["line"], road["line"].project(p))
+                    self.add("barriers", p.x, p.y, (p.x, p.y, math.atan2(-d[0], -d[1]), road["width"]))
 
     def bake_names(self):
         for road in self.roads:
@@ -636,9 +865,8 @@ class Baker:
             if not name:
                 continue
             points = [(round(x, 1), round(z, 1)) for x, z in road["line"].simplify(0.5).coords]
-            touched = {self.key(p.x, p.y) for i in range(int(road["line"].length / 20) + 2)
-                       if self.region.buffer(1).contains(p := road["line"].interpolate(min(i * 20, road["line"].length)))}
-            for key in touched:
+            steps = [road["line"].interpolate(min(i * 20, road["line"].length)) for i in range(int(road["line"].length / 20) + 2)]
+            for key in dict.fromkeys(self.key(p.x, p.y) for p in steps if self.inside.contains(p)):
                 self.names[key].append([name, round(road["width"], 1), [v for point in points for v in point]])
 
     # Files -------------------------------------------------------------------
@@ -649,85 +877,90 @@ class Baker:
         for old in out.glob("chunk_*.bin"):
             old.unlink()
         chunks, total = [], 0
-        for i in range(-self.args.chunks, self.args.chunks):
-            for j in range(-self.args.chunks, self.args.chunks):
-                header, blob = {"names": self.names[(i, j)], "signs": self.signs[(i, j)], "layers": {}}, b""
-                for layer, rows in sorted(self.layers[(i, j)].items()):
-                    if not rows:
-                        continue
-                    data = np.array(rows, dtype=np.float64)
-                    # Positions are relative to the chunk corner, for precision.
-                    if layer in FLAT or layer in STRIPS or layer == "building_roofs":
-                        data[:, 0] -= i * CHUNK
-                        data[:, 2] -= j * CHUNK
-                    elif not layer.endswith("_normals"):
-                        for column in (0, 2) if layer in ("wires", "building_walls") else (0,):
-                            data[:, column] -= i * CHUNK
-                            data[:, column + 1] -= j * CHUNK
-                    raw = np.round(data, 3 if layer in ("lots", "paint") else 2).astype("<f4").tobytes()
-                    header["layers"][layer] = [len(blob), len(raw), data.shape[1]]
-                    blob += raw
-                text = json.dumps(header, ensure_ascii=False, separators=(",", ":")).encode()
-                text += b" " * (-len(text) % 4)
-                payload = struct.pack("<I", len(text)) + text + blob
-                packed = MAGIC + struct.pack("<II", VERSION, len(payload)) + zlib.compress(payload, 9)
-                (out / f"chunk_{i}_{j}.bin").write_bytes(packed)
-                chunks.append([i, j])
-                total += len(packed)
+        for i, j in self.keys:
+            header, blob = {"names": self.names[(i, j)], "signs": self.signs[(i, j)], "layers": {}}, b""
+            for layer, rows in sorted(self.layers[(i, j)].items()):
+                if not rows:
+                    continue
+                data = np.array(rows, dtype=np.float64)
+                # Positions are relative to the chunk corner, for precision.
+                if layer in FLAT or layer == "building_roofs":
+                    data[:, 0] -= i * CHUNK
+                    data[:, 2] -= j * CHUNK
+                else:
+                    for column in (0, 2) if layer in ("wires", "building_walls", *STRIPS) else (0,):
+                        data[:, column] -= i * CHUNK
+                        data[:, column + 1] -= j * CHUNK
+                raw = np.round(data, 3 if layer in ("lots", "paint") else 2).astype("<f4").tobytes()
+                header["layers"][layer] = [len(blob), len(raw), data.shape[1]]
+                blob += raw
+            text = json.dumps(header, ensure_ascii=False, separators=(",", ":")).encode()
+            text += b" " * (-len(text) % 4)
+            payload = struct.pack("<I", len(text)) + text + blob
+            packed = MAGIC + struct.pack("<II", VERSION, len(payload)) + zlib.compress(payload, 9)
+            (out / f"chunk_{i}_{j}.bin").write_bytes(packed)
+            chunks.append([i, j])
+            total += len(packed)
         index = {
             "attribution": "© OpenStreetMap contributors, Open Database License (ODbL) 1.0",
             "origin": {"lat": self.args.lat, "lon": self.args.lon}, "chunk_size": CHUNK, "version": VERSION,
-            "playable": self.args.playable, "spawn": self.spawn(),
-            "prop_kinds": list(self.style["props"]), "landmarks": self.landmarks, "chunks": chunks,
+            "spawn": self.spawn(),
+            "prop_kinds": list(self.style["props"]), "people_kinds": self.style["people"],
+            "landmarks": [{k: mark[k] for k in ("id", "x", "z", "turn", "stop")} for mark in self.landmarks], "chunks": chunks,
         }
-        (out / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent="\t") + "\n")
+        (out / "index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n")
         print(f"{len(chunks)} chunks, {total / 1024:.0f} KB")
 
-    def write_report(self, blocks, green):
-        count = lambda layer: sum(len(c[layer]) for c in self.layers.values())
+    def write_report(self):
+        count = lambda layer: sum(len(c[layer]) for c in self.layers.values() if layer in c)
         place = lambda x, z: "{:.5f}, {:.5f}".format(*self.projection.to_geo(x, z))
+        area = prep(self.area)
+        roads = [r for r in self.roads if area.contains(r["line"].interpolate(0.5, normalized=True))]
         lines = [
             "# Map report", "",
             "Written by `tools/osm/bake.py`. Do not edit it by hand.", "",
             "Data: © OpenStreetMap contributors, Open Database License 1.0.", "",
             "## From OpenStreetMap", "",
-            f"- {len(self.roads)} pieces of street, {len({r['tags'].get('name') for r in self.roads} - {None})} different names",
-            f"- {len(self.buildings)} mapped buildings",
-            f"- {len(green)} camellones, parks and islands",
+            f"- The municipality: {self.border.area / 1e6:.1f} km²",
+            f"- {sum(r['line'].length for r in roads) / 1000:.0f} km of streets, {len({r['tags'].get('name') for r in roads} - {None})} different names",
+            f"- {len(self.buildings)} mapped buildings, {self.kinds.count('green')} camellones, parks and islands",
             f"- {count('signals')} traffic lights", "",
             "## Generated, not from the map", "",
             f"- {count('lots')} houses, along the real blocks",
             f"- {count('trees')} trees, palms and bushes, {count('poles')} poles, {count('topes')} topes, {count('potholes')} potholes",
-            f"- {self.prop_count} parked vehicles and things on the sidewalk", "",
+            f"- {self.prop_count} parked vehicles, stalls and things on the sidewalk, {count('people')} people", "",
+            "These numbers include a strip of scenery 300 m wide outside the municipality.", "",
             "## Please verify", "",
-            "Widths of streets are estimates: OpenStreetMap has no `width` value here. "
-            f"Residential streets use {self.style['road_width']['residential']} m of asphalt and "
-            f"{self.style['sidewalk']} m sidewalks.", "",
-        ]
+            f"Widths of streets are estimates. {sum('width' in r['tags'] for r in roads)} of {len(roads)} pieces of street have a "
+            f"width in OpenStreetMap. The others use {self.style['road_width']['residential']} m of asphalt for residential "
+            f"streets, and {self.style['sidewalk']} m sidewalks.", "",
+            f"{sum(r['tags'].get('bridge', 'no') != 'no' for r in roads)} pieces of street are bridges. The game draws them on the ground for now.", "",
+            "### Blocks that are too wide", "",
+            "A normal block is about 40 m wide. These are much wider and the map has nothing inside, so a street, school or "
+            "park may be missing. What is really there? The 25 largest:", "",
+            "| Center | Width | Streets around it |", "|---|---|---|"]
         wide = []
-        for block in blocks:
-            if block in green or not self.region.buffer(-1).contains(block):
+        for block, kind in zip(self.blocks, self.kinds):
+            if kind == "green" or block.area < 4000 or not area.contains(block):
                 continue
             thickness = 2 * self.half_thickness(block)
-            mapped = block.intersection(unary_union([self.building_shape, self.open_land])).area
-            if thickness > self.style["wide_block"] and mapped < 0.2 * block.area:
-                wide.append((block, thickness))
-        lines += ["### Blocks that are too wide", "",
-                  "A normal block here is about 39 m wide. These are much wider, so a street, school or park may be "
-                  "missing in the map. What is really there?", ""]
-        lines += ["| Center | Width | Streets around it |", "|---|---|---|"]
-        for block, thickness in wide:
+            if thickness > self.style["wide_block"]:
+                mapped = block.intersection(unary_union([self.near_buildings.union(block), self.near_open.union(block)])).area
+                if mapped < 0.2 * block.area:
+                    wide.append((thickness, block))
+        for thickness, block in sorted(wide, key=lambda w: -w[1].area)[:25]:
             center = block.representative_point()
-            around = sorted({r["tags"]["name"] for r in self.roads
-                             if "name" in r["tags"] and r["line"].distance(block) < r["width"] / 2 + 0.5
+            around = sorted({r["tags"]["name"] for r in self.near_roads.around(block, 12) if "name" in r["tags"]
                              and r["line"].buffer(r["width"] / 2 + 1).intersection(block).area > 15})
-            lines.append(f"| {place(center.x, center.y)} | {thickness:.0f} m | {', '.join(around)} |")
-        lines += ["", "### Streets without a name", "", "| Kind | Position | OpenStreetMap way |", "|---|---|---|"]
-        for road in self.roads:
-            middle = road["line"].interpolate(0.5, normalized=True)
-            if "name" not in road["tags"] and road["kind"] != "service" and self.region.contains(middle):
-                note = "glorieta" if road["tags"].get("junction") else road["kind"]
-                lines.append(f"| {note} | {place(middle.x, middle.y)} | {road['id']} |")
+            more = f" and {len(around) - 5} more" if len(around) > 5 else ""
+            lines.append(f"| {place(center.x, center.y)} | {thickness:.0f} m | {', '.join(around[:5])}{more} |")
+        nameless = [r for r in roads if not r["tags"].get("name") and r["kind"] not in ("service", "track", "busway") and r["line"].length > 60]
+        lines += ["", "### Streets without a name", "",
+                  f"{len(nameless)} pieces longer than 60 m have no name in the map. The 40 longest:", "",
+                  "| Kind | Position | Length | OpenStreetMap way |", "|---|---|---|---|"]
+        for road in sorted(nameless, key=lambda r: -r["line"].length)[:40]:
+            p = road["line"].interpolate(0.5, normalized=True)
+            lines.append(f"| {road['kind']} | {place(p.x, p.y)} | {road['line'].length:.0f} m | {road['id']} |")
         self.args.report.write_text("\n".join(lines) + "\n")
 
 
@@ -736,8 +969,7 @@ def main():
     parser.add_argument("--extract", type=Path, required=True)
     parser.add_argument("--lat", type=float, required=True)
     parser.add_argument("--lon", type=float, required=True)
-    parser.add_argument("--chunks", type=int, required=True, help="chunks from the center to each side")
-    parser.add_argument("--playable", type=float, required=True, help="meters from the center you can drive")
+    parser.add_argument("--relation", type=int, required=True, help="OpenStreetMap relation of the municipality")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     baker = Baker(parser.parse_args())

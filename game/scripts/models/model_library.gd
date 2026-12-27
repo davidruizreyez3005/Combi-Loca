@@ -8,7 +8,8 @@ const GROUPS := {
 	"PEOPLE": ["chofer", "senora", "abuelita", "don", "chavo", "chava", "morrita", "quinceanera", "sonidero", "tamalero", "perro"],
 	"STREET": ["stall_fruit", "stall_clothes", "taco_stand", "tamales_cart", "sound_wall", "cake", "pozole", "gas_cylinder",
 		"plants", "trash_bags", "tires", "bench", "kiosk", "bus_stop", "traffic_light"],
-	"LANDMARKS": ["coyote", "palacio", "catedral", "estadio", "utn", "parque_pueblo", "ciudad_jardin"],
+	"LANDMARKS": ["coyote", "palacio", "catedral", "estadio", "utn", "parque_pueblo", "ciudad_jardin",
+		"estatua_neza", "fuente_neza", "cuauhtemoc", "letras_neza", "mexico_86", "pluricultural"],
 }
 
 
@@ -26,10 +27,10 @@ static func group_of(id: String) -> String:
 	return ""
 
 
-## "simple" is for parked vehicles, which appear by the dozen.
+## "simple" is for things that appear by the dozen in the streets.
 static func build_mesh(id: String, simple := false) -> MeshBuilder:
 	match group_of(id):
 		"VEHICLES": return VehicleModels.whole(id, simple)
-		"PEOPLE": return PersonModels.build(id)
+		"PEOPLE": return PersonModels.build(id, simple)
 		"LANDMARKS": return LandmarkModels.build(id)
-	return StreetProps.build(id)
+	return StreetProps.build(id, simple)

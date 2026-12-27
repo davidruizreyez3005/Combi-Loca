@@ -1,7 +1,7 @@
 {
 	"note": "Assumptions used when OpenStreetMap has no value. Widths are asphalt in meters.",
-	"road_width": {"primary": 12.0, "secondary": 7.5, "tertiary": 9.0, "residential": 7.0, "unclassified": 7.0, "primary_link": 5.5, "secondary_link": 5.5, "living_street": 5.0, "service": 4.5},
-	"lane_width": {"primary": 3.2, "secondary": 3.5, "tertiary": 3.6},
+	"road_width": {"primary": 12.0, "secondary": 7.5, "tertiary": 9.0, "residential": 7.0, "unclassified": 7.0, "primary_link": 5.5, "secondary_link": 5.5, "living_street": 5.0, "service": 4.5, "motorway": 11.0, "trunk": 10.5, "motorway_link": 5.5, "trunk_link": 5.5, "tertiary_link": 5.5, "busway": 3.6, "track": 4.0},
+	"lane_width": {"primary": 3.2, "secondary": 3.5, "tertiary": 3.6, "motorway": 3.5, "trunk": 3.4},
 	"path_width": {"pedestrian": 4.0, "footway": 2.0, "cycleway": 2.0},
 	"sidewalk": 2.0,
 	"median_max_width": 26.0,
@@ -13,14 +13,29 @@
 	"tree_spacing": 9.0,
 	"pole_spacing": 33.0,
 	"wide_block": 62.0,
-	"props": {
-		"sedan": [1.7, 3.9], "taxi": [1.6, 3.7], "pickup": [1.8, 4.6], "mototaxi": [1.3, 2.7], "bicitaxi": [1.2, 2.6],
-		"plants": [1.2, 0.5], "trash_bags": [1.2, 0.9], "tires": [0.8, 0.8], "gas_cylinder": [0.5, 0.5],
-		"tamales_cart": [1.9, 1.0], "bench": [1.7, 0.6]
-	},
-	"parked": ["sedan", "sedan", "sedan", "taxi", "taxi", "pickup", "mototaxi", "bicitaxi"],
+	"props": {"sedan": [1.7, 3.9], "taxi": [1.6, 3.7], "pickup": [1.8, 4.6], "mototaxi": [1.3, 2.7], "bicitaxi": [1.2, 2.6], "combi": [2.1, 4.7], "microbus": [2.4, 6.3], "gas_truck": [2.0, 6.0], "plants": [1.2, 0.5], "trash_bags": [1.2, 0.9], "tires": [0.8, 0.8], "gas_cylinder": [0.5, 0.5], "tamales_cart": [1.9, 1.0], "bench": [1.7, 0.6], "taco_stand": [2.4, 1.2], "stall_fruit": [2.9, 1.4], "stall_clothes": [2.9, 1.4], "bus_stop": [3.8, 0.5], "kiosk": [6.6, 6.6], "sound_wall": [8.2, 2.8], "cake": [1.0, 1.0], "pozole": [0.9, 0.9]},
+	"parked": ["sedan", "sedan", "sedan", "sedan", "sedan", "sedan", "taxi", "taxi", "taxi", "taxi", "pickup", "pickup", "pickup", "mototaxi", "mototaxi", "bicitaxi", "bicitaxi", "combi", "microbus", "gas_truck", "taco_stand", "taco_stand"],
 	"on_sidewalk": ["plants", "plants", "trash_bags", "tires", "gas_cylinder", "tamales_cart", "bench"],
-	"landmarks": {
-		"1029472870": {"id": "coyote", "height": 40.0, "stand_in": true}
+	"landmarks": [
+		{"id": "coyote", "way": 1029472870, "face": 285, "clear": 13, "stop": [-110.1, -3.4, -115.3]},
+		{"id": "estatua_neza", "way": 1029472871, "face": 209, "clear": 4},
+		{"id": "letras_neza", "at": [-63, -4], "face": 295, "clear": 7, "stop": [-110.1, -3.4, -115.3]},
+		{"id": "palacio", "way": 262581167, "face": 204, "clear": 46, "front": 120},
+		{"id": "fuente_neza", "way": 552249065, "face": 204, "clear": 17, "front": 80},
+		{"id": "cuauhtemoc", "at": [1061, -866], "face": 204, "clear": 8, "front": 30},
+		{"id": "catedral", "way": 906454239, "at": [2935.5, -996.5], "face": 204, "front": 35},
+		{"id": "estadio", "way": 280279000, "face": 279, "front": 85},
+		{"id": "utn", "at": [4251, -702], "face": 279, "clear": 26},
+		{"id": "parque_pueblo", "at": [2294, 557], "face": 297, "clear": 22},
+		{"id": "ciudad_jardin", "way": 160059268, "keep_building": true, "at": [645, -2836], "face": 14, "clear": 40, "front": 60},
+		{"id": "mexico_86", "at": [2384, -180], "face": 245, "clear": 8},
+		{"id": "pluricultural", "way": 649136437, "face": 117, "front": 35}
+	],
+	"stands": ["taco_stand"],
+	"people": ["chofer", "senora", "abuelita", "don", "chavo", "chava", "morrita", "quinceanera", "sonidero", "tamalero", "perro"],
+	"scenes": {
+		"market": {"radius": 6.5, "things": [["stall_fruit", -2.4, 0, 0], ["stall_clothes", 2.4, 0, 0], ["senora", -2.6, 2.6, 0], ["don", 2.2, 2.8, 20], ["tamales_cart", -5.2, 1.5, 20], ["tamalero", -5.2, -0.2, 180]]},
+		"party": {"radius": 7.0, "things": [["sound_wall", 0, -3.6, 0], ["sonidero", 0, -1.2, 180], ["cake", -3.6, 1.2, 0], ["quinceanera", -2.2, 2.2, 200], ["pozole", 3.8, 1.0, 0], ["abuelita", 3.6, 2.4, 180], ["chavo", 0.4, 3.4, 0], ["chava", 1.6, 3.0, 20]]},
+		"kiosk": {"radius": 6.0, "things": [["kiosk", 0, -0.5, 0], ["bench", -4.4, 3.0, 0], ["bench", 4.4, 3.0, 0], ["perro", 2.0, 4.4, 70]]}
 	}
 }
