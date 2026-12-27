@@ -3,7 +3,26 @@
 An arcade driving game set in the real streets of Ciudad Nezahualcóyotl.
 Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
-**Now:** milestone 0, a small test screen that proves the build works. There is no game yet.
+**Now:** milestone 1. Drive a combi around an invented practice block. Real streets come in milestone 2.
+
+## Controls
+
+| Action | Touch | Gamepad | Keyboard |
+|---|---|---|---|
+| Steer | Slide your left thumb anywhere on the left side | Left stick or D-pad | A, D or arrows |
+| Gas | PÍSALE | Right trigger | W or up |
+| Brake, then reverse | FRENO | Left trigger | S or down |
+| Drift | DERRAPE while turning | A or right bumper | Space |
+| Horn | PITO | X or left stick click | H |
+| Pause | II or the Back button | Start | Esc |
+
+A thumb between PÍSALE and DERRAPE presses both. The pause menu can change the steering
+to arrows or tilt, and lower the graphics if the game is slow.
+
+## Tune the driving
+
+Speed, grip, drift and bounce of the combi are numbers in
+[game/data/vehicles/combi.json](game/data/vehicles/combi.json).
 
 ## Put the game on your phone
 

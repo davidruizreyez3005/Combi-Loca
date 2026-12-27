@@ -6,5 +6,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 run_godot --import
 log="$(mktemp)"
 trap 'rm -f "${log:?}"' EXIT
-run_godot --script res://tests/run_tests.gd | tee "$log"
+# A fixed frame time makes the driving tests repeatable and faster than real time.
+run_godot --fixed-fps 60 --script res://tests/run_tests.gd | tee "$log"
 grep -q '^ALL TESTS PASSED' "$log" || die "the tests did not finish"

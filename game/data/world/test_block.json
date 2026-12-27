@@ -1,0 +1,17 @@
+{
+	"note": "Invented practice area for milestone 1. It is NOT a real place in Neza. Real streets come from OpenStreetMap in milestone 2.",
+	"seed": 57,
+	"spawn": [4.5, 0.6, 50.0],
+	"topes": [
+		{"position": [116.0, 23.0], "across_x": true},
+		{"position": [116.0, -23.0], "across_x": true},
+		{"position": [-116.0, 0.0], "across_x": true},
+		{"position": [60.0, -23.0], "across_x": false},
+		{"position": [-60.0, 23.0], "across_x": false}
+	],
+	"potholes": [[-40.0, 21.0, 0.9], [-72.0, 25.0, 0.7], [48.0, 24.5, 0.9], [80.0, 21.0, 0.7], [-114.0, -40.0, 1.0], [114.0, 48.0, 0.8]],
+	"pothole_depth": 0.16,
+	"ramps": [{"position": [-20.0, -69.0], "heading_degrees": 90.0, "size": [3.6, 1.1, 6.0]}],
+	"cones": [[60.0, 69.0], [68.0, 67.5], [76.0, 70.5], [84.0, 67.5], [92.0, 70.5]],
+	"crates": [[-60.0, -21.0], [-61.2, -21.0], [-60.6, -22.1], [30.0, -26.0], [31.2, -26.0], [-112.5, 30.0], [-112.5, 31.2]]
+}

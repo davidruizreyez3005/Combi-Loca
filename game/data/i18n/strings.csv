@@ -1,14 +1,34 @@
 keys,es,en
-BOOT_TITLE,NEZA: Puro Barrio,NEZA: Puro Barrio
-BOOT_TAGLINE,¡Ya prendió esto! La nave todavía no sale pero el motor jala chido.,It's alive! The ride isn't out yet but the engine runs sweet.
-BOOT_HINT,"Tómale captura a esta pantalla y mándamela, porfa.",Please take a screenshot of this screen and send it to me.
-BOOT_LANGUAGE,English,Español
-BOOT_TOUCHES,Toques: %d,Taps: %d
+LOADING,"Aguanta, ya casi arranca...","Hang on, almost running..."
+VEHICLE_COMBI,Combi,Combi van
+BTN_GAS,PÍSALE,GAS
+BTN_BRAKE,FRENO,BRAKE
+BTN_DRIFT,DERRAPE,DRIFT
+BTN_HORN,PITO,HORN
+HUD_DRIFT,¡Derrapando!,Drifting!
+HUD_FPS,FPS: %d  (lentos: %d),FPS: %d  (slow: %d)
+HUD_LOAD,Dibujos: %d  Triángulos: %d mil  Memoria: %d MB,Draws: %d  Triangles: %d k  Memory: %d MB
+MENU_TITLE,Paradita técnica,Pit stop
+MENU_RESUME,¡Vámonos!,Let's go!
+MENU_RECOVER,Enderezar la combi,Flip the van upright
+MENU_RESTART,Volver a la salida,Back to the start
+MENU_STATS,Datos de rendimiento: %s,Performance numbers: %s
+MENU_QUALITY,Gráficos: %s,Graphics: %s
+MENU_STEERING,Volante: %s,Steering: %s
+MENU_SOUND,Sonido: %s,Sound: %s
+MENU_LANGUAGE,English,Español
+QUALITY_LOW,Bajos,Low
+QUALITY_MEDIUM,Medios,Medium
+QUALITY_HIGH,Altos,High
+STEER_PAD,Deslizar,Slide
+STEER_ARROWS,Flechas,Arrows
+STEER_TILT,Inclinar,Tilt
+ON,Sí,On
+OFF,No,Off
 INFO_PHONE,Teléfono,Phone
 INFO_ANDROID,Sistema,System
 INFO_GPU,GPU,GPU
 INFO_RENDERER,Renderizador,Renderer
 INFO_MEMORY,Memoria,Memory
 INFO_SCREEN,Pantalla,Screen
-INFO_FPS,FPS,FPS
 INFO_BUILD,Versión,Build

@@ -1,0 +1,121 @@
+extends Node3D
+## Milestone 1: drive the combi around the practice block.
+
+@onready var _world: TestBlock = $World
+@onready var _vehicle: ArcadeVehicle = $Vehicle
+@onready var _camera: ChaseCamera = $Camera
+@onready var _hud: Hud = $UI/Hud
+@onready var _touch: TouchControls = $UI/TouchControls
+@onready var _menu: PauseMenu = $UI/PauseMenu
+@onready var _loading: ColorRect = $UI/Loading
+
+var ready_to_play := false
+var _sound := VehicleAudio.new()
+
+
+func _ready() -> void:
+	GameSettings.load_file()
+	Controls.register_actions()
+	get_tree().quit_on_go_back = false
+	_menu.hide()
+	_touch.hide()
+	_hud.hide()
+	_show_loading()
+	GameSettings.apply(get_tree())
+	var started := Time.get_ticks_msec()
+	await get_tree().process_frame
+	await _world.build(func() -> void: await get_tree().process_frame)
+
+	_vehicle.setup(VehicleSpec.load_id("combi"))
+	_vehicle.potholes = _world.potholes
+	_vehicle.pothole_depth = _world.pothole_depth
+	_vehicle.place(_world.spawn)
+	var visual := VehicleVisual.new()
+	_vehicle.add_child(visual)
+	visual.setup(_vehicle, CombiModel.build_body(), CombiModel.build_wheel)
+	add_child(_sound)
+	_sound.setup(_vehicle)
+	_camera.follow(_vehicle)
+	_hud.vehicle = _vehicle
+
+	_hud.pause_pressed.connect(_set_paused.bind(true))
+	_menu.resume_pressed.connect(_set_paused.bind(false))
+	_menu.recover_pressed.connect(_recover)
+	_menu.restart_pressed.connect(_restart)
+	for lines in _find_outlines(self):
+		lines.add_to_group("outlines")
+	GameSettings.apply(get_tree())
+	_loading.queue_free()
+	_hud.show()
+	_touch.show()
+	ready_to_play = true
+	print("World ready in %d ms, %d vertices" % [Time.get_ticks_msec() - started, _world.vertex_count])
+
+
+func _process(_delta: float) -> void:
+	var sky := _world.get_node_or_null("Sky") as Node3D
+	if sky != null:
+		sky.global_position = _camera.global_position
+
+
+func _physics_process(_delta: float) -> void:
+	if not ready_to_play:
+		return
+	_vehicle.steer = Controls.steer()
+	_vehicle.throttle = Controls.strength("gas")
+	_vehicle.brake = Controls.strength("brake")
+	_vehicle.drift = Controls.held("drift")
+	if Controls.held("horn"):
+		_sound.honk()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if ready_to_play and event.is_action_pressed("pause"):
+		_set_paused(true)
+	elif ready_to_play and event.is_action_pressed("recover"):
+		_recover()
+
+
+func _notification(what: int) -> void:
+	if not ready_to_play:
+		return
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_set_paused(not get_tree().paused)
+	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		_set_paused(true)
+
+
+func _set_paused(paused: bool) -> void:
+	_touch.release_all()
+	_touch.visible = not paused
+	_hud.visible = not paused
+	get_tree().paused = paused
+	if paused:
+		_menu.open()
+	else:
+		_menu.hide()
+
+
+func _recover() -> void:
+	_vehicle.recover()
+	_camera.snap()
+	_set_paused(false)
+
+
+func _restart() -> void:
+	_vehicle.place(_world.spawn)
+	_camera.snap()
+	_set_paused(false)
+
+
+func _show_loading() -> void:
+	var text := UiStyle.label(52, UiStyle.YELLOW)
+	text.text = tr("LOADING")
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_loading.add_child(text)
+
+
+func _find_outlines(from: Node) -> Array[Node]:
+	return from.find_children("Outline*", "MeshInstance3D", true, false)

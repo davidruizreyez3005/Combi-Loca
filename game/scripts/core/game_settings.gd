@@ -1,0 +1,48 @@
+class_name GameSettings
+extends RefCounted
+## Player settings, saved on the phone. Nodes in the "settings" group get
+## apply_settings() after every change.
+
+enum Quality { LOW, MEDIUM, HIGH }
+enum Steering { PAD, ARROWS, TILT }
+
+const PATH := "user://settings.cfg"
+
+static var quality := Quality.MEDIUM
+static var steering := Steering.PAD
+static var language := "es"
+static var sound := true
+static var show_stats := true
+
+
+static func load_file(path := PATH) -> void:
+	var file := ConfigFile.new()
+	if file.load(path) != OK:
+		return
+	quality = clampi(int(file.get_value("video", "quality", quality)), 0, 2) as Quality
+	steering = clampi(int(file.get_value("input", "steering", steering)), 0, 2) as Steering
+	language = "en" if file.get_value("game", "language", language) == "en" else "es"
+	sound = bool(file.get_value("audio", "sound", sound))
+	show_stats = bool(file.get_value("video", "show_stats", show_stats))
+
+
+static func save_file(path := PATH) -> void:
+	var file := ConfigFile.new()
+	file.set_value("video", "quality", int(quality))
+	file.set_value("video", "show_stats", show_stats)
+	file.set_value("input", "steering", int(steering))
+	file.set_value("game", "language", language)
+	file.set_value("audio", "sound", sound)
+	if file.save(path) != OK:
+		push_warning("Settings could not be saved")
+
+
+static func apply(tree: SceneTree) -> void:
+	TranslationServer.set_locale(language)
+	AudioServer.set_bus_mute(0, not sound)
+	var view := tree.root
+	view.scaling_3d_scale = [0.6, 0.8, 1.0][quality]
+	view.msaa_3d = Viewport.MSAA_2X if quality == Quality.HIGH else Viewport.MSAA_DISABLED
+	for lines: Node3D in tree.get_nodes_in_group("outlines"):
+		lines.visible = quality != Quality.LOW
+	tree.call_group("settings", "apply_settings")

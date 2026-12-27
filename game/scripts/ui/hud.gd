@@ -1,0 +1,97 @@
+class_name Hud
+extends Control
+## Speed, a status line with performance numbers, and the pause button.
+
+signal pause_pressed
+
+const WINDOW_SECONDS := 5.0
+
+var vehicle: ArcadeVehicle
+
+var _speed: Label
+var _state: Label
+var _stats: Label
+var _pause: Button
+var _frames := PackedFloat32Array()
+var _refresh := 0.0
+var _memory_refresh := 0.0
+var _memory := 0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_to_group("settings")
+	_stats = UiStyle.label(20)
+	_speed = UiStyle.label(64, UiStyle.YELLOW)
+	_state = UiStyle.label(48, UiStyle.PINK)
+	_pause = UiStyle.button(30, UiStyle.INK)
+	_pause.text = "II"
+	_pause.focus_mode = Control.FOCUS_NONE
+	_pause.pressed.connect(pause_pressed.emit)
+	for node: Control in [_stats, _speed, _state, _pause]:
+		add_child(node)
+	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	resized.connect(_layout)
+	_layout()
+	apply_settings()
+
+
+func apply_settings() -> void:
+	_stats.visible = GameSettings.show_stats
+	_state.text = tr("HUD_DRIFT")
+
+
+func _layout() -> void:
+	var area := get_viewport_rect().size
+	var safe := UiStyle.safe_margins(get_viewport())
+	_stats.position = Vector2(safe.x, safe.y)
+	_pause.size = Vector2(84, 76)
+	_pause.position = Vector2(area.x - safe.z - 84, safe.y)
+	_speed.size = Vector2(400, 80)
+	_speed.position = Vector2(area.x * 0.5 - 200, area.y - safe.w - 84)
+	_state.size = Vector2(400, 60)
+	_state.position = Vector2(area.x * 0.5 - 200, area.y * 0.16)
+
+
+func _process(delta: float) -> void:
+	if vehicle == null:
+		return
+	_speed.text = "%d km/h" % roundi(absf(vehicle.forward_speed) * 3.6)
+	_state.visible = vehicle.is_drifting
+	_frames.append(delta)
+	_refresh += delta
+	_memory_refresh -= delta
+	if _refresh < 0.5 or not _stats.visible:
+		if _frames.size() > 600:
+			_frames = _frames.slice(300)
+		return
+	_refresh = 0.0
+	if _memory_refresh <= 0.0:
+		_memory_refresh = 10.0
+		_memory = DeviceReport.used_memory()
+	_stats.text = _report()
+
+
+func _report() -> String:
+	# Keep the last few seconds of frames.
+	var total := 0.0
+	var first := _frames.size()
+	while first > 0 and total < WINDOW_SECONDS:
+		first -= 1
+		total += _frames[first]
+	_frames = _frames.slice(first)
+	var sorted := _frames.duplicate()
+	sorted.sort()
+	var average := _frames.size() / maxf(total, 0.001)
+	# 95 of 100 frames were at least this fast.
+	var slow := 1.0 / maxf(sorted[int((sorted.size() - 1) * 0.95)], 0.001)
+	return "%s\n%s" % [
+		tr("HUD_FPS") % [roundi(average), roundi(slow)],
+		tr("HUD_LOAD") % [
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
+			_memory / 1048576,
+		],
+	]

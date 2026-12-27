@@ -26,6 +26,8 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 - **Drawing:** Compatibility renderer (OpenGL ES 3). The Mobile renderer (Vulkan) showed a black screen on the
   test phone, a Samsung Galaxy A03s (SM-A037M, PowerVR GE8320, Android 13), and Compatibility worked at 60 FPS. One shared texture atlas per district style,
   MultiMesh for repeated props, simple blocks for far buildings.
+- **Light:** the toon shader computes the sun itself, and shadows are flat shapes on the ground. This avoids
+  light and shadow passes, which are slow on entry-level phones.
 - **Precision:** the city is about 10 km across, so the baker stores positions relative to each chunk.
 - **Driving:** custom arcade physics with ray-cast wheels, not a full simulation.
 - **Data files:** vehicles, fares, missions and text live in `game/data/`, so tuning does not need code changes.

@@ -1,0 +1,63 @@
+class_name UiStyle
+extends RefCounted
+## Fonts and colors shared by the interface.
+
+const FONT: Font = preload("res://assets/fonts/LilitaOne-Regular.ttf")
+const INK := Color("21122a")
+const CREAM := Color("fff3d6")
+const PINK := Color("f0437a")
+const TEAL := Color("17b0a4")
+const YELLOW := Color("ffc53d")
+
+
+static func label(size: int, color := CREAM) -> Label:
+	var node := Label.new()
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.add_theme_font_override("font", FONT)
+	node.add_theme_font_size_override("font_size", size)
+	node.add_theme_color_override("font_color", color)
+	node.add_theme_color_override("font_outline_color", INK)
+	node.add_theme_constant_override("outline_size", maxi(6, size / 5))
+	return node
+
+
+static func button(size: int, color := TEAL) -> Button:
+	var node := Button.new()
+	node.focus_mode = Control.FOCUS_ALL
+	node.add_theme_font_override("font", FONT)
+	node.add_theme_font_size_override("font_size", size)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		node.add_theme_color_override(state, CREAM)
+	node.add_theme_stylebox_override("normal", _box(color))
+	node.add_theme_stylebox_override("hover", _box(color))
+	node.add_theme_stylebox_override("pressed", _box(color.darkened(0.25)))
+	var focus := _box(Color.TRANSPARENT)
+	focus.border_color = YELLOW
+	node.add_theme_stylebox_override("focus", focus)
+	return node
+
+
+static func _box(color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.border_color = INK
+	box.set_border_width_all(5)
+	box.set_corner_radius_all(16)
+	box.set_content_margin_all(12)
+	return box
+
+
+## Space to keep free around the edges for camera holes and round corners,
+## as left, top, right, bottom in viewport units.
+static func safe_margins(viewport: Viewport) -> Vector4:
+	var margins := Vector4(28, 20, 28, 20)
+	var window := Vector2(DisplayServer.window_get_size())
+	var safe := DisplayServer.get_display_safe_area()
+	if OS.get_name() != "Android" or window.x <= 0 or safe.size.x <= 0:
+		return margins
+	var scale := viewport.get_visible_rect().size / window
+	margins.x = maxf(margins.x, safe.position.x * scale.x + 8)
+	margins.y = maxf(margins.y, safe.position.y * scale.y + 8)
+	margins.z = maxf(margins.z, (window.x - safe.end.x) * scale.x + 8)
+	margins.w = maxf(margins.w, (window.y - safe.end.y) * scale.y + 8)
+	return margins

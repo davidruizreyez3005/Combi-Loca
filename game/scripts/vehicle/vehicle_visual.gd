@@ -1,0 +1,185 @@
+class_name VehicleVisual
+extends Node3D
+## Cartoon motion on top of the physics: lean, squash, wheels, dust, tire marks
+## and the ground shadow. It never changes how the vehicle drives.
+
+const MARK_COUNT := 160
+const MARK_SPACING := 0.45
+
+var _vehicle: ArcadeVehicle
+var _body: Node3D
+var _wheels: Array[Node3D] = []
+var _spin := 0.0
+# Springs: x = pitch, y = squash, z = roll.
+var _spring := Vector3.ZERO
+var _spring_speed := Vector3.ZERO
+var _shadow: MeshInstance3D
+var _dust: CPUParticles3D
+var _marks: MultiMeshInstance3D
+var _next_mark := 0
+var _last_mark := Vector3.INF
+var _ray := PhysicsRayQueryParameters3D.new()
+
+
+func setup(vehicle: ArcadeVehicle, body: MeshInstance3D, make_wheel: Callable) -> void:
+	_vehicle = vehicle
+	_body = body
+	add_child(body)
+	for anchor in vehicle.spec.wheel_anchors():
+		var wheel: MeshInstance3D = make_wheel.call(vehicle.spec.wheel_radius)
+		wheel.position = anchor
+		add_child(wheel)
+		_wheels.append(wheel)
+	_make_shadow()
+	_make_dust()
+	_make_marks()
+	_ray.collision_mask = ArcadeVehicle.LAYER_GROUND
+	vehicle.landed.connect(_on_landed)
+	vehicle.crashed.connect(_on_crashed)
+
+
+func _physics_process(delta: float) -> void:
+	if _vehicle == null:
+		return
+	var spec := _vehicle.spec
+	var push := _vehicle.local_acceleration.limit_length(30.0)
+	if _vehicle.grounded_wheels == 0:
+		push = Vector3.ZERO
+	var target := Vector3(-push.z * spec.body_pitch, 0.0, push.x * spec.body_roll)
+	target.y = -clampf(push.y, -12.0, 20.0) * 0.12 * spec.body_squash
+	_spring_speed += ((target - _spring) * spec.body_spring - _spring_speed * spec.body_spring_damping) * delta
+	_spring += _spring_speed * delta
+	_spring = _spring.clamp(Vector3(-0.2, -0.22, -0.3), Vector3(0.2, 0.22, 0.3))
+	var stretch := 1.0 + _spring.y
+	_body.basis = Basis.from_euler(Vector3(_spring.x, 0, _spring.z)) \
+			.scaled(Vector3(1.0 - _spring.y * 0.5, stretch, 1.0 - _spring.y * 0.5))
+
+	_spin = wrapf(_spin - _vehicle.forward_speed / spec.wheel_radius * delta, -PI, PI)
+	var anchors := spec.wheel_anchors()
+	for i in 4:
+		var turn := -_vehicle.steer_angle * 0.5 if i < 2 else 0.0
+		_wheels[i].position = anchors[i] + Vector3.DOWN * _vehicle.wheel_drop[i]
+		_wheels[i].basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, _spin)
+
+	var sliding := _vehicle.grounded_wheels >= 2 \
+			and (_vehicle.is_drifting or absf(_vehicle.slip_speed) > 3.0) \
+			and _vehicle.linear_velocity.length() > 4.0
+	_dust.emitting = sliding
+	if sliding:
+		_add_marks()
+	else:
+		_last_mark = Vector3.INF
+	_place_shadow()
+
+
+func _on_landed(air_time: float) -> void:
+	_spring_speed.y -= clampf(air_time * 4.0, 0.6, 3.2)
+
+
+func _on_crashed(impact: float) -> void:
+	_spring_speed.x += clampf(impact * 0.15, 0.3, 1.6)
+	_spring_speed.y += clampf(impact * 0.12, 0.2, 1.2)
+
+
+func _make_shadow() -> void:
+	_shadow = MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(2.7, 5.5)
+	_shadow.mesh = plane
+	_shadow.material_override = Toon.blob_shadow()
+	_shadow.top_level = true
+	add_child(_shadow)
+
+
+func _place_shadow() -> void:
+	var origin := _vehicle.global_position
+	_ray.from = origin + Vector3.UP
+	_ray.to = origin + Vector3.DOWN * 12.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
+	_shadow.visible = not hit.is_empty()
+	if hit.is_empty():
+		return
+	var normal: Vector3 = hit.normal
+	var forward := (-_vehicle.global_basis.z).slide(normal).normalized()
+	if forward.is_zero_approx():
+		return
+	var height := maxf(origin.y - hit.position.y, 0.0)
+	# The sun is low, so the shadow falls to one side and slides away in a jump.
+	var offset := -Vector3(Toon.SUN.x, 0, Toon.SUN.z) * (0.45 + height)
+	_shadow.global_transform = Transform3D(
+			Basis(forward.cross(normal), normal, -forward), hit.position + normal * 0.045 + offset.slide(normal))
+
+
+func _make_dust() -> void:
+	_dust = CPUParticles3D.new()
+	var puff := MeshBuilder.new()
+	var octagon: Array[Vector3] = []
+	for i in 8:
+		octagon.append(Vector3(cos(TAU * i / 8), sin(TAU * i / 8), 0) * 0.5)
+	for i in 8:
+		puff.triangle(Vector3.ZERO, octagon[i], octagon[(i + 1) % 8], Color.WHITE)
+	_dust.mesh = puff.build()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.albedo_color = Color("fff0dc")
+	material.billboard_keep_scale = true
+	_dust.material_override = material
+	_dust.amount = 18
+	_dust.lifetime = 0.55
+	_dust.local_coords = false
+	_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_dust.emission_box_extents = Vector3(0.95, 0.05, 0.1)
+	_dust.position = Vector3(0, 0.25, 1.6)
+	_dust.direction = Vector3(0, 1, 0.6)
+	_dust.initial_velocity_min = 0.8
+	_dust.initial_velocity_max = 2.0
+	_dust.gravity = Vector3(0, 1.5, 0)
+	_dust.scale_amount_min = 0.5
+	_dust.scale_amount_max = 1.1
+	var fade := Curve.new()
+	fade.add_point(Vector2(0, 0.35))
+	fade.add_point(Vector2(0.35, 1))
+	fade.add_point(Vector2(1, 0))
+	_dust.scale_amount_curve = fade
+	_dust.emitting = false
+	add_child(_dust)
+
+
+func _make_marks() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(0.22, MARK_SPACING + 0.12)
+	var marks := MultiMesh.new()
+	marks.transform_format = MultiMesh.TRANSFORM_3D
+	marks.mesh = plane
+	marks.instance_count = MARK_COUNT
+	for i in MARK_COUNT:
+		marks.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.DOWN * 50))
+	_marks = MultiMeshInstance3D.new()
+	_marks.multimesh = marks
+	_marks.material_override = Toon.shadow()
+	_marks.top_level = true
+	_marks.custom_aabb = AABB(Vector3(-500, -5, -500), Vector3(1000, 30, 1000))
+	_marks.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_marks)
+
+
+func _add_marks() -> void:
+	var here := _vehicle.global_position
+	if _last_mark == Vector3.INF:
+		_last_mark = here
+		return
+	var travel := here - _last_mark
+	if travel.length() < MARK_SPACING:
+		return
+	_last_mark = here
+	var normal := _vehicle.ground_normal
+	var direction := travel.slide(normal).normalized()
+	if direction.is_zero_approx():
+		return
+	var basis_on_ground := Basis(direction.cross(normal), normal, -direction)
+	for i: int in [2, 3]:
+		var contact := _wheels[i].global_position - _vehicle.global_basis.y * _vehicle.spec.wheel_radius
+		_marks.multimesh.set_instance_transform(_next_mark,
+				Transform3D(basis_on_ground, contact + normal * 0.05))
+		_next_mark = (_next_mark + 1) % MARK_COUNT

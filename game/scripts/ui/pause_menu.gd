@@ -1,0 +1,90 @@
+class_name PauseMenu
+extends Control
+## Pause screen with settings and the phone report.
+
+signal resume_pressed
+signal recover_pressed
+signal restart_pressed
+
+var _title: Label
+var _buttons := {}
+var _info: Label
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("settings")
+	var shade := ColorRect.new()
+	shade.color = Color(UiStyle.INK, 0.82)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	center.add_child(column)
+	_title = UiStyle.label(56, UiStyle.YELLOW)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_title)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 28)
+	column.add_child(row)
+	var left := VBoxContainer.new()
+	var right := VBoxContainer.new()
+	for side: VBoxContainer in [left, right]:
+		side.add_theme_constant_override("separation", 12)
+		row.add_child(side)
+	_add(left, "resume", UiStyle.PINK, resume_pressed.emit)
+	_add(left, "recover", UiStyle.TEAL, recover_pressed.emit)
+	_add(left, "restart", UiStyle.TEAL, restart_pressed.emit)
+	_add(left, "stats", UiStyle.TEAL, func() -> void: GameSettings.show_stats = not GameSettings.show_stats)
+	_add(right, "quality", UiStyle.TEAL, func() -> void:
+		GameSettings.quality = (GameSettings.quality + 1) % 3 as GameSettings.Quality)
+	_add(right, "steering", UiStyle.TEAL, func() -> void:
+		GameSettings.steering = (GameSettings.steering + 1) % 3 as GameSettings.Steering)
+	_add(right, "sound", UiStyle.TEAL, func() -> void: GameSettings.sound = not GameSettings.sound)
+	_add(right, "language", UiStyle.TEAL, func() -> void:
+		GameSettings.language = "en" if GameSettings.language == "es" else "es")
+	_info = UiStyle.label(18)
+	column.add_child(_info)
+	apply_settings()
+
+
+func open() -> void:
+	show()
+	_info.text = DeviceReport.text()
+	(_buttons.resume as Button).grab_focus()
+
+
+func apply_settings() -> void:
+	_title.text = tr("MENU_TITLE")
+	var on := tr("ON")
+	var off := tr("OFF")
+	var texts := {
+		"resume": tr("MENU_RESUME"),
+		"recover": tr("MENU_RECOVER"),
+		"restart": tr("MENU_RESTART"),
+		"stats": tr("MENU_STATS") % (on if GameSettings.show_stats else off),
+		"quality": tr("MENU_QUALITY") % tr(["QUALITY_LOW", "QUALITY_MEDIUM", "QUALITY_HIGH"][GameSettings.quality]),
+		"steering": tr("MENU_STEERING") % tr(["STEER_PAD", "STEER_ARROWS", "STEER_TILT"][GameSettings.steering]),
+		"sound": tr("MENU_SOUND") % (on if GameSettings.sound else off),
+		"language": tr("MENU_LANGUAGE"),
+	}
+	for key: String in texts:
+		(_buttons[key] as Button).text = texts[key]
+	if visible:
+		_info.text = DeviceReport.text()
+
+
+func _add(parent: Control, key: String, color: Color, action: Callable) -> void:
+	var button := UiStyle.button(28, color)
+	button.custom_minimum_size = Vector2(400, 72)
+	button.pressed.connect(func() -> void:
+		action.call()
+		if key in ["stats", "quality", "steering", "sound", "language"]:
+			GameSettings.apply(get_tree())
+			GameSettings.save_file())
+	parent.add_child(button)
+	_buttons[key] = button
