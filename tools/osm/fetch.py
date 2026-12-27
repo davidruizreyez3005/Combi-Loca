@@ -18,7 +18,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-SERVERS = ("https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+SERVERS = ("https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
            "https://overpass-api.de/api/interpreter")
 AGENT = "osm-map-baker/0.3"
 MARGIN = 0.005  # Degrees around the municipality, for the view past its edge.
