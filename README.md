@@ -5,7 +5,8 @@ Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
 **Now:** the whole municipality. Drive a combi on every mapped street of Neza, with 13 landmarks
 in their real places. In the pause menu, **Ir a un lugar** jumps to a landmark. It also has the
-practice block and a viewer with every model.
+practice block and a viewer with every model. About 600 real businesses and public places
+stand where the map has them, with parody names such as Banco Maya, Xoox and Pemás.
 
 ## Controls
 
@@ -86,6 +87,9 @@ python3 tools/osm/bake.py --extract tools/osm/extracts/neza.osm.gz --relation 56
 
 Baking takes about 2 minutes on 4 processors. Street widths, sidewalks, lot sizes, landmark
 positions and what stands in parks are numbers in [tools/osm/styles.json](tools/osm/styles.json).
+
+The parody businesses are in [tools/osm/places.json](tools/osm/places.json). To change a name, a joke or
+a color, edit its line and run `node tools/art/build_atlas.js`. The map does not need to be made again.
 
 ## More
 

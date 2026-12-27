@@ -18,6 +18,7 @@ const LAMP := Color("fff7b8")
 ## Wheels per vehicle as [x, z, radius, width].
 const WHEELS := {
 	"combi": [[-0.88, -1.45, 0.34, 0.26], [0.88, -1.45, 0.34, 0.26], [-0.88, 1.4, 0.34, 0.26], [0.88, 1.4, 0.34, 0.26]],
+	"combi_ruta": [[-0.86, -1.5, 0.33, 0.24], [0.86, -1.5, 0.33, 0.24], [-0.86, 1.45, 0.33, 0.24], [0.86, 1.45, 0.33, 0.24]],
 	"sedan": [[-0.74, -1.2, 0.3, 0.22], [0.74, -1.2, 0.3, 0.22], [-0.74, 1.2, 0.3, 0.22], [0.74, 1.2, 0.3, 0.22]],
 	"taxi": [[-0.78, -1.12, 0.31, 0.2], [0.78, -1.12, 0.31, 0.2], [-0.78, 1.15, 0.31, 0.2], [0.78, 1.15, 0.31, 0.2]],
 	"pickup": [[-0.78, -1.45, 0.35, 0.24], [0.78, -1.45, 0.35, 0.24], [-0.78, 1.4, 0.35, 0.24], [0.78, 1.4, 0.35, 0.24]],
@@ -32,6 +33,7 @@ static func body(id: String) -> MeshBuilder:
 	var mesh := MeshBuilder.new()
 	match id:
 		"combi": return CombiModel.body_mesh()
+		"combi_ruta": _combi_ruta(mesh)
 		"sedan": _sedan(mesh)
 		"taxi": _taxi(mesh)
 		"pickup": _pickup(mesh)
@@ -97,7 +99,8 @@ static func _sedan(mesh: MeshBuilder, color := Color("4a8fe0")) -> void:
 
 ## An old compact taxi: small, round and stubborn.
 static func _taxi(mesh: MeshBuilder) -> void:
-	var body_color := Color("b3214a")
+	# White with yellow squares, as in the streets of Neza.
+	var body_color := Color("fbf6ea")
 	CarShell.add(mesh, [[0.26, 0.6, -1.7, 1.68, 0.3], [0.42, 0.72, -1.84, 1.84, 0.42], [0.74, 0.73, -1.8, 1.84, 0.3],
 			[0.92, 0.66, -1.55, 1.74, 0.3]], [DARK, body_color, body_color], [0.0, 1.0], [0.0, 1.0], -1, GLASS, 0.05)
 	CarShell.add(mesh, [[0.88, 0.7, -0.78, 1.0, 0.2], [1.32, 0.6, -0.42, 0.78, 0.24], [1.44, 0.46, -0.24, 0.6, 0.24]],
@@ -121,10 +124,40 @@ static func _taxi(mesh: MeshBuilder) -> void:
 		# Checkered stripe on the doors.
 		for i in 8:
 			for row in 2:
-				var tint := DARK if (i + row) % 2 == 0 else CREAM
+				var tint := YELLOW if (i + row) % 2 == 0 else CREAM
 				var at := Vector3(side * 0.745, 0.58 + row * 0.09, -0.5 + i * 0.14)
 				var half := Vector3(0, 0, -side * 0.07)
 				mesh.quad(at - half, at + half, at + half + Vector3(0, 0.09, 0), at - half + Vector3(0, 0.09, 0), tint)
+
+
+## The van of the route: white, with a line of yellow squares and its number.
+static func _combi_ruta(mesh: MeshBuilder) -> void:
+	var white := Color("fbf6ea")
+	CarShell.add(mesh, [[0.36, 0.86, -2.2, 2.25, 0.18], [0.55, 0.93, -2.34, 2.35, 0.2], [1.12, 0.94, -2.26, 2.36, 0.22],
+			[1.26, 0.93, -2.12, 2.35, 0.22], [1.92, 0.84, -1.62, 2.28, 0.24], [2.22, 0.74, -1.3, 2.18, 0.3], [2.3, 0.56, -1.05, 2.0, 0.3]],
+			[DARK, white, white, white, white, white],
+			[0.0, 0.04, 0.3, 0.33, 0.62, 0.65, 0.97, 1.0], [0.0, 0.05, 0.95, 1.0], 3, GLASS, 0.03)
+	for z: float in [-2.38, 2.39]:
+		mesh.box(Vector3(0, 0.5, z), Vector3(1.7, 0.2, 0.14), DARK, true)
+	mesh.box(Vector3(0, 0.86, -2.33), Vector3(0.9, 0.16, 0.05), DARK)
+	mesh.box(Vector3(0, 0.72, 2.38), Vector3(0.44, 0.2, 0.04), CHROME)
+	mesh.box(Vector3(0.6, 1.0, 2.38), Vector3(0.24, 0.24, 0.03), YELLOW)
+	for side: float in [-1.0, 1.0]:
+		mesh.box(Vector3(side * 0.66, 0.88, -2.3), Vector3(0.3, 0.2, 0.08), LAMP, true)
+		mesh.box(Vector3(side * 0.8, 1.0, 2.35), Vector3(0.14, 0.42, 0.06), RED)
+		mesh.box(Vector3(side * 1.05, 1.36, -1.78), Vector3(0.2, 0.26, 0.1), DARK, true)
+		CarShell.wheel_arch(mesh, side * 0.952, 0.36, -1.5, 0.45)
+		CarShell.wheel_arch(mesh, side * 0.952, 0.36, 1.45, 0.45)
+		for i in 14:
+			var at := Vector3(side * 0.956, 0.6 + (i % 2) * 0.1, -0.98 + i * 0.14)
+			var half := Vector3(0, 0, -side * 0.07)
+			mesh.quad(at - half, at + half, at + half + Vector3(0, 0.1, 0), at - half + Vector3(0, 0.1, 0), YELLOW)
+		for z: float in [-0.92, 0.25]:
+			mesh.box(Vector3(side * 0.94, 0.9, z), Vector3(0.03, 0.62, 0.025), DARK)
+	# The route board behind the windshield.
+	mesh.box(Vector3(0, 2.36, -1.0), Vector3(1.16, 0.34, 0.12), YELLOW, true)
+	mesh.quad(Vector3(0.54, 2.21, -1.07), Vector3(-0.54, 2.21, -1.07), Vector3(-0.54, 2.51, -1.07), Vector3(0.54, 2.51, -1.07),
+			Color.WHITE, Toon.UV_PLAQUE)
 
 
 static func _pickup(mesh: MeshBuilder) -> void:

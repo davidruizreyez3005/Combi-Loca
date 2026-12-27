@@ -8,14 +8,85 @@ Data: © OpenStreetMap contributors, Open Database License 1.0.
 
 - The municipality: 62.7 km²
 - 1504 km of streets, 1688 different names
-- 19927 mapped buildings, 908 camellones, parks and islands
+- 19893 mapped buildings, 908 camellones, parks and islands
 - 133 traffic lights
+
+## Businesses and public places
+
+The positions are from OpenStreetMap. The names are parodies from `tools/osm/places.json`. Small businesses never show their real name. Something without a building in the map is on the closest house, up to 28 m away.
+
+| Sign in the game | How many |
+|---|---|
+| ESCUELA | 210 |
+| PARROQUIA | 34 |
+| PEMÁS | 33 |
+| MERCADO | 32 |
+| HOSPITAL | 25 |
+| AUTOLAVADO EL CHAPUZÓN | 20 |
+| TALLER LO QUE TRUENE | 18 |
+| HOTEL EL SUSPIRO | 14 |
+| REPISOL | 13 |
+| XOOX | 13 |
+| OFICINA DE GOBIERNO | 10 |
+| LA ÚLTIMA Y NOS VAMOS | 10 |
+| BANCO MAYA | 9 |
+| BODEGA AY GÜERA | 8 |
+| BEBEVÁ | 8 |
+| VETERINARIA FIRULAIS | 7 |
+| BANCO DEL BUEN ESTAR | 7 |
+| SÚPER BRUTO | 6 |
+| LA MICHIOCANA | 6 |
+| BANSUR | 6 |
+| CASA DE CULTURA | 6 |
+| POLICÍA | 6 |
+| FARMACIAS PARECIDAS | 6 |
+| BIBS | 6 |
+| BANAMÁS | 6 |
+| TIENDAS 4B | 5 |
+| LA PURA GARRA | 5 |
+| CHEDRAGÜI | 4 |
+| WUALDO | 4 |
+| LECHERÍA DEL BARRIO | 4 |
+| PB · PURA BENCINA | 3 |
+| ELEKTRIKA | 3 |
+| SOY RANA | 3 |
+| CELULARES OTRA VEZ | 3 |
+| TELCHAL | 3 |
+| TOC TOC'S | 3 |
+| LITTLE CHÉSARS | 3 |
+| KOPETE | 2 |
+| LIVERPOLLO | 2 |
+| CINETLÁN | 2 |
+| KFÍJATE | 2 |
+| SAN TANTEAR | 2 |
+| BIBLIOTECA | 2 |
+| STARBOCHO | 2 |
+| H.S.Q.C. | 2 |
+| DOMINGO'S PIZZA | 2 |
+| FARMACIAS TLAQUEPAQUE | 2 |
+| G-QUINIENTOS PESOS | 1 |
+| SIARS | 1 |
+| SANBÚHOS | 1 |
+| IMBOLSA | 1 |
+| CHILITOS | 1 |
+| PIZZA JUÁT | 1 |
+| SUBURBANA | 1 |
+| RADIO CHAC | 1 |
+| C Y YA | 1 |
+| BANALTO | 1 |
+| FARMACIA SAN PEDRO | 1 |
+| McDOÑAS | 1 |
+| BURRO KING | 1 |
+| CORREITOS | 1 |
+| Invented local shops | 186 |
+
+50 gas stations have a roof and pumps. 4 places had no room for a sign.
 
 ## Generated, not from the map
 
-- 204485 houses, along the real blocks
-- 22530 trees, palms and bushes, 42160 poles, 1326 topes, 2326 potholes
-- 28730 parked vehicles, stalls and things on the sidewalk, 31766 people
+- 204540 houses, along the real blocks
+- 21942 trees, palms and bushes, 42058 poles, 1324 topes, 2327 potholes
+- 31727 parked vehicles, stalls and things on the sidewalk, 29773 people
 
 These numbers include a strip of scenery 300 m wide outside the municipality.
 

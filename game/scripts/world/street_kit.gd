@@ -88,14 +88,31 @@ static func tree(mesh: MeshBuilder, at: Vector3, size: float, shade: float, crow
 	mesh.hull_rings(points, normals)
 
 
-## A palm: a tall pale trunk and drooping leaves.
-static func palm(mesh: MeshBuilder, at: Vector3, size: float, shade: float) -> void:
+## A date palm like those on the camellones: a thick trunk and a full round crown.
+## "fine" gets the upper leaves and the rings of the trunk, for a close look.
+static func palm(mesh: MeshBuilder, at: Vector3, size: float, shade: float, fine: MeshBuilder = null) -> void:
 	var tall := 5.6 * size
 	var lean := Vector3(sin(shade * 40.0), 0, cos(shade * 40.0)) * 0.25
 	var top := at + Vector3(0, tall, 0) + lean
-	mesh.cylinder(at, top, 0.26, 6, Color("d8b89a"), 0.17, Color("d8b89a"), true)
-	for i in 9:
-		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 9 + shade * 6.0)
+	mesh.cylinder(at, top, 0.4, 6, Color("a98468"), 0.3, Color("a98468"), true)
+	if fine != null:
+		for i in 3:
+			var from := at.lerp(top, 0.16 + i * 0.26)
+			fine.cylinder(from, from + Vector3(0, 0.2, 0), 0.41 - i * 0.024, 6, Color("8a6850"), 0.48 - i * 0.024)
+		# The ball under the leaves, where old ones were cut.
+		fine.cylinder(top - Vector3(0, 0.75, 0), top + Vector3(0, 0.15, 0), 0.32, 7, Color("c9903f"), 0.62)
+		for i in 6:
+			var up := Vector3.FORWARD.rotated(Vector3.UP, TAU * (i + 0.5) / 6 + shade * 6.0)
+			var across := up.cross(Vector3.UP) * 0.42 * size
+			var knee := top + (up * 0.95 + Vector3(0, 1.15, 0)) * size
+			var end := top + (up * 1.95 + Vector3(0, 0.95, 0)) * size
+			var bright := Color("6cbf4b")
+			fine.quad(top - across * 0.3, top + across * 0.3, knee + across, knee - across, bright)
+			fine.quad(top + across * 0.3, top - across * 0.3, knee - across, knee + across, bright.darkened(0.25))
+			fine.triangle(knee - across, knee + across, end, bright)
+			fine.triangle(knee + across, knee - across, end, bright.darkened(0.25))
+	for i in 8:
+		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8 + shade * 6.0)
 		var wide := out.cross(Vector3.UP) * 0.62 * size
 		var bend := top + (out * 1.35 + Vector3(0, 0.55, 0)) * size
 		var tip := top + (out * 2.5 + Vector3(0, -0.75 - (i % 2) * 0.35, 0)) * size
@@ -130,16 +147,55 @@ static func pole(mesh: MeshBuilder, place: Transform3D, transformer: bool) -> vo
 	mesh.box(Vector3(0, 7.8, 0), Vector3(1.8, 0.12, 0.12), Color("8a5a33"))
 	if transformer:
 		mesh.cylinder(Vector3(0.4, 6.2, 0), Vector3(0.4, 7.2, 0), 0.32, 8, Color("8c93a8"))
+	else:
+		_lamp_arm(mesh, Vector3(0, 6.7, 0), 1.0)
 	mesh.transform = Transform3D.IDENTITY
 
+
+## An arm with a lamp, toward local X.
+static func _lamp_arm(mesh: MeshBuilder, from: Vector3, side: float) -> void:
+	var tip := from + Vector3(side * 1.7, 0.55, 0)
+	mesh.cylinder(from, tip, 0.05, 4, POLE)
+	mesh.box(tip + Vector3(side * 0.25, 0, 0), Vector3(0.7, 0.14, 0.26), Color("ffc53d"), true)
+
+
+## The tall lamp of a camellón, with an arm over each roadway.
+static func street_lamp(mesh: MeshBuilder) -> void:
+	mesh.cylinder(Vector3.ZERO, Vector3(0, 0.5, 0), 0.2, 6, Color("e9e2ee"), 0.14)
+	mesh.cylinder(Vector3(0, 0.5, 0), Vector3(0, 8.6, 0), 0.1, 6, Color("8c93a8"), 0.07, Color("8c93a8"), true)
+	for side: float in [-1.0, 1.0]:
+		_lamp_arm(mesh, Vector3(0, 8.4, 0), side)
+
+
+## A fence of steel bars on a low wall, from a to b. The bars go to "fine".
+static func bar_fence(mesh: MeshBuilder, fine: MeshBuilder, a: Vector3, b: Vector3, color: Color) -> void:
+	var length := a.distance_to(b)
+	if length < 0.3:
+		return
+	var along := (b - a) / length
+	var turn := Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), a)
+	mesh.transform = turn
+	mesh.box(Vector3(length * 0.5, 0.3, 0), Vector3(length, 0.6, 0.24), Color("e3cdbd"))
+	mesh.ribbon(Vector3(0, 2.25, 0), Vector3(length, 2.25, 0), Vector3(0, 0.09, 0), color)
+	mesh.ribbon(Vector3(0, 0.85, 0), Vector3(length, 0.85, 0), Vector3(0, 0.09, 0), color)
+	var panels := maxi(1, roundi(length / 3.0))
+	for i in panels + 1:
+		mesh.box(Vector3(length * i / panels, 1.25, 0), Vector3(0.16, 2.5, 0.16), color)
+	fine.transform = turn
+	var bars := int(length / 0.42)
+	for i in bars:
+		var x := (i + 0.5) * length / bars
+		fine.ribbon(Vector3(x, 0.6, 0), Vector3(x, 2.42, 0), Vector3(-0.055, 0, 0), color)
+	mesh.transform = Transform3D.IDENTITY
+	fine.transform = Transform3D.IDENTITY
 
 ## A traffic light with an arm that reaches over the street, toward local -X.
 static func traffic_light(mesh: MeshBuilder, place: Transform3D) -> void:
 	mesh.transform = place
 	var yellow := Color("f2b632")
 	mesh.cylinder(Vector3.ZERO, Vector3(0, 5.4, 0), 0.11, 6, yellow, 0.08)
-	mesh.cylinder(Vector3(0, 5.3, 0), Vector3(-3.4, 5.6, 0), 0.06, 5, yellow)
-	for at: Vector3 in [Vector3(-3.3, 5.0, 0), Vector3(-0.28, 3.1, 0)]:
+	mesh.cylinder(Vector3(0, 5.3, 0), Vector3(-5.6, 5.9, 0), 0.07, 5, yellow)
+	for at: Vector3 in [Vector3(-5.4, 5.3, 0), Vector3(-3.0, 5.05, 0), Vector3(-0.28, 3.1, 0)]:
 		mesh.box(at, Vector3(0.36, 1.05, 0.3), DARK, true)
 		for side: float in [-1.0, 1.0]:
 			for i in 3:

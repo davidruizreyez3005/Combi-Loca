@@ -7,14 +7,18 @@ const SIZE := 250.0
 ## Close detail is split into small cells and middle detail into bigger ones, so
 ## each appears only near the camera. Simple boxes for the houses are always there.
 const NEAR_CELLS := 4
-const NEAR_DISTANCE := 100.0
+## Bars, bolts, leaves: only for what is right in front.
+const FINE_DISTANCE := 48.0
+const NEAR_DISTANCE := 92.0
 const MIDDLE_CELLS := 2
-const MIDDLE_DISTANCE := 215.0
+const MIDDLE_DISTANCE := 190.0
 const FENCE_HEIGHT := 2.5
 const WALL_HEIGHT := 9.0
 const EDGE_HEIGHT := 30.0
 const WATER := Color("5cc0d6")
 const FENCE := Color("c9b3b8")
+## Colors of steel fences: university, stadium, others.
+const BARS := [Color("1f9a92"), Color("2f52b8"), Color("fff3d6")]
 const PATH := Color("cbb7c0")
 const MARKET := [Color("ff8fb8"), Color("ffb347"), Color("7fd6a8"), Color("5cc0d6"),
 	Color("ffe08a"), Color("d78be0"), Color("ff7f6e"), Color("8fa8ff")]
@@ -36,6 +40,7 @@ var potholes: Array[Vector3] = []
 var people: Array = []
 
 var _near: Array[MeshBuilder] = []
+var _fine: Array[MeshBuilder] = []
 var _middle: Array[MeshBuilder] = []
 
 
@@ -45,14 +50,19 @@ func build(path: String, corner: Vector2, stock: ModelStock) -> void:
 		return
 	for i in NEAR_CELLS * NEAR_CELLS:
 		_near.append(MeshBuilder.new())
+		_fine.append(MeshBuilder.new())
 	for i in MIDDLE_CELLS * MIDDLE_CELLS:
 		_middle.append(MeshBuilder.new())
 	_ground()
 	_shadows()
 	_houses(stock)
 	_street(corner)
+	_walls_and_fences()
+	_places()
 	for mesh in _near:
 		_add("world", mesh.arrays(), mesh.hull_arrays(), NEAR_DISTANCE)
+	for mesh in _fine:
+		_add("world", mesh.arrays(), [], FINE_DISTANCE)
 	for mesh in _middle:
 		_add("world", mesh.arrays(), mesh.hull_arrays(), MIDDLE_DISTANCE)
 	for row in data.rows("collision"):
@@ -70,6 +80,62 @@ func _wall(faces: PackedVector3Array, row: PackedFloat32Array, height: float) ->
 	var b := Vector3(row[2], 0, row[3])
 	var up := Vector3.UP * height
 	faces.append_array([a, b + up, b, a, a + up, b + up])
+
+
+## Painted walls, signs on big buildings, and the steel fences of the campus and the stadium.
+func _walls_and_fences() -> void:
+	for row in data.rows("bardas"):
+		_picture(row, 0.24, 2.36, Toon.wall_uv(int(row[4]) % Toon.WALL_COUNT))
+	for row in data.rows("big_signs"):
+		var roll := int(row[4])
+		_picture(row, row[5], row[5] + Vector2(row[2] - row[0], row[3] - row[1]).length() * 0.25, Toon.sign_uv(roll % Toon.SIGN_COUNT))
+	for row in data.rows("bars"):
+		var cell := _cell((row[0] + row[2]) * 0.5, (row[1] + row[3]) * 0.5, NEAR_CELLS)
+		StreetKit.bar_fence(_near[cell], _fine[cell], Vector3(row[0], StreetKit.CURB, row[1]),
+				Vector3(row[2], StreetKit.CURB, row[3]), BARS[int(row[4]) % BARS.size()])
+		for side: Array in [[0, 1, 2, 3], [2, 3, 0, 1]]:
+			_wall(post_faces, PackedFloat32Array([row[side[0]], row[side[1]], row[side[2]], row[side[3]]]), FENCE_HEIGHT)
+
+
+## The businesses of the map, with their parody names: x, z, turn, sign, width, height
+## above the ground, and how it hangs: 0 on a wall, 1 on a pole, 2 flat on a gas station.
+func _places() -> void:
+	for row in data.rows("places"):
+		var index := int(row[3])
+		var width := row[4]
+		var place := Transform3D(Basis(Vector3.UP, row[2]), Vector3(row[0], StreetKit.CURB, row[1]))
+		var half := Vector3(width * 0.5, 0, 0)
+		var up := Vector3(0, width * 0.125, 0)
+		if int(row[6]) == 1:
+			var tall := _middle_cell(row[0], row[1])
+			tall.transform = place
+			var center := Vector3(0, row[5], 0)
+			tall.cylinder(Vector3.ZERO, center, 0.15, 6, Color("e9e2ee"), 0.12, Color("e9e2ee"), true)
+			tall.box(center, Vector3(width + 0.24, width * 0.25 + 0.24, 0.26), HouseBuilder.DARK, true)
+			for side: float in [-1.0, 1.0]:
+				var face := center + Vector3(0, 0, side * 0.15)
+				tall.quad(face - half * side - up, face + half * side - up, face + half * side + up, face - half * side + up, Color.WHITE, Toon.sign_uv(index))
+			tall.transform = Transform3D.IDENTITY
+			_block(place, 0.3, 0.3, 5.0)
+			continue
+		var mesh := _near_cell(row[0], row[1])
+		mesh.transform = place
+		var middle := Vector3(0, row[5] + up.y, 0.12)
+		var lift := Vector3(0, 0, 0.05)
+		mesh.box(middle - Vector3(0, 0, 0.05), Vector3(width + 0.2, width * 0.25 + 0.2, 0.1), HouseBuilder.DARK, true)
+		mesh.quad(middle + lift - half - up, middle + lift + half - up, middle + lift + half + up, middle + lift - half + up, Color.WHITE, Toon.sign_uv(index))
+		if index >= Toon.SIGN_COUNT and row[6] < 0.5:
+			HouseBuilder.blade(mesh, Vector3(half.x - 0.1, row[5] + 0.7, 0.95), Vector2(1.2, 1.2), Toon.emblem_uv(index))
+		mesh.transform = Transform3D.IDENTITY
+
+
+## A picture on a wall that runs left to right as seen from the street.
+func _picture(row: PackedFloat32Array, low: float, high: float, uv: Rect2) -> void:
+	var a := Vector3(row[0], 0, row[1])
+	var b := Vector3(row[2], 0, row[3])
+	var out := (b - a).cross(Vector3.UP).normalized() * 0.09
+	_near_cell((row[0] + row[2]) * 0.5, (row[1] + row[3]) * 0.5).quad(a + out + Vector3.UP * low, b + out + Vector3.UP * low,
+			b + out + Vector3.UP * high, a + out + Vector3.UP * high, Color.WHITE, uv)
 
 
 func _ground() -> void:
@@ -160,12 +226,20 @@ func _houses(stock: ModelStock) -> void:
 		var pair: Array = list[int(row[6]) % list.size()]
 		var turn := Basis(Vector3.UP, row[2]) * Basis.from_scale(Vector3(row[3] / ModelStock.WIDTH, 1, row[4] / ModelStock.DEPTH))
 		var place := Transform3D(turn, Vector3(row[0], StreetKit.CURB, row[1]))
-		_near_cell(row[0], row[1]).append(pair[0], place)
+		var cell := _cell(row[0], row[1], NEAR_CELLS)
+		_near[cell].append(pair[0], place)
+		_fine[cell].append(pair[2], place)
 		far.append(pair[1], place)
+		_middle_cell(row[0], row[1]).append(pair[3], place)
 	_add("world", far.arrays())
 	for row in data.rows("props"):
 		var place := Transform3D(Basis(Vector3.UP, row[2]), Vector3(row[0], row[4], row[1]))
 		_near_cell(row[0], row[1]).append(stock.props[int(row[3])], place)
+		if int(row[3]) == stock.gas_station:
+			for island: Rect2 in StreetProps.PUMP_ISLANDS:
+				var middle := island.get_center()
+				_block(place.translated_local(Vector3(middle.x, 0, middle.y)), island.size.x, island.size.y, 1.6)
+			continue
 		_block(place, row[5], row[6], 1.6)
 
 
@@ -223,7 +297,7 @@ func _street(corner: Vector2) -> void:
 		match int(row[4]):
 			0: StreetKit.tree(mesh, at, row[2], row[3])
 			1: StreetKit.tree(mesh, at, row[2], row[3], 1.9 * row[2])
-			2: StreetKit.palm(mesh, at, 1.25 * row[2], row[3])
+			2: StreetKit.palm(mesh, at, 1.25 * row[2], row[3], _fine[_cell(row[0], row[1], NEAR_CELLS)])
 			3:
 				StreetKit.bush(_near_cell(row[0], row[1]), at, row[2], row[3])
 				continue

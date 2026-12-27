@@ -15,7 +15,15 @@ Every asset added to the game gets a row here. Audio files also get a license fi
 | Vehicles, people, houses, props and landmarks | Original, modeled in code in `game/scripts/` | Same as the project |
 | `game/data/world/neza/*`, `tools/osm/extracts/*` | © OpenStreetMap contributors, downloaded 27 December 2026 and baked by `tools/osm/` | Open Database License 1.0 |
 
-All shop names on the signs are invented.
+All names on the signs are invented or parodies of businesses in the map. The emblems, colors and
+lettering are our own, and no real logo was copied. Every parody is one line in
+`tools/osm/places.json`, so a name is easy to change or take out. If you ever sell the game, ask a
+lawyer about the parodies first, because the rules for parody and trademarks differ by country.
+
+Street photos from [KartaView](https://kartaview.org) (CC BY-SA 4.0, drives 515251, 935663 and 959133
+from 2017) were looked at to check palms, lamps, signs and vehicles. No photo is in the game or in
+this repository. Google Street View was not used, because its terms do not allow making maps or 3D
+content from it.
 
 ## Sounds to record
 

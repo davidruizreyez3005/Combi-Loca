@@ -19,10 +19,11 @@ import math
 import multiprocessing
 import os
 import random
+import re
 import struct
 import xml.etree.ElementTree as ET
 import zlib
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import mapbox_earcut
@@ -54,7 +55,14 @@ MARGIN = 300.0
 # Height of each flat layer, in meters.
 FLAT = {"water": CURB, "walk": CURB, "grass": CURB, "path": CURB, "shadow_walk": CURB + 0.02, "shadow_road": 0.025}
 # Vertical strips, stored as segments. ChunkBuilder knows their heights.
-STRIPS = ("curb", "fence", "collision", "edge")
+STRIPS = ("curb", "fence", "collision", "edge", "bardas", "big_signs", "bars")
+# Streets with a business in almost every building.
+BUSY_STREETS = ("primary", "secondary", "trunk", "tertiary")
+SHOP = 10  # Added to the floors of a house that is a business. Twice when the map says which one.
+# Public places that come from outlines in the map. Businesses have their own file.
+PUBLIC = ("school", "kindergarten", "college", "hospital", "police", "library", "fire_station", "place_of_worship",
+          "community_centre", "townhall", "theatre", "arts_centre")
+ON_WALL, ON_POLE, FLAT_ON_WALL = 0.0, 1.0, 2.0  # How a sign of a place hangs.
 # Land without generated houses, because something else is really there.
 OPEN_LAND = {
     "amenity": ("school", "kindergarten", "hospital", "marketplace", "university", "college", "grave_yard", "parking", "clinic", "bus_station"),
@@ -163,6 +171,7 @@ class Baker:
         self.signs = defaultdict(list)
         self.landmarks = []
         self.read()
+        self.read_places()
 
     # Reading -----------------------------------------------------------------
 
@@ -220,6 +229,36 @@ class Baker:
         self.read_landmarks()
         # A crossing is a node where at least three road ends meet.
         self.junctions = [r for r, count in use.items() if count >= 3]
+
+    def read_places(self):
+        """Businesses and public places, each with the number of a parody sign."""
+        table = json.loads((HERE / "places.json").read_text())
+        self.place_names, self.place_people = [s[0] for s in table["signs"]], table["people"]
+        brands = [(re.compile(pattern, re.I), sign) for pattern, sign in table["brands"]]
+        found = []
+        source = self.args.extract.with_name(self.args.extract.name.replace(".osm", "_places.osm"))
+        for item in ET.fromstring(gzip.open(source).read()) if source.exists() else ():
+            info = {t.get("k"): t.get("v") for t in item.findall("tag")}
+            center = item.find("center") if item.find("center") is not None else item
+            kind = next((info[k] for k in ("amenity", "shop", "tourism", "office", "craft") if info.get(k, "yes") != "yes"), "")
+            if center.get("lat"):
+                found.append((item.get("id"), kind.split(";")[0], info, Point(self.projection.to_local(float(center.get("lat")), float(center.get("lon")))), None))
+        for area in self.areas:
+            if (kind := area["tags"].get("amenity")) in PUBLIC:
+                found.append((area["id"], kind, area["tags"], area["shape"].representative_point(), area["shape"]))
+        self.places = []
+        for key, kind, info, point, shape in found:
+            if not self.border.contains(point) or any(m["clear"].contains(point) for m in self.landmarks):
+                continue
+            rng = random.Random(f"place {key}")
+            name = info.get("brand") or info.get("name") or ""
+            sign = next((s for pattern, s in brands if pattern.search(name)), None)
+            if sign is None and kind in table["kinds"]:
+                sign = rng.choice(table["kinds"][kind])
+            # Often one place is in the map twice, as a point and as an outline.
+            if sign is not None and not any(p["sign"] == sign and p["at"].distance(point) < 20 for p in self.places):
+                self.places.append({"id": key, "kind": kind, "sign": sign, "at": point, "shape": shape, "size": 12.0 if kind in ("supermarket", "department_store", "cinema", "mall") else 6.5})
+        self.places.sort(key=lambda p: (-p["size"], p["id"]))
 
     def read_border(self, root):
         """The municipality is where you can drive. Around it there is only scenery."""
@@ -357,6 +396,7 @@ class Baker:
         replaced = {mark["way"] for mark in self.landmarks if not mark["keep"]}
         self.buildings = [a for a in self.areas if "building" in a["tags"] and a["id"] not in replaced
                           and self.region.contains(a["shape"]) and not self.replaced(a["shape"])]
+        self.plan_stations()
         self.near_buildings = Near([b["shape"] for b in self.buildings])
         self.near_open = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, OPEN_LAND)])
         self.near_no_wall = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, NO_WALL)])
@@ -364,7 +404,8 @@ class Baker:
         self.others = STRtree([r["line"] for r in self.roads])
         self.busy = {size: prep(unary_union([Point(self.nodes[r]).buffer(size) for r in self.junctions])) for size in (10, 13)}
         self.drivable = prep(self.area.buffer(-3))
-        self.marks = Near([mark["clear"] for mark in self.landmarks])
+        self.marks = Near([*[mark["clear"] for mark in self.landmarks], *polygons(self.station_ground)])
+        self.near_places = Near(self.places, lambda p: p["at"])
         print(f"{len(self.blocks)} blocks, {len(self.roads)} streets, {len(self.buildings)} mapped buildings")
         self.spread("bake_any_block", range(len(self.blocks)))
         self.spread("bake_building", range(len(self.buildings)))
@@ -376,9 +417,155 @@ class Baker:
         self.spread("bake_shadows", range(len(self.keys)))
         self.bake_paint()
         self.bake_corners()
+        self.bake_places()
+        self.bake_fences()
         self.bake_edge()
         self.bake_names()
+        self.tidy_all()
         self.write_report()
+
+    def plan_stations(self):
+        """Room for the gas stations, before the houses take it: open to the street, 16 m wide."""
+        solid = Near([b["shape"] for b in self.buildings if b["tags"]["building"] != "roof"])
+        green = Near([b for b in self.blocks if self.kind_of_block(b) == "green"])
+        self.stations, grounds = [], []
+        streets = Near([r for r in self.roads if r["kind"] not in ("service", "track", "busway")], lambda r: r["line"])
+        for place in [p for p in self.places if p["kind"] == "fuel"]:
+            point, best = place["at"], None
+            if any(ground.distance(point) < 12 for ground in grounds):
+                self.places.remove(place)  # Mapped twice: the roof and the whole ground.
+                continue
+            for road in streets.around(point, 45):
+                line, curb = road["line"], road["width"] / 2 + 0.2
+                for shift in (0, 5, -5, 10, -10, 15, -15, 20, -20):
+                    at = line.project(point) + shift
+                    if not 9 < at < line.length - 9:
+                        continue
+                    p, d = line.interpolate(at), self.direction(line, at)
+                    side = 1 if (point.x - p.x) * -d[1] + (point.y - p.y) * d[0] > 0 else -1
+                    out = (-d[1] * side, d[0] * side)
+                    spot = lambda along, away, p=p, d=d, out=out: (p.x + d[0] * along + out[0] * away, p.y + d[1] * along + out[1] * away)
+                    ground = Polygon([spot(-8, curb), spot(8, curb), spot(8, curb + 14), spot(-8, curb + 14)])
+                    away = Point(spot(0, curb + 8)).distance(point)
+                    if best is not None and away >= best[0] or away > 40:
+                        continue
+                    if (self.near_asphalt.union(ground).intersection(ground).area > 6 or solid.union(ground).intersects(ground)
+                            or green.union(ground).intersects(ground) or not self.inside.contains(ground)
+                            or any(ground.intersects(o) for o in grounds) or any(m["clear"].intersects(ground) for m in self.landmarks)):
+                        continue
+                    best = (away, ground, spot, math.atan2(-out[0], -out[1]), curb)
+            if best is None:
+                continue  # It gets a sign on a pole instead.
+            _, ground, spot, turn, curb = best
+            self.places.remove(place)
+            grounds.append(ground)
+            self.stations.append((place, spot(0, curb + 8), spot(7.5, curb + 1.0), spot(0, curb + 3.4), turn))
+        self.station_ground = unary_union(grounds)
+        self.clear = unary_union([self.clear, self.station_ground.buffer(0.8, join_style="mitre")])
+        self.buildings = [b for b in self.buildings if b["shape"].intersection(self.station_ground).area < 1.0]
+        print(f"{len(self.stations)} gas stations")
+
+    def bake_places(self):
+        """Signs with parody names where OpenStreetMap has a business or a public place."""
+        self.place_count, self.pole_signs = Counter(), defaultdict(list)
+        for place, center, pole, front, turn in self.stations:
+            self.put("gas_station", *center, turn, CURB)
+            self.add_place(place, *pole, turn + math.pi / 2, 3.4, 5.6, ON_POLE)
+            self.add_place(place, *front, turn, 3.5, 4.66, FLAT_ON_WALL)
+            self.place_count[place["sign"]] -= 1
+        houses = [(key, i, row) for key, layers in self.layers.items() for i, row in enumerate(layers.get("lots", ()))]
+        fronts = Near(houses, lambda h: Point(h[2][0], h[2][1]))
+        walls = Near([b for b in self.buildings if b["tags"]["building"] != "roof"], lambda b: b["shape"])
+        used, slots = set(), {}
+        for place in self.places:
+            point = place["at"]
+            inside = [b for b in walls.around(point, 6) if b["shape"].distance(point) < 4]
+            if inside:
+                building = min(inside, key=lambda b: b["shape"].distance(point))
+                key = (building["id"], place["size"])
+                if key not in slots:
+                    slots[key] = self.wall_slots(building, place["size"])
+                free = [s for s in slots[key] if all(math.dist(s[:2], o) > (place["size"] + 7) / 2 for o in slots.get(building["id"], ()))]
+                if free:
+                    slot = min(free, key=lambda s: math.dist(s[:2], (point.x, point.y)) + 3 * s[5])
+                    slots.setdefault(building["id"], []).append(slot[:2])
+                    self.add_place(place, *slot[:5], ON_WALL)
+                    continue
+            near = [h for h in fronts.around(point, 28) if h[:2] not in used] if place["shape"] is None else []
+            if near:
+                key, i, row = min(near, key=lambda h: math.dist(h[2][:2], (point.x, point.y)))
+                used.add((key, i))
+                x, z, turn, width, depth, floors, variant = row
+                self.layers[key]["lots"][i] = (x, z, turn, width, depth, SHOP * 2 + min(max(int(floors) % SHOP, 2), 4), variant)
+                self.add_place(place, x, z, turn, min(width - 0.5, 7.6), 2.95, ON_WALL)
+                continue
+            # No wall to hang it on, so it gets a post at the curb.
+            edge = nearest_points(self.near_roads.closest(point)["line"], place["shape"] or point)[1]
+            road = self.near_roads.closest(edge)["line"]
+            d = self.direction(road, road.project(edge))
+            for shift in (0, 4, -4, 8, -8, 12, -12):
+                corner = self.curb_near(Point(edge.x + d[0] * shift, edge.y + d[1] * shift))
+                if corner is not None and self.room_for_post(corner) and corner.distance(edge) < 40:
+                    break
+            else:
+                self.place_count["none"] += 1
+                continue
+            road = self.near_roads.closest(corner)
+            d = self.direction(road["line"], road["line"].project(corner))
+            self.add_place(place, corner.x, corner.y, math.atan2(d[0], d[1]), 2.6, 3.9, ON_POLE)
+
+    def room_for_post(self, at):
+        """True when no other post, light or building is close."""
+        if self.in_building(at.x, at.y) or self.marks.around(at, 3.0):
+            return False
+        i, j = self.key(at.x, at.y)
+        posts = [r[:2] for kind in ("poles", "signals") for r in self.layers[(i, j)].get(kind, ())]
+        posts += [(i * CHUNK + s[0], j * CHUNK + s[1]) for s in self.signs[(i, j)]] + self.pole_signs[(i, j)]
+        return all(math.dist(p, (at.x, at.y)) > 2.6 for p in posts)
+
+    def add_place(self, place, x, z, turn, width, low, hang):
+        self.place_count[place["sign"]] += 1
+        self.add("places", x, z, (x, z, turn, place["sign"], width, low, hang))
+        if hang == ON_POLE:
+            self.pole_signs[self.key(x, z)].append((x, z))
+        who = self.place_people.get(place["kind"])
+        if who and hang == ON_WALL:
+            px, pz = x + math.sin(turn) * 0.9 + math.cos(turn) * 1.6, z + math.cos(turn) * 0.9 - math.sin(turn) * 1.6
+            if not self.on_asphalt(px, pz):
+                self.add("people", px, pz, (px, pz, turn + math.pi, self.style["people"].index(who), 0.0))
+
+    def wall_slots(self, building, size):
+        """Places for a sign on a mapped building, best on the walls that look at a street."""
+        height, found = self.height_of(building), []
+        for piece in polygons(building["shape"].simplify(0.1)):
+            for segment in ring_segments(piece, 1000.0):
+                a, b = segment[:2], segment[2:]
+                length = math.dist(a, b)
+                width = min(size, length - 0.6, (height - 2.9) * 3.6)
+                if width < 2.4:
+                    continue
+                d = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+                count = max(1, int(length / (size + 0.8)))
+                for i in range(count):
+                    x, z = (a[k] + d[k] * length * (i + 0.5) / count for k in (0, 1))
+                    out = (-d[1], d[0])
+                    # Another building right in front would hide it.
+                    if any(s.contains(Point(x + out[0] * 1.6, z + out[1] * 1.6)) for s in self.near_buildings.around(Point(x, z), 3)):
+                        continue
+                    street = self.near_asphalt.union(Point(x, z).buffer(30))
+                    away = min(street.distance(Point(x + out[0], z + out[1])) if not street.is_empty else 30.0, 30.0)
+                    low = height - 0.5 - width / 4 if size > 7 else min(3.0, height - 0.4 - width / 4)
+                    found.append((x, z, math.atan2(out[0], out[1]), width, low, away))
+        return found
+
+    @staticmethod
+    def height_of(building):
+        info = building["tags"]
+        try:
+            return float(info.get("height", "").split()[0])
+        except (ValueError, IndexError):
+            levels = info.get("building:levels", "")
+            return min(int(levels), 30) * 3.0 if levels.isdigit() and int(levels) > 0 else 7.0 if building["shape"].simplify(0.1).area > 900 else 5.8
 
     def replaced(self, shape):
         """True for a mapped building that a landmark model already shows."""
@@ -397,6 +584,130 @@ class Baker:
         # Rounding also swallows narrow camellones, so give those back.
         lost = [p for p in polygons(rounded.difference(road)) if p.area > 25]
         return rounded.difference(unary_union(lost)).buffer(0.01).simplify(0.06).intersection(square)
+
+    def on_avenue(self, x, z, out, reach=16.0):
+        """True when a wall at x, z looks at a street full of businesses."""
+        view = LineString([(x + out[0], z + out[1]), (x + out[0] * reach, z + out[1] * reach)])
+        return any(r["kind"] in BUSY_STREETS and r["line"].buffer(r["width"] / 2).intersects(view)
+                   for r in self.near_roads.around(view, 14))
+
+    def bake_fences(self):
+        """Steel fences around real outlines, open where a street goes through."""
+        shapes = {a["id"]: a["shape"] for a in self.areas}
+        self.fences = []
+        for info in self.style["fences"]:
+            line = shapes[str(info["way"])].buffer(-info["in"], join_style="mitre").simplify(0.5).boundary
+            closed = [self.near_asphalt.union(line.envelope).buffer(1.2), self.near_buildings.union(line.envelope).buffer(0.3),
+                      self.near_paths.union(line.envelope).buffer(1.0)]
+            for mark in self.landmarks:
+                face = (math.sin(mark["turn"]), math.cos(mark["turn"]))
+                if mark["way"] == str(info["way"]):
+                    # The main gate, in front of the entrance.
+                    closed.append(LineString([(mark["x"], mark["z"]), (mark["x"] + face[0] * 130, mark["z"] + face[1] * 130)]).buffer(info["gate"] / 2))
+                elif mark["clear"].intersects(line):
+                    closed.append(mark["clear"].buffer(8))
+            left = line.difference(unary_union(closed)).intersection(self.area)
+            for part in getattr(left, "geoms", [left]):
+                if part.is_empty or part.length < 2.5:
+                    continue
+                self.fences.append(part)
+                points = list(part.coords)
+                for a, b in zip(points, points[1:]):
+                    steps = max(1, math.ceil(math.dist(a, b) / 30))
+                    for i in range(steps):
+                        p, q = ([a[k] + (b[k] - a[k]) * t / steps for k in (0, 1)] for t in (i, i + 1))
+                        self.add("bars", (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (*p, *q, info["color"]))
+
+    def bake_bardas(self, part, lots):
+        """Ads painted on the long walls of schools, plots and factories."""
+        free = part.buffer(-0.3, join_style="mitre").boundary.difference(unary_union(lots).buffer(0.8) if lots else Point(0, 0))
+        free = free.difference(self.near_buildings.union(part).buffer(0.4))
+        for line in getattr(free, "geoms", [free]):
+            points = list(line.coords)
+            for a, b in zip(points, points[1:]):
+                length = math.dist(a, b)
+                if length < 10:
+                    continue
+                d = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+                middle = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+                # Left to right as seen from the street, which is on the outside.
+                if part.contains(Point(middle[0] - d[1] * 0.8, middle[1] + d[0] * 0.8)):
+                    a, d = b, (-d[0], -d[1])
+                count = int(length / 13) or 1
+                for i in range(count):
+                    if self.rng.random() < 0.45:
+                        at = (i + 0.5) * length / count
+                        x, z = a[0] + d[0] * at, a[1] + d[1] * at
+                        self.add("bardas", x, z, (x - d[0] * 4.24, z - d[1] * 4.24, x + d[0] * 4.24, z + d[1] * 4.24, self.rng.randrange(60)))
+
+    def tidy_all(self):
+        """Take out everything that overlaps something else, one square at a time."""
+        self.fixed = {key: [r[:2] for kind in ("poles", "signals") for r in layers.get(kind, ())]
+                      + [(key[0] * CHUNK + s[0], key[1] * CHUNK + s[1]) for s in self.signs.get(key, ())] + self.pole_signs.get(key, []) for key, layers in self.layers.items()}
+        self.loose = {}
+        kinds = ("props", "trees", "people")
+        for key, layers in self.layers.items():
+            self.loose[key] = {kind: layers.pop(kind) for kind in kinds if kind in layers}
+        self.loose_keys = sorted(self.loose)
+        before = {kind: sum(len(l.get(kind, ())) for l in self.loose.values()) for kind in kinds}
+        self.prop_count = 0
+        self.spread("tidy", range(len(self.loose_keys)))
+        self.removed = {kind: before[kind] - sum(len(l.get(kind, ())) for l in self.layers.values()) for kind in kinds}
+        print("overlaps removed:", self.removed)
+        gas = list(self.style["props"]).index("gas_station")
+        roofs = sum(row[3] == gas for layers in self.layers.values() for row in layers.get("props", ()))
+        if roofs != len(self.stations):
+            raise SystemExit(f"Only {roofs} of {len(self.stations)} gas stations have a roof")
+
+    def tidy(self, index):
+        key = self.loose_keys[index]
+        loose = self.loose[key]
+        square = box(key[0] * CHUNK, key[1] * CHUNK, (key[0] + 1) * CHUNK, (key[1] + 1) * CHUNK)
+        sizes = list(self.style["props"].values())
+        houses = [shape for shape, _ in self.near_lots.around(square, 6)]
+        taken = [Point(row[0], row[1]).buffer(0.35, 4) for row in self.fixed.get(key, ())]
+        taken += [fence.buffer(0.3) for fence in self.fences if fence.intersects(square)]
+        walls = STRtree(houses)
+        blocked = lambda tree, items, shape: any(items[i].intersection(shape).area > 0.02 for i in tree.query(shape, predicate="intersects"))
+        placed = list(taken)
+        tree = STRtree(placed)
+        fresh = []
+        # Big things first: a bush never wins against a kiosk.
+        for row in sorted(loose.get("props", ()), key=lambda r: -r[5] * r[6]):
+            width, length = sizes[int(row[3])]
+            c, s = math.cos(row[2]), math.sin(row[2])
+            shape = Polygon([(row[0] + u * c + v * s, row[1] - u * s + v * c)
+                             for u, v in ((-width / 2, -length / 2), (width / 2, -length / 2), (width / 2, length / 2), (-width / 2, length / 2))])
+            if blocked(walls, houses, shape) or blocked(tree, placed, shape) or any(shape.intersects(o) for o in fresh if o.distance(shape) < 0.05):
+                continue
+            fresh.append(shape)
+            self.add("props", row[0], row[1], row)
+            self.prop_count += 1
+        placed += fresh
+        tree, trunks = STRtree(placed), []
+        for row in loose.get("trees", ()):
+            x, z, size, shade, kind = row
+            crown = {SMALL_TREE: 1.5, BIG_TREE: 2.85 * size, PALM: 2.9 * size, BUSH: 1.25 * size}[kind]
+            trunk = Point(x, z).buffer(1.25 * size if kind == BUSH else 0.5, 4)
+            if blocked(tree, placed, trunk):
+                continue
+            if kind == BIG_TREE and blocked(walls, houses, Point(x, z).buffer(crown, 4)):
+                kind, crown = SMALL_TREE, 1.5  # A small one may still fit.
+            if blocked(walls, houses, Point(x, z).buffer(crown, 4)):
+                continue
+            trunks.append(trunk)
+            self.add("trees", x, z, (x, z, size, shade, kind))
+        placed += trunks
+        tree = STRtree(placed)
+        for x, z, heading, kind, walk in loose.get("people", ()):
+            spot = Point(x, z).buffer(0.75 if self.style["people"][int(kind)] == "quinceanera" else 0.4, 4)
+            if blocked(walls, houses, spot) or blocked(tree, placed, spot):
+                continue
+            if walk:
+                path = LineString([(x, z), (x - math.sin(heading) * walk, z - math.cos(heading) * walk)]).buffer(0.45)
+                if blocked(walls, houses, path) or blocked(tree, placed, path) or self.near_asphalt.union(path).intersects(path):
+                    walk = 0.0
+            self.add("people", x, z, (x, z, heading, kind, walk))
 
     def on_asphalt(self, x, z):
         point = Point(x, z)
@@ -445,6 +756,8 @@ class Baker:
             self.plant_shrubs(block)
         elif self.half_thickness(block) < 5.0:
             self.plant_camellon(block)
+        elif self.half_thickness(block) < 15.0 and self.between_same_road(block):
+            self.plant_wide_camellon(block, unary_union([path.buffer(1.0), water.buffer(1.0), self.near_buildings.union(block).buffer(3.0)]))
         else:
             self.plant_park(block, unary_union([path.buffer(1.0), water.buffer(1.0), self.near_buildings.union(block).buffer(2.0)]))
 
@@ -518,7 +831,7 @@ class Baker:
                 self.plant(p.x, p.y, self.rng.uniform(0.7, 1.1), BUSH)
 
     def plant_camellon(self, block):
-        """A row of large trees and palms in the middle of a strip, with flowers between them."""
+        """A row of palms in the middle of a strip, with flowers and lamps between them."""
         ring = block.exterior.buffer(1.0)
         near = self.near_roads.around(block, 12)
         if not near:
@@ -535,10 +848,36 @@ class Baker:
             # Stay clear of the ends, where cars cross and need to see.
             if block.exterior.distance(middle) < cut.length * 0.4 or not self.inside.contains(middle):
                 continue
-            if i % 2:
+            if i % 6 == 3 and road["kind"] in BUSY_STREETS:
+                self.put("street_lamp", middle.x, middle.y, math.atan2(-d[0], -d[1]), CURB)
+            elif i % 2:
                 self.plant(middle.x, middle.y, self.rng.uniform(0.9, 1.2), BUSH)
             else:
-                self.plant(middle.x, middle.y, self.rng.uniform(0.9, 1.25), PALM if i % 4 else BIG_TREE)
+                self.plant(middle.x, middle.y, self.rng.uniform(0.9, 1.25), PALM)
+
+    def plant_wide_camellon(self, block, taken):
+        """A camellón as wide as a park: a row of palms along each side, and scenes between them."""
+        ring = block.buffer(-2.6)
+        for part in polygons(ring):
+            count = int(part.exterior.length / self.style["camellon_spacing"])
+            for i in range(count):
+                p = part.exterior.interpolate((i + 0.5) * part.exterior.length / count)
+                if taken.contains(p) or not self.inside.contains(p):
+                    continue
+                if i % 5 == 4:
+                    edge = nearest_points(block.exterior, p)[0]
+                    self.put("street_lamp", p.x, p.y, math.atan2(-(edge.y - p.y), edge.x - p.x), CURB)
+                else:
+                    self.plant(p.x, p.y, self.rng.uniform(0.85, 1.25), PALM)
+        room = block.buffer(-5.0).difference(taken)
+        if not room.is_empty:
+            room = self.furnish(room)
+            inside = prep(room)
+            west, north, east, south = room.bounds
+            for _ in range(int(room.area / 60)):
+                x, z = self.rng.uniform(west, east), self.rng.uniform(north, south)
+                if inside.contains(Point(x, z)):
+                    self.plant(x, z, self.rng.uniform(0.8, 1.2), self.rng.choice((BUSH, BUSH, PALM)))
 
     def bake_block(self, block):
         paths = self.near_paths.union(block)
@@ -562,14 +901,14 @@ class Baker:
                 continue
             self.add_outline("collision", part)
             self.add_outline("fence", part.buffer(-0.3, join_style="mitre"))
-            self.fill_lots(part, taken)
+            self.bake_bardas(part, self.fill_lots(part, taken))
 
     def fill_lots(self, inner, taken):
         """Place houses along the edges of a block, longest edges first."""
         outline = orient(inner.simplify(0.6), sign=-1.0)
         free = inner.buffer(0.35).difference(taken)
         if free.is_empty:
-            return
+            return []
         prepared, wide = prep(free), prep(inner.buffer(0.1))
         half_width = self.half_thickness(inner)
         depth_limit = min(self.style["lot_depth"] * 1.25, half_width)
@@ -606,6 +945,7 @@ class Baker:
                 else:
                     step = 2.0
                 position += step
+        return placed
 
     @staticmethod
     def half_thickness(shape):
@@ -623,22 +963,34 @@ class Baker:
         floors = 2 if roll < 0.5 else 3 if roll < 0.9 else 4
         variant = self.rng.randrange(1 << 16)
         self.lots.append((shape, floors * FLOOR + 0.25))
+        if self.rng.random() < 0.8 and self.on_avenue(x, z, (-inward[0], -inward[1])):
+            floors += SHOP
         self.add("lots", x, z, (x, z, angle, width, depth, floors, variant))
 
     def bake_building(self, index):
         building = self.buildings[index]
         info, shape = building["tags"], building["shape"].simplify(0.1)
-        try:
-            height = float(info.get("height", "").split()[0])
-        except (ValueError, IndexError):
-            levels = info.get("building:levels", "")
-            height = min(int(levels), 30) * 3.0 if levels.isdigit() and int(levels) > 0 else 7.0 if shape.area > 900 else 5.8
+        height = self.height_of(building)
+        # The map says which businesses are in here, so no invented sign.
+        known = any(p["shape"] is None and building["shape"].distance(p["at"]) < 4 for p in self.near_places.around(building["shape"], 4))
         x, z = shape.representative_point().coords[0]
         open_roof = info.get("building") == "roof"
         color = self.rng.randrange(8)
         for piece in polygons(shape):
             for segment in ring_segments(piece, 40.0):
                 self.add("building_walls", x, z, (*segment, height, color, 1.0 if open_roof else 0.0))
+                a, b = segment[:2], segment[2:]
+                length = math.dist(a, b)
+                if open_roof or known or length < 9 or height < 5 or info.get("building") in ("school", "church", "cathedral", "house"):
+                    continue
+                d = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+                middle = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+                # A sign over the windows of every big wall that looks at an avenue.
+                if self.on_avenue(*middle, (-d[1], d[0]), 22.0):
+                    half = min(length * 0.42, 6.0, (height - 0.6) * 0.62)
+                    low = height - 0.55 - half * 0.5
+                    self.add("big_signs", x, z, (middle[0] - d[0] * half, middle[1] - d[1] * half, middle[0] + d[0] * half,
+                                                 middle[1] + d[1] * half, self.rng.randrange(1 << 12), low))
             for px, pz in triangles(piece):
                 self.add("building_roofs", x, z, (px, height, pz))
             if not open_roof:
@@ -715,7 +1067,7 @@ class Baker:
             p, d = line.interpolate(at), self.direction(line, at)
             offset = road["width"] / 2 + 0.55
             x, z = p.x - d[1] * offset, p.y + d[0] * offset
-            if self.on_asphalt(x, z) or not self.inside.contains(Point(x, z)):
+            if self.on_asphalt(x, z) or self.in_building(x, z, 0.3) or not self.inside.contains(Point(x, z)):
                 at += 4.0
                 continue
             self.add("poles", x, z, (x, z, math.atan2(-d[0], -d[1]), 1.0 if self.rng.random() < 0.3 else 0.0))
@@ -764,7 +1116,12 @@ class Baker:
             if corner is None:
                 continue
             if kind == "traffic_signals":
-                self.add("signals", corner.x, corner.y, (corner.x, corner.y, math.atan2(-d[0], -d[1])))
+                turn = math.atan2(-d[0], -d[1])
+                # The arm reaches toward local -X, so turn it over the street.
+                middle = nearest_points(road["line"], corner)[0]
+                if (middle.x - corner.x) * -math.cos(turn) + (middle.y - corner.y) * math.sin(turn) < 0:
+                    turn += math.pi
+                self.add("signals", corner.x, corner.y, (corner.x, corner.y, turn))
             else:
                 # Move it to the closest curb, facing the street.
                 asphalt = self.near_asphalt.union(corner.buffer(30))
@@ -823,10 +1180,14 @@ class Baker:
                     x, z = place(curb + 1.35)
                     if on_walk(x, z):  # These face the street, so turn them a quarter.
                         self.put(kind, x, z, heading - math.pi / 2, CURB)
+                elif not quiet and roll < 0.05:
+                    x, z = place(curb + 1.0)
+                    if on_walk(x, z):  # The sign faces along the street.
+                        self.put("totem", x, z, heading, CURB)
                 elif roll < 0.8:
                     x, z = place(curb + 1.35)
                     if on_walk(x, z):
-                        kind = self.rng.randrange(len(self.style["people"]))
+                        kind = self.style["people"].index(self.rng.choice(self.style["walkers"]))
                         self.add("people", x, z, (x, z, heading, kind, self.rng.choice((0.0, 5.0, 7.0))))
             at += self.rng.uniform(9, 17)
 
@@ -932,6 +1293,13 @@ class Baker:
             f"- {sum(r['line'].length for r in roads) / 1000:.0f} km of streets, {len({r['tags'].get('name') for r in roads} - {None})} different names",
             f"- {len(self.buildings)} mapped buildings, {self.kinds.count('green')} camellones, parks and islands",
             f"- {count('signals')} traffic lights", "",
+            "## Businesses and public places", "",
+            "The positions are from OpenStreetMap. The names are parodies from `tools/osm/places.json`. Small businesses never "
+            "show their real name. Something without a building in the map is on the closest house, up to 28 m away.", "",
+            "| Sign in the game | How many |", "|---|---|",
+            *[f"| {self.place_names[s - 23]} | {n} |" for s, n in self.place_count.most_common() if s != "none" and s >= 23],
+            f"| Invented local shops | {sum(n for s, n in self.place_count.items() if s != 'none' and s < 23)} |", "",
+            f"{len(self.stations)} gas stations have a roof and pumps. {self.place_count['none']} places had no room for a sign.", "",
             "## Generated, not from the map", "",
             f"- {count('lots')} houses, along the real blocks",
             f"- {count('trees')} trees, palms and bushes, {count('poles')} poles, {count('topes')} topes, {count('potholes')} potholes",

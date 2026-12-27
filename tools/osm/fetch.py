@@ -29,7 +29,11 @@ relation[natural][type=multipolygon];relation[amenity][type=multipolygon];
 node[highway~"crossing|traffic_signals|bus_stop"];node[historic];node[tourism=artwork];relation({relation}););
 (._;>;);
 out body;"""
-KEEP = {"name", "highway", "building", "building:levels", "height", "leisure", "landuse", "natural", "amenity", "tourism",
+PLACES = """[out:xml][timeout:120][bbox:{box}];
+(nwr[shop];nwr[amenity~"^(bank|atm|fuel|pharmacy|fast_food|restaurant|cafe|bar|cinema|marketplace|dentist|clinic|ice_cream|veterinary|car_wash|events_venue|post_office|bureau_de_change|nightclub)$"];
+nwr[office][name];nwr[craft];nwr[tourism~"hotel|motel"];nwr[amenity=love_hotel];);
+out center;"""
+KEEP = {"name", "shop", "brand", "office", "craft", "highway", "building", "building:levels", "height", "leisure", "landuse", "natural", "amenity", "tourism",
         "artwork_type", "historic", "lanes", "oneway", "width", "area", "bridge", "tunnel", "layer", "type", "access", "admin_level"}
 
 
@@ -61,6 +65,8 @@ def main():
     high = [float(border.get(k)) + MARGIN for k in ("maxlat", "maxlon")]
     found = ask(QUERY.format(box=",".join(f"{v:.5f}" for v in low + high), relation=args.relation))
     save(found, args.out)
+    places = ask(PLACES.format(box=",".join(f"{v:.5f}" for v in low + high)))
+    save(places, args.out.with_name(args.out.name.replace(".osm", "_places.osm")))
 
 
 def save(found, out):

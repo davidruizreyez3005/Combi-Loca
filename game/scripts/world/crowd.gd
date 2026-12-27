@@ -4,7 +4,7 @@ extends Node3D
 ## moves to the closest places. They stroll, and always jump away from the vehicle:
 ## nobody can be hit, because they have no collision and keep a distance.
 
-const COUNT := [7, 11, 16]
+const COUNT := [7, 12, 18]
 const SEE := 62.0
 const FORGET := 75.0
 const OUTLINE_DISTANCE := 28.0
@@ -12,6 +12,8 @@ const WALK_SPEED := 1.1
 const HOP_TIME := 0.45
 ## How far from the side of the vehicle people keep, in meters.
 const SAFE := 1.5
+## Space around the middle of a person.
+const BODY := 0.45
 
 class Figure:
 	var node: Node3D
@@ -25,6 +27,7 @@ class Figure:
 	## Sideways distance from home after a jump.
 	var away := Vector3.ZERO
 	var hop := 0.0
+	var height := 0.9
 	var hop_from := Vector3.ZERO
 	var hop_to := Vector3.ZERO
 	var used := false
@@ -34,6 +37,13 @@ var jumps := 0
 
 var _meshes: Array = []
 var _timer := 0.0
+var _ray := PhysicsRayQueryParameters3D.new()
+
+
+func _init() -> void:
+	_ray.collision_mask = ArcadeVehicle.LAYER_WALL | ArcadeVehicle.LAYER_POST
+	# Faces of a wall that point away count too.
+	_ray.hit_back_faces = true
 
 
 ## One mesh per kind of person, in the order of "people_kinds" in the map index.
@@ -132,7 +142,7 @@ func _move(figure: Figure, delta: float, vehicle: ArcadeVehicle) -> void:
 		figure.hop -= delta
 		var t := 1.0 - maxf(figure.hop, 0.0) / HOP_TIME
 		figure.away = figure.hop_from.lerp(figure.hop_to, 1.0 - (1.0 - t) * (1.0 - t))
-		figure.node.position = at + Vector3.UP * sin(t * PI) * 0.9
+		figure.node.position = at + Vector3.UP * sin(t * PI) * figure.height
 		figure.node.scale = Vector3(1.0 - 0.15 * sin(t * PI), 1.0 + 0.25 * sin(t * PI), 1.0 - 0.15 * sin(t * PI))
 	else:
 		var bounce := absf(sin(figure.step * (6.5 if walking else 2.2)))
@@ -143,7 +153,38 @@ func _move(figure: Figure, delta: float, vehicle: ArcadeVehicle) -> void:
 		_dodge(figure, at, vehicle)
 
 
-## Jump to the side of the vehicle that is closer.
+## How far someone can move in a direction before a wall, a post or a stall.
+func _room(from: Vector3, toward: Vector3) -> float:
+	var length := toward.length()
+	if length < 0.01 or not is_inside_tree():
+		return length
+	_ray.from = from + Vector3.UP * 0.7
+	_ray.to = _ray.from + toward / length * (length + BODY)
+	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
+	return length if hit.is_empty() else maxf(0.0, (hit.position as Vector3).distance_to(_ray.from) - BODY)
+
+
+## Where to land: the closer side, the other side by jumping over the vehicle, or
+## forward or back. Never into a wall.
+func _landing(at: Vector3, local: Vector3, half: Vector3, vehicle: ArcadeVehicle) -> Vector3:
+	var right := (vehicle.global_basis.x * Vector3(1, 0, 1)).normalized()
+	var ahead := (vehicle.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var side := signf(local.x) if absf(local.x) > 0.05 else 1.0
+	var clear := half.x + SAFE + 0.4
+	var near := right * side * (clear - absf(local.x))
+	if _room(at, near) >= near.length() - 0.01:
+		return near
+	# Against a wall there may still be enough space beside the vehicle.
+	var pressed := near.normalized() * _room(at, near)
+	if absf(local.x) + pressed.length() > half.x + 0.55:
+		return pressed
+	var over := -right * side * (clear + absf(local.x))
+	if _room(at, over) >= over.length() - 0.01:
+		return over
+	var back := ahead * signf(local.z if local.z != 0.0 else 1.0) * (half.z + 2.0)
+	return back.normalized() * _room(at, back)
+
+
 func _dodge(figure: Figure, at: Vector3, vehicle: ArcadeVehicle) -> void:
 	var local := vehicle.global_transform.affine_inverse() * at
 	var half := vehicle.spec.collision_size * 0.5
@@ -151,21 +192,29 @@ func _dodge(figure: Figure, at: Vector3, vehicle: ArcadeVehicle) -> void:
 	var reach := half.z + 1.2 + absf(vehicle.forward_speed) * 0.9
 	var danger := absf(local.x) < half.x + SAFE * 0.8 and ahead < reach and ahead > -half.z - 0.8
 	if danger and figure.hop <= 0.0:
-		var side := signf(local.x) if absf(local.x) > 0.05 else 1.0
-		var right := vehicle.global_basis.x * Vector3(1, 0, 1)
+		var leap := _landing(at, local, half, vehicle)
 		figure.hop_from = figure.away
-		figure.hop_to = figure.away + right.normalized() * side * (half.x + SAFE + 0.4 - absf(local.x))
+		figure.hop_to = figure.away + leap
 		figure.hop = HOP_TIME
+		# High enough to clear the roof when the only way out is over the vehicle.
+		figure.height = 0.9 if leap.length() < half.x + SAFE + 1.0 else half.y * 2.0 + 0.8
 		jumps += 1
 	elif not danger and figure.hop <= 0.0 and figure.away != Vector3.ZERO and absf(local.x) + absf(local.z) > 14.0:
 		figure.hop_from = figure.away
-		figure.hop_to = Vector3.ZERO
-		figure.hop = HOP_TIME
+		if _room(at, -figure.away) >= figure.away.length() - 0.01:
+			figure.hop_to = Vector3.ZERO
+			figure.hop = HOP_TIME
+			figure.height = 0.9
 	# Last resort, when the vehicle slides or spins into someone.
 	if absf(local.x) < half.x + 0.35 and absf(local.z) < half.z + 0.35:
-		local.x = (half.x + 0.7) * (signf(local.x) if local.x != 0.0 else 1.0)
-		var moved := vehicle.global_transform * local - at
-		moved.y = 0.0
+		var side := signf(local.x) if local.x != 0.0 else 1.0
+		var target := local
+		target.x = (half.x + 0.7) * side
+		var moved := (vehicle.global_transform * target - at) * Vector3(1, 0, 1)
+		if _room(at, moved) < moved.length() - 0.05:
+			# A wall on this side, so slip out on the other.
+			target.x = -target.x
+			moved = (vehicle.global_transform * target - at) * Vector3(1, 0, 1)
 		figure.away += moved
 		figure.hop_from += moved
 		figure.hop_to += moved

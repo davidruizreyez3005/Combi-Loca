@@ -41,6 +41,22 @@ MODEL_MORRITA,Morrita,Schoolgirl
 MODEL_QUINCEANERA,Quinceañera,Quinceañera
 MODEL_SONIDERO,Sonidero,Sonidero DJ
 MODEL_TAMALERO,Tamalero,Tamale seller
+MODEL_POLICIA,Policía de la cuadra,Police officer
+MODEL_ESTUDIANTE,Estudiante,Student
+MODEL_SKATER,Skater,Skater
+MODEL_BARRENDERA,Barrendera,Street sweeper
+MODEL_ALBANIL,Albañil,Builder
+MODEL_ENFERMERA,Enfermera,Nurse
+MODEL_TAQUERO,Taquero,Taco cook
+MODEL_GLOBERO,Globero,Balloon seller
+MODEL_LUCHADOR,Luchador,Wrestler
+MODEL_ABUELITO,Abuelito,Grandpa
+MODEL_MARIACHI,Mariachi,Mariachi
+MODEL_REPARTIDOR,Repartidor,Delivery rider
+MODEL_MAMA,Mamá con bebé,Mom with a baby
+MODEL_GATO,Gato de la tienda,Store cat
+MODEL_GAS_STATION,Gasolinera,Gas station
+MODEL_PALETAS_CART,Carrito de paletas,Ice pop cart
 MODEL_PERRO,Perro de la cuadra,Street dog
 MODEL_STALL_FRUIT,Puesto de fruta,Fruit stall
 MODEL_STALL_CLOTHES,Puesto de ropa,Clothes stall
@@ -56,6 +72,9 @@ MODEL_TIRES,Llantas,Tires
 MODEL_BENCH,Banca,Bench
 MODEL_KIOSK,Kiosco,Bandstand
 MODEL_BUS_STOP,Parada,Bus stop
+MODEL_COMBI_RUTA,Combi de la ruta,Route combi
+MODEL_STREET_LAMP,Poste de luz,Street lamp
+MODEL_TOTEM,Anuncio de poste,Pole sign
 MODEL_TRAFFIC_LIGHT,Semáforo,Traffic light
 MODEL_COYOTE,Coyote en Ayuno,Coyote en Ayuno
 MODEL_PALACIO,Palacio Municipal,City hall

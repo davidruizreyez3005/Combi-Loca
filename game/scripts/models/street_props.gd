@@ -33,8 +33,58 @@ static func build(id: String, simple := false) -> MeshBuilder:
 		"bench": _bench(mesh)
 		"kiosk": _kiosk(mesh)
 		"bus_stop": _bus_stop(mesh)
+		"street_lamp": StreetKit.street_lamp(mesh)
+		"totem": _totem(mesh)
+		"gas_station": _gas_station(mesh)
+		"paletas_cart": _paletas_cart(mesh)
 		"traffic_light": StreetKit.traffic_light(mesh, Transform3D.IDENTITY)
 	return mesh
+
+
+## The islands with pumps, as (x, z, width, depth). Everything else you can drive through.
+const PUMP_ISLANDS := [Rect2(-5.6, -0.6, 4.0, 1.2), Rect2(1.6, -0.6, 4.0, 1.2)]
+
+
+## A roof over two islands with pumps, and lines on the ground.
+static func _gas_station(mesh: MeshBuilder) -> void:
+	mesh.quad(Vector3(-7, 0.04, 5), Vector3(7, 0.04, 5), Vector3(7, 0.04, -5), Vector3(-7, 0.04, -5), Color("b9b0b4"))
+	mesh.box(Vector3(0, 5.1, 0), Vector3(14, 0.9, 9), CREAM, true, Color("cfc5c2"))
+	mesh.box(Vector3(0, 5.1, 0), Vector3(14.1, 0.34, 9.1), TEAL)
+	for island: Rect2 in PUMP_ISLANDS:
+		var center := island.get_center()
+		mesh.box(Vector3(center.x, 0.12, center.y), Vector3(island.size.x, 0.24, island.size.y), YELLOW)
+		mesh.box(Vector3(center.x, 2.4, center.y), Vector3(0.5, 4.6, 0.5), CREAM, true)
+		for x: float in [-1.2, 1.2]:
+			mesh.box(Vector3(center.x + x, 1.1, 0), Vector3(0.8, 1.75, 0.6), RED if x < 0 else TEAL, true, CREAM)
+			for side: float in [-1.0, 1.0]:
+				mesh.box(Vector3(center.x + x, 1.5, side * 0.31), Vector3(0.55, 0.4, 0.03), DARK)
+				mesh.box(Vector3(center.x + x + 0.3, 0.95, side * 0.36), Vector3(0.1, 0.3, 0.12), DARK)
+
+
+## The cart of the ice pops, with its umbrella.
+static func _paletas_cart(mesh: MeshBuilder) -> void:
+	mesh.box(Vector3(0, 0.75, 0), Vector3(1.2, 0.75, 0.8), Color("cdeffc"), true, CREAM)
+	mesh.box(Vector3(0, 0.75, 0.41), Vector3(0.9, 0.3, 0.02), PINK)
+	mesh.box(Vector3(0.75, 1.0, 0), Vector3(0.4, 0.06, 0.6), DARK)
+	for x: float in [-0.4, 0.4]:
+		for side: float in [-1.0, 1.0]:
+			mesh.cylinder(Vector3(x, 0.24, side * 0.36), Vector3(x, 0.24, side * 0.44), 0.24, 9, DARK, -1.0, STEEL)
+	mesh.cylinder(Vector3(-0.3, 1.1, 0), Vector3(-0.3, 2.3, 0), 0.03, 5, STEEL)
+	mesh.cylinder(Vector3(-0.3, 2.05, 0), Vector3(-0.3, 2.5, 0), 1.0, 8, PINK, 0.05, CREAM, true)
+	for i in 3:
+		mesh.box(Vector3(-0.35 + i * 0.35, 1.22, 0), Vector3(0.12, 0.24, 0.05), [RED, YELLOW, LEAF][i])
+
+
+## A sign on a tall pole, like those of the big shops on the avenues.
+static func _totem(mesh: MeshBuilder) -> void:
+	mesh.box(Vector3(0, 0.2, 0), Vector3(0.9, 0.4, 0.9), Color("cfc5c2"))
+	mesh.cylinder(Vector3(0, 0.4, 0), Vector3(0, 8.0, 0), 0.17, 7, Color("e9e2ee"), -1.0, STEEL, true)
+	mesh.box(Vector3(0, 9.0, 0), Vector3(3.2, 3.2, 0.4), DARK, true)
+	for side: float in [-1.0, 1.0]:
+		var x := Vector3(side * 1.5, 0, 0)
+		var at := Vector3(0, 9.0, side * 0.22)
+		var up := Vector3(0, 1.5, 0)
+		mesh.quad(at - x - up, at + x - up, at + x + up, at - x + up, Color.WHITE, Toon.logo_uv(0 if side > 0 else 1))
 
 
 static func gas_cylinder(color: Color, hull: bool) -> MeshBuilder:

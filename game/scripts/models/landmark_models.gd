@@ -42,8 +42,8 @@ static func solids(id: String) -> Array[PackedVector2Array]:
 		"coyote": return [_oval(8.5, 9.5)]
 		"palacio": return [_rect(0, -3, 80, 34), _rect(0, 16, 25, 7), _rect(18, 30, 1.6, 1.6)]
 		"catedral": return [_rect(0, -2.5, 47, 49)]
-		"estadio": return [_oval(94, 76), _rect(0, 86, 9, 3)]
-		"utn": return [_rect(9, 6, 68, 1.6), _rect(-34, 8, 11, 2.5)]
+		"estadio": return [_oval(94, 76), _rect(0, 86, 9, 3), _rect(24, 86, 23, 1.2)]
+		"utn": return [_rect(9, 6, 68, 1.6), _rect(-34, 8, 11, 2.5), _rect(5.6, 3.2, 2.4, 2.4)]
 		"parque_pueblo": return [_rect(-6, -0.5, 56, 6), _rect(18, -22, 22, 22)]
 		"ciudad_jardin": return [_rect(-1, -9, 82, 21), _rect(-6, 3.5, 0.8, 0.8), _rect(6, 3.5, 0.8, 0.8)]
 		"estatua_neza": return [_oval(2.4, 2.4)]
@@ -276,6 +276,22 @@ static func _stadium(mesh: MeshBuilder) -> void:
 		mesh.cylinder(at.call(i, 1.0, 9.0), at.call(i, 1.0, 14.6), 0.6, 4, CREAM)
 	mesh.box(Vector3(0, 11, 86), Vector3(9, 22, 3), blue, true)
 	mesh.quad(Vector3(-4.2, 16, 87.6), Vector3(4.2, 16, 87.6), Vector3(4.2, 18.2, 87.6), Vector3(-4.2, 18.2, 87.6), Color.WHITE, Toon.UV_NEZA)
+	# The name over the main entrance, between two gate posts.
+	mesh.box(Vector3(24, 6.6, 86), Vector3(24, 6.4, 1.0), blue, true)
+	mesh.quad(Vector3(12.8, 3.9, 86.56), Vector3(35.2, 3.9, 86.56), Vector3(35.2, 9.4, 86.56), Vector3(12.8, 9.4, 86.56), Color.WHITE, Toon.wall_uv(Toon.WALL_STADIUM))
+	for x: float in [13.0, 24.0, 35.0]:
+		mesh.box(Vector3(x, 1.7, 86), Vector3(1.0, 3.4, 1.2), CREAM, true)
+	# Dark openings that lead to the stands, and the rail along the rim.
+	for i in sides:
+		if i % 4 == 2:
+			mesh.quad(at.call(i - 0.32, 0.885, 0.1), at.call(i + 0.32, 0.885, 0.1), at.call(i + 0.32, 0.91, 3.6), at.call(i - 0.32, 0.91, 3.6), DARK)
+		mesh.ribbon(at.call(i, 0.985, 12.4), at.call(i + 1, 0.985, 12.4), Vector3(0, 0.14, 0), CREAM)
+		mesh.box(at.call(i, 0.985, 12.0), Vector3(0.14, 1.0, 0.14), CREAM)
+		mesh.ribbon(at.call(i, 0.672, 1.9), at.call(i + 1, 0.672, 1.9), Vector3(0, 0.12, 0), CREAM)
+	# Goal nets and the two benches.
+	for side: float in [-1.0, 1.0]:
+		mesh.box(Vector3(side * 53.6, 1.3, 0), Vector3(1.8, 2.2, 7.0), Color("e9e2ee"))
+		mesh.box(Vector3(side * 12.0, 1.0, 39.5), Vector3(9.0, 2.0, 1.8), RED if side > 0 else blue, true)
 
 
 ## The teal wall with its gates, and the tall steel sculpture beside it.
@@ -284,7 +300,11 @@ static func _university(mesh: MeshBuilder) -> void:
 	var teal := Color("1f9a92")
 	mesh.box(Vector3(6, 0.05, -1), Vector3(84, 0.1, 16), StreetKit.GRASS)
 	mesh.box(Vector3(-8, 2.0, 6), Vector3(34, 4.0, 1.0), teal, true)
-	mesh.quad(Vector3(-23, 1.0, 6.56), Vector3(-12, 1.0, 6.56), Vector3(-12, 3.4, 6.56), Vector3(-23, 3.4, 6.56), Color.WHITE, Toon.UV_NEZA)
+	mesh.quad(Vector3(-24, 0.6, 6.56), Vector3(-11.2, 0.6, 6.56), Vector3(-11.2, 3.8, 6.56), Vector3(-24, 3.8, 6.56), Color.WHITE, Toon.wall_uv(Toon.WALL_UNIVERSITY))
+	mesh.quad(Vector3(28.2, 1.4, 6.56), Vector3(41.8, 1.4, 6.56), Vector3(41.8, 4.8, 6.56), Vector3(28.2, 4.8, 6.56), Color.WHITE, Toon.wall_uv(Toon.WALL_UNIVERSITY))
+	# Guard booth between the gates.
+	mesh.box(Vector3(5.6, 1.4, 3.2), Vector3(2.4, 2.8, 2.4), CREAM, true, teal)
+	mesh.box(Vector3(5.6, 1.7, 4.42), Vector3(1.7, 1.0, 0.06), GLASS)
 	mesh.box(Vector3(18, 5.7, 6), Vector3(19, 1.8, 1.6), teal, true)
 	for x: float in [9.2, 18.0, 26.8]:
 		mesh.box(Vector3(x, 2.5, 6), Vector3(1.6, 5.0, 1.6), teal, true)

@@ -59,7 +59,7 @@ tools/osm/           map download and baking tool
 | Public map servers can be overloaded. Overpass returned errors on 27 December 2026. | Several servers, small requests, a local cache, and committed baked data. |
 | OpenStreetMap may lack building footprints, heights or street names. | Fill with procedural houses, never with invented streets. List every gap in `VERIFY.md`. |
 | The Coyote sculpture is a modern work and its artist's rights may cover a 3D copy. The same can apply to murals and modern buildings. | Get permission or legal advice before a public release. Build it for private testing meanwhile. |
-| Real shops and company names appear in map data. | The baker drops business names. Signs use invented businesses. |
+| Real shops and company names appear in map data. | The baker swaps every chain for a parody and never shows the name of a small business. The table is `tools/osm/places.json`. |
 | ODbL requires credit and sharing of the derived map database. | Show the credit in the game, and publish the baked data and tool in this repository. |
 | Slang or details can feel wrong to people from Neza. | All text is in one file for you to correct. You approve new landmarks. |
 | Android rules for apps installed outside Google Play are changing. | Check Google's developer verification rules before sharing the APK widely. |

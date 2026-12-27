@@ -4,10 +4,12 @@ extends RefCounted
 ## The name of a model is the text key MODEL_<ID>.
 
 const GROUPS := {
-	"VEHICLES": ["combi", "bicitaxi", "mototaxi", "taxi", "microbus", "gas_truck", "sedan", "pickup"],
-	"PEOPLE": ["chofer", "senora", "abuelita", "don", "chavo", "chava", "morrita", "quinceanera", "sonidero", "tamalero", "perro"],
+	"VEHICLES": ["combi", "combi_ruta", "bicitaxi", "mototaxi", "taxi", "microbus", "gas_truck", "sedan", "pickup"],
+	"PEOPLE": ["chofer", "senora", "abuelita", "don", "chavo", "chava", "morrita", "quinceanera", "sonidero", "tamalero",
+		"policia", "estudiante", "skater", "barrendera", "albanil", "enfermera", "taquero", "globero", "luchador", "abuelito", "mariachi", "repartidor", "mama", "gato", "perro"],
 	"STREET": ["stall_fruit", "stall_clothes", "taco_stand", "tamales_cart", "sound_wall", "cake", "pozole", "gas_cylinder",
-		"plants", "trash_bags", "tires", "bench", "kiosk", "bus_stop", "traffic_light"],
+		"plants", "trash_bags", "tires", "bench", "kiosk", "bus_stop", "traffic_light",
+		"street_lamp", "totem", "gas_station", "paletas_cart"],
 	"LANDMARKS": ["coyote", "palacio", "catedral", "estadio", "utn", "parque_pueblo", "ciudad_jardin",
 		"estatua_neza", "fuente_neza", "cuauhtemoc", "letras_neza", "mexico_86", "pluricultural"],
 }

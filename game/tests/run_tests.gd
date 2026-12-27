@@ -337,6 +337,9 @@ func _test_map_data() -> void:
 	var bad := 0
 	var streets := {}
 	var houses := 0
+	var signs := {}
+	var station := index.prop_kinds.find("gas_station") as int
+	var roofs := 0
 	for key: Array in index.chunks:
 		var chunk := ChunkData.load_file(CityMap.DATA_PATH + "chunk_%d_%d.bin" % [key[0], key[1]])
 		if chunk == null:
@@ -348,6 +351,9 @@ func _test_map_data() -> void:
 		var inside := true
 		for row in chunk.rows("props"):
 			used[index.prop_kinds[int(row[3])]] = true
+			roofs += 1 if int(row[3]) == station else 0
+		for row in chunk.rows("places"):
+			signs[int(row[3])] = true
 		for row in chunk.rows("people"):
 			used[index.people_kinds[int(row[3])]] = true
 		if not chunk.rows("signals").is_empty():
@@ -361,6 +367,10 @@ func _test_map_data() -> void:
 			"Avenida Chimalhuacán", "Avenida General Lázaro Cárdenas", "Avenida Vicente Villada"]:
 		_check(streets.has(name), name + " is on the map")
 	_check(houses > 150000, "the blocks have houses")
+	_check(roofs >= 40, "gas stations have a roof (%d)" % roofs)
+	for sign: int in [23, 37]:  # Banco Maya and Xoox, by their number in tools/osm/places.json.
+		_check(signs.has(sign), "parody sign %d is on the map" % sign)
+	_check(signs.keys().max() < Toon.SIGN_COUNT + Toon.PLACE_COUNT, "every sign has a picture")
 	for info: Dictionary in index.landmarks:
 		used[info.id] = true
 		_check(not LandmarkModels.solids(info.id).is_empty(), info.id + " is solid")
@@ -399,6 +409,88 @@ func _test_camellones() -> void:
 			for i in range(1, steps.size()):
 				gap = maxf(gap, steps[i] - steps[i - 1])
 			_check(steps.size() > 15 and gap < 40.0, "a camellón of López Mateos is continuous (%d plants, widest opening %.0f m)" % [steps.size(), gap])
+
+
+## Someone with their back to a house: they may jump over the combi, never into the wall.
+func _test_dodging_at_walls(city: CityMap, car: ArcadeVehicle) -> void:
+	var crowd := city.crowd
+	var space := car.get_world_3d().direct_space_state
+	var half := car.spec.collision_size * 0.5
+	var tried := 0
+	var bad := 0
+	for step in 40:
+		var at := car.global_position + Vector3(0, 0.7, 0)
+		var ray := PhysicsRayQueryParameters3D.create(at, at + Vector3.FORWARD.rotated(Vector3.UP, step * 0.5) * 60.0, ArcadeVehicle.LAYER_WALL)
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty():
+			continue
+		var wall: Vector3 = hit.position
+		var out: Vector3 = hit.normal
+		if out.dot(at - wall) < 0.0:
+			out = -out
+		# The vehicle drives along the wall and the person stands in between.
+		var person := wall + out * 0.5 - Vector3(0, 0.7, 0)
+		var pose := Transform3D(Basis(out.cross(Vector3.UP), Vector3.UP, -out).orthonormalized(), person)
+		var along := pose.basis.x
+		var turn := Basis(out, Vector3.UP, out.cross(Vector3.UP)).orthonormalized()
+		car.global_transform = Transform3D(turn, person + out * (half.x - 0.2) + along * 0.5)
+		var local := car.global_transform.affine_inverse() * person
+		var leap := crowd._landing(person, local, half, car)
+		tried += 1
+		var end := person + leap
+		var crossed := (end - person).dot(-out) > 0.2
+		if crossed or leap.length() < 0.5:
+			bad += 1
+	_check(tried > 5 and bad == 0, "nobody jumps into a wall (%d of %d)" % [bad, tried])
+	await city.get_parent().move_to(city.spawn)
+	city.get_parent().set_physics_process(false)
+
+
+## Sculptures and letters stand on a curb, not on the asphalt.
+func _test_small_landmarks(main: Node, city: CityMap) -> void:
+	for place: Dictionary in city.places():
+		if not place.id in ["coyote", "letras_neza", "estatua_neza", "mexico_86", "cuauhtemoc", "fuente_neza"]:
+			continue
+		var pose := Transform3D(Basis(Vector3.UP, place.turn), Vector3(place.x, 0, place.z))
+		await main.move_to(CityMap.stop_of(place))
+		main.set_physics_process(false)
+		await physics_frame
+		await physics_frame
+		var on_road := 0
+		for outline in LandmarkModels.solids(place.id):
+			for corner in outline:
+				var at := pose * Vector3(corner.x, 0, corner.y)
+				var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 2.0, at - Vector3.UP, ArcadeVehicle.LAYER_GROUND)
+				var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(ray) if main is Node3D else city.get_world_3d().direct_space_state.intersect_ray(ray)
+				if hit.is_empty() or (hit.position as Vector3).y < 0.1:
+					on_road += 1
+		_check(on_road == 0, "%s is not in the road (%d corners)" % [place.id, on_road])
+
+
+## No person inside a thing and no tree through it, in the busiest part of the map.
+func _test_nothing_overlaps() -> void:
+	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CityMap.DATA_PATH + "index.json"))
+	var things := 0
+	var inside := 0
+	var bars := 0
+	for key: Array in index.chunks:
+		if key[0] < -4 or key[0] > 18 or key[1] < -6 or key[1] > 4:
+			continue
+		var chunk := ChunkData.load_file(CityMap.DATA_PATH + "chunk_%d_%d.bin" % [key[0], key[1]])
+		bars += chunk.rows("bars").size()
+		var points: Array[Vector2] = []
+		for layer: String in ["people", "trees", "poles"]:
+			for row in chunk.rows(layer):
+				points.append(Vector2(row[0], row[1]))
+		for row in chunk.rows("props"):
+			var place := Transform2D(-row[2], Vector2(row[0], row[1])).affine_inverse()
+			things += 1
+			for point in points:
+				var local := (place * point).abs()
+				if local.x < row[5] * 0.5 and local.y < row[6] * 0.5:
+					inside += 1
+	_check(things > 1000 and inside == 0, "nothing stands inside something else (%d of %d)" % [inside, things])
+	_check(bars > 20, "the campus and the stadium have fences (%d pieces)" % bars)
 
 
 func _test_city() -> void:
@@ -461,6 +553,10 @@ func _test_city() -> void:
 				closest = minf(closest, absf(local.x) - half.x)
 		car.throttle = 0.0
 	_check(crowd.jumps > before and closest > 0.2 and closest < 50.0, "people jump out of the way (closest %.2f m)" % closest)
+
+	await _test_dodging_at_walls(city, car)
+	await _test_small_landmarks(main, city)
+	_test_nothing_overlaps()
 
 	# Jump to a landmark on the other side of town.
 	for place: Dictionary in city.places():

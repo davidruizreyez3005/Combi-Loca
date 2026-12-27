@@ -17,7 +17,7 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 | Place | Where the position comes from | Question for you |
 |---|---|---|
 | Statue of Nezahualcóyotl by the Coyote | way 1029472871 | What does it look like? No close photo was found, so the model is a draft. |
-| NEZA letters by the Coyote | Estimated from the position of [one photo](https://commons.wikimedia.org/wiki/File:Coyote_en_ayuno_(Neza,_Edomex).jpg) | Are they still there, on the west side, facing west? |
+| NEZA letters by the Coyote | Estimated from the position of [one photo](https://commons.wikimedia.org/wiki/File:Coyote_en_ayuno_(Neza,_Edomex).jpg) | Moved out of the road, to the middle of the camellón west of the Coyote. Is that the right spot? |
 | Fountain of Nezahualcóyotl | The pond "Estanque Palacio", way 552249065 | Does the statue stand in the pond? The model is a draft. |
 | Cuauhtémoc monument | Estimated from the position of [a photo](https://commons.wikimedia.org/wiki/File:Monumento_a_Cuauht%C3%A9moc,_Ciudad_Neza.jpg) | Its exact spot on the plaza, and its base |
 | Monumento México 86 | node 8462675119, [photo](https://commons.wikimedia.org/wiki/File:Monumento_M%C3%A9xico_86,_Neza_I.jpg) | Which way it faces |
@@ -31,6 +31,10 @@ The numbers and the list of doubtful places are in [map_report.md](map_report.md
 - **Street widths:** the map has none. Residential streets use 7 m of asphalt and 2 m sidewalks. Is that close?
 - **López Mateos:** solved. You confirmed the camellón is continuous. The map has a central road and a side road on each side, so there are two camellones, with openings where the map has crossings. An error in my baking tool had erased them.
 - **Bridges:** 41 pieces of street are bridges in the map. The game draws them on the ground for now, so big junctions are flat.
+- **Palms:** you asked for palms on the camellones, and street photos of López Mateos show them. On Pantitlán the photos from 2017 also show eucalyptus, casuarina and agave. The game has palms on both.
+- **Fences of the stadium and the Universidad Tecnológica:** they follow the real outlines in the map, and streets and paths are open. Their look and colors (blue and teal bars) are a guess, because no open photo shows them. What are they like?
+- **Businesses:** the map has about 600 businesses in the municipality, so most are missing. Businesses without a building in the map are on the closest house. The other signs on the avenues are invented. The counts are in [map_report.md](map_report.md).
+- **Gas stations:** the positions are real, but all use one model, turned toward the closest street.
 - **Bordo de Xochiaca:** the empty land in the east has little in the map, so it is mostly grass and bare ground.
 - **People, stalls, kiosks and sound systems** in parks and camellones are decoration too.
 - **Wide blocks:** some blocks are too wide for the usual pattern. Something may be missing there.
@@ -42,7 +46,7 @@ The models are original cartoon versions. Photos were only looked at, and none i
 
 | Landmark | What the sources show | Still in doubt |
 |---|---|---|
-| Coyote en Ayuno | 19 m figure on a 21 m base ([Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Coyote_en_Ayuno)), 40 m in total ([El Universal](https://archivo.eluniversal.com.mx/ciudad/89871.html), [Posta](https://www.posta.com.mx/mexico/el-coyote-en-ayuno-que-significa-la-escultura-emblema-de-nezahualcoyotl/vl1622476)), opened on 23 April 2008 ([Infobae](https://www.infobae.com/mexico/2026/02/13/anuncian-restauracion-del-coyote-en-ayuno-simbolo-emblematico-de-nezahualcoyotl/)) | The exact direction it faces. The game now uses west, estimated from a photo taken on that side. |
+| Coyote en Ayuno | 19 m figure on a 21 m base ([Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Coyote_en_Ayuno)), 40 m in total ([El Universal](https://archivo.eluniversal.com.mx/ciudad/89871.html), [Posta](https://www.posta.com.mx/mexico/el-coyote-en-ayuno-que-significa-la-escultura-emblema-de-nezahualcoyotl/vl1622476)), opened on 23 April 2008 ([Infobae](https://www.infobae.com/mexico/2026/02/13/anuncian-restauracion-del-coyote-en-ayuno-simbolo-emblematico-de-nezahualcoyotl/)) | Solved: street photos show it faces west-northwest, and it is terracotta red. |
 | Palacio Municipal | Low, stepped, white and maroon, with a canopy and a big flag ([photos](https://commons.wikimedia.org/wiki/Category:Ciudad_Nezahualc%C3%B3yotl)). An older photo shows it orange. | Is it still white and maroon? |
 | Cathedral | Cream walls, two towers with clocks, round window, tiled porch ([photos](https://es.wikipedia.org/wiki/Catedral_de_Nezahualc%C3%B3yotl)) | Solved: you said around 20 m. Wikipedia says 73 m. |
 | Estadio Neza 86 | Two tiers in blue and red, a roof on one side, a blue NEZA tower ([photos](https://commons.wikimedia.org/wiki/Category:Estadio_Neza_86)) | Which side has the roof |
