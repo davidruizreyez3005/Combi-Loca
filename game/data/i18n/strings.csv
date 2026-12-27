@@ -1,0 +1,14 @@
+keys,es,en
+BOOT_TITLE,NEZA: Puro Barrio,NEZA: Puro Barrio
+BOOT_TAGLINE,¡Ya prendió esto! La nave todavía no sale pero el motor jala chido.,It's alive! The ride isn't out yet but the engine runs sweet.
+BOOT_HINT,"Tómale captura a esta pantalla y mándamela, porfa.",Please take a screenshot of this screen and send it to me.
+BOOT_LANGUAGE,English,Español
+BOOT_TOUCHES,Toques: %d,Taps: %d
+INFO_PHONE,Teléfono,Phone
+INFO_ANDROID,Sistema,System
+INFO_GPU,GPU,GPU
+INFO_RENDERER,Renderizador,Renderer
+INFO_MEMORY,Memoria,Memory
+INFO_SCREEN,Pantalla,Screen
+INFO_FPS,FPS,FPS
+INFO_BUILD,Versión,Build

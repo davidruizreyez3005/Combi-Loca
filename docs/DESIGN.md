@@ -1,0 +1,61 @@
+# Design summary
+
+## The game
+
+You drive to save your family's taxi concession in Ciudad Nezahualcóyotl. Pick up a passenger,
+beat the clock, drive with style, get paid, improve your ride, and open new colonias.
+
+| System | How it works |
+|---|---|
+| Fare loop | Pickup, timer, dropoff. Near misses, drifts and shortcuts build a combo that multiplies the tip. |
+| El Sonido | The combo fills a boost meter through your sound system. A big combo triggers a *saludo* to your passenger and crew. |
+| Respeto | One reputation value per colonia. It changes prices, shortcuts and available missions. |
+| Living city | Tianguis close real streets on set days, rain floods intersections, topes and potholes reward knowing the route. |
+| Vehicles | Bicitaxi, mototaxi, old compact taxi, combi, microbús. Each is a data file with its own handling. |
+
+## Story
+
+1. **La concesión.** The family's permit is about to be lost. You start on a borrowed bicitaxi and work for neighbors.
+2. **La banda.** You build a crew: a mechanic, a sign painter, a sonidero. Rival routes push back.
+3. **El baile.** Every colonia you helped takes part in the biggest baile in Neza, with your sound system on stage.
+
+## Technical approach
+
+- **World:** a Python tool turns OpenStreetMap data into 250 m chunks in local meters. The baked files are committed.
+  The game loads chunks around the player on a background thread. About 63 km² is roughly 1,000 chunks, plus the border.
+- **Drawing:** Mobile renderer, with Compatibility as the fallback. One shared texture atlas per district style,
+  MultiMesh for repeated props, simple blocks for far buildings.
+- **Precision:** the city is about 10 km across, so the baker stores positions relative to each chunk.
+- **Driving:** custom arcade physics with ray-cast wheels, not a full simulation.
+- **Data files:** vehicles, fares, missions and text live in `game/data/`, so tuning does not need code changes.
+
+## Folders
+
+```
+.github/workflows/   APK builds on GitHub
+colab/               the same debug build for Google Colab
+docs/                design, licenses, release steps, facts to verify
+game/                the Godot project
+  assets/            models, textures, icons, audio
+  data/              text, tuning values, missions, baked map chunks
+  scenes/            Godot scenes
+  scripts/           GDScript
+  tests/             headless tests, not included in the APK
+tools/build/         install tools, run tests, export; used by GitHub, Colab and you
+tools/osm/           map download and baking tool (milestone 2)
+```
+
+## Risks
+
+| Risk | Plan |
+|---|---|
+| Frame rate with the whole city at 1:1 is unknown on a real phone. | Measure on your phone from milestone 1. In milestone 4, bring you numbers and options before any cut. |
+| APK size grows with the baked map. The empty APK is 27 MB. | Compact binary chunks. Report the size at milestones 2 and 4. |
+| Public map servers can be overloaded. Overpass returned errors on 27 December 2026. | Several servers, small requests, a local cache, and committed baked data. |
+| OpenStreetMap may lack building footprints, heights or street names. | Fill with procedural houses, never with invented streets. List every gap in `VERIFY.md`. |
+| The Coyote sculpture is a modern work and its artist's rights may cover a 3D copy. The same can apply to murals and modern buildings. | Get permission or legal advice before a public release. Build it for private testing meanwhile. |
+| Real shops and company names appear in map data. | The baker drops business names. Signs use invented businesses. |
+| ODbL requires credit and sharing of the derived map database. | Show the credit in the game, and publish the baked data and tool in this repository. |
+| Slang or details can feel wrong to people from Neza. | All text is in one file for you to correct. You approve new landmarks. |
+| Android rules for apps installed outside Google Play are changing. | Check Google's developer verification rules before sharing the APK widely. |
+| Godot 4.8 is new. | The version and checksums are pinned. Fallback is 4.7.2. |

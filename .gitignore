@@ -1,0 +1,23 @@
+# Tools and build output
+.toolchain/
+/build/
+*.apk
+*.aab
+*.idsig
+
+# Godot
+.godot/
+*.translation
+/game/android/
+/game/data/build/
+
+# Signing material must never be committed
+*.keystore
+*.jks
+*.p12
+*.pem
+
+# Python and raw map downloads
+__pycache__/
+*.pyc
+/tools/osm/cache/
