@@ -10,6 +10,7 @@ uniform float blob = 0.0;
 void fragment() {
 	vec2 edge = abs(UV * 2.0 - 1.0);
 	float rounded = 1.0 - smoothstep(0.75, 1.0, length(max(edge - 0.45, 0.0)) / 0.55);
+	float fog = clamp((length(VERTEX) - 90.0) / 190.0, 0.0, 1.0);
 	ALBEDO = shadow_color;
-	ALPHA = strength * mix(1.0, rounded, blob) * COLOR.a;
+	ALPHA = (1.0 - 0.8 * fog) * strength * mix(1.0, rounded, blob) * COLOR.a;
 }

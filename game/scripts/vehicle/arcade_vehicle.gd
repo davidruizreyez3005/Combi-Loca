@@ -5,11 +5,14 @@ extends RigidBody3D
 
 signal landed(impact: float)
 signal crashed(impact: float)
+signal drift_started
 
 const LAYER_GROUND := 1
 const LAYER_WALL := 2
 const LAYER_PROP := 4
+const LAYER_POST := 16
 const FLIP_SECONDS := 1.5
+const FLIP_DRIFT_SECONDS := 0.3
 
 var spec: VehicleSpec
 ## Driver input: throttle and brake 0..1, steer -1 (left) to 1 (right).
@@ -22,6 +25,9 @@ var forward_speed := 0.0
 var slip_speed := 0.0
 var steer_angle := 0.0
 var is_drifting := false
+var drift_side := 1.0
+## Angle between where the vehicle points and where it goes. Positive: sliding left.
+var slide_angle := 0.0
 var grounded_wheels := 0
 var ground_normal := Vector3.UP
 ## Distance from each wheel anchor down to the wheel center.
@@ -36,6 +42,8 @@ var _ray := PhysicsRayQueryParameters3D.new()
 var _last_velocity := Vector3.ZERO
 var _air_time := 0.0
 var _flipped_time := 0.0
+var _drift_blend := 0.0
+var _flip_time := 0.0
 var _safe_transform := Transform3D.IDENTITY
 
 
@@ -45,7 +53,7 @@ func setup(vehicle_spec: VehicleSpec) -> void:
 	mass = spec.mass
 	can_sleep = false
 	collision_layer = 8
-	collision_mask = LAYER_GROUND | LAYER_WALL | LAYER_PROP
+	collision_mask = LAYER_GROUND | LAYER_WALL | LAYER_PROP | LAYER_POST
 	center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, 0.45, 0)
 	contact_monitor = true
@@ -71,6 +79,8 @@ func place(where: Transform3D) -> void:
 	angular_velocity = Vector3.ZERO
 	_last_velocity = Vector3.ZERO
 	_flipped_time = 0.0
+	_drift_blend = 0.0
+	is_drifting = false
 	_safe_transform = where
 	reset_physics_interpolation()
 
@@ -100,7 +110,9 @@ func _physics_process(delta: float) -> void:
 		_drive(delta)
 	else:
 		_air_time += delta
-		is_drifting = false
+		# A small hop must not end a drift.
+		if _air_time > 0.35:
+			is_drifting = false
 	_stay_upright(delta)
 	_check_flipped(delta)
 
@@ -167,27 +179,71 @@ func _drive(delta: float) -> void:
 		push -= signf(forward_speed) * minf(spec.coast_deceleration, absf(forward_speed) / delta)
 	apply_central_force(forward * push * mass)
 
-	# A drift starts with the button and a turn, and ends when the slide is over.
-	if drift and forward_speed > spec.drift_min_speed and absf(steer) > 0.2:
-		is_drifting = true
-	elif forward_speed < spec.drift_min_speed * 0.6 or (not drift and absf(slip_speed) < 1.2):
-		is_drifting = false
+	_update_drift(delta)
+	var loose := _drift_blend
 
 	# Tires cancel sideways speed, up to a limit.
-	var grip := spec.drift_grip if is_drifting else spec.grip
-	var wanted := slip_speed * (1.0 - exp(-grip * delta))
+	var wanted := slip_speed * (1.0 - exp(-spec.grip * delta))
 	var limit := spec.max_lateral_acceleration * delta
-	apply_central_impulse(-right * clampf(wanted, -limit, limit) * mass)
+	apply_central_impulse(-right * clampf(wanted, -limit, limit) * mass * (1.0 - loose))
 
 	# Steering sets a turn rate: tight when slow, limited by grip when fast.
 	steer_angle = move_toward(steer_angle, steer, spec.steer_response * delta)
 	var speed := absf(forward_speed)
 	var turn_rate := minf(speed / spec.turn_radius, spec.max_lateral_acceleration * 0.8 / maxf(speed, 1.0))
-	if is_drifting:
-		turn_rate *= spec.drift_turn_boost
 	var target := -steer_angle * turn_rate * signf(forward_speed)
+	var response := spec.yaw_response
+
+	var flat := linear_velocity.slide(ground_normal)
+	var travel := flat.length()
+	if loose > 0.0 and travel > 1.0:
+		var course := flat / travel
+		slide_angle = forward.signed_angle_to(course, ground_normal)
+		# The path bends toward the inside of the drift. Steering in tightens it,
+		# steering out opens it. Turning the speed, not braking it, keeps it flowing.
+		var inward := clampf(steer * drift_side, -1.0, 1.0)
+		var bend := -drift_side * spec.drift_pull * (0.6 + 0.4 * inward) / maxf(travel, 5.0)
+		if not is_drifting:
+			# Let the speed follow the nose while the tires bite again.
+			bend = -slide_angle * 5.0
+		var drag := spec.drift_drag * (1.0 if is_drifting else 0.3)
+		var turned := course.rotated(ground_normal, bend * loose * delta) * maxf(travel - drag * loose * delta, 0.0)
+		apply_central_impulse((turned - flat) * mass)
+		if is_drifting:
+			# The nose swings to an angle that the player holds with the wheel;
+			# gas opens the angle a little, lifting closes it.
+			var angle := spec.drift_angle + spec.drift_angle_range * inward + 0.1 * (throttle - 0.5) + 0.12 * brake
+			var swing := bend - (drift_side * angle - slide_angle) * spec.drift_response
+			target = lerpf(target, swing, loose)
+			response = lerpf(response, 11.0, loose)
+	else:
+		slide_angle = 0.0
 	var current := angular_velocity.dot(ground_normal)
-	angular_velocity += ground_normal * (target - current) * (1.0 - exp(-spec.yaw_response * delta))
+	angular_velocity += ground_normal * (target - current) * (1.0 - exp(-response * delta))
+
+
+## Start, keep, flip or end a drift. drift_side is 1 for a right-hand drift.
+func _update_drift(delta: float) -> void:
+	var wants := drift and forward_speed > spec.drift_min_speed * (0.6 if is_drifting else 1.0)
+	if is_drifting:
+		is_drifting = wants
+		# Holding the wheel hard the other way swings into the opposite drift.
+		_flip_time = _flip_time + delta if steer * drift_side < -0.75 else 0.0
+		if _flip_time > FLIP_DRIFT_SECONDS:
+			_start_drift(-drift_side)
+	elif wants and absf(steer) > 0.12:
+		_start_drift(signf(steer))
+	var time := spec.drift_enter_time if is_drifting else spec.drift_exit_time
+	_drift_blend = move_toward(_drift_blend, 1.0 if is_drifting else 0.0, delta / time)
+
+
+func _start_drift(side: float) -> void:
+	is_drifting = true
+	drift_side = side
+	_flip_time = 0.0
+	angular_velocity += ground_normal * -side * spec.drift_kick
+	linear_velocity += ground_normal * spec.drift_hop
+	drift_started.emit()
 
 
 ## Lean the body back toward the ground normal, so it rarely rolls over.

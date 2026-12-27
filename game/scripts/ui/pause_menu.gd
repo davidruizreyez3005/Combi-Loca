@@ -5,10 +5,13 @@ extends Control
 signal resume_pressed
 signal recover_pressed
 signal restart_pressed
+signal map_pressed
+signal models_pressed
 
 var _title: Label
 var _buttons := {}
 var _info: Label
+var _credit: Label
 
 
 func _ready() -> void:
@@ -39,7 +42,9 @@ func _ready() -> void:
 	_add(left, "resume", UiStyle.PINK, resume_pressed.emit)
 	_add(left, "recover", UiStyle.TEAL, recover_pressed.emit)
 	_add(left, "restart", UiStyle.TEAL, restart_pressed.emit)
-	_add(left, "stats", UiStyle.TEAL, func() -> void: GameSettings.show_stats = not GameSettings.show_stats)
+	_add(left, "map", UiStyle.PINK, map_pressed.emit)
+	_add(left, "models", UiStyle.PINK, models_pressed.emit)
+	_add(right, "stats", UiStyle.TEAL, func() -> void: GameSettings.show_stats = not GameSettings.show_stats)
 	_add(right, "quality", UiStyle.TEAL, func() -> void:
 		GameSettings.quality = (GameSettings.quality + 1) % 3 as GameSettings.Quality)
 	_add(right, "steering", UiStyle.TEAL, func() -> void:
@@ -49,6 +54,9 @@ func _ready() -> void:
 		GameSettings.language = "en" if GameSettings.language == "es" else "es")
 	_info = UiStyle.label(18)
 	column.add_child(_info)
+	# The license of the map data asks for this credit.
+	_credit = UiStyle.label(18)
+	column.add_child(_credit)
 	apply_settings()
 
 
@@ -60,12 +68,15 @@ func open() -> void:
 
 func apply_settings() -> void:
 	_title.text = tr("MENU_TITLE")
+	_credit.text = tr("CREDIT_MAP")
 	var on := tr("ON")
 	var off := tr("OFF")
 	var texts := {
 		"resume": tr("MENU_RESUME"),
 		"recover": tr("MENU_RECOVER"),
 		"restart": tr("MENU_RESTART"),
+		"map": tr("MENU_TO_CITY" if GameSettings.practice else "MENU_TO_PRACTICE"),
+		"models": tr("MENU_MODELS"),
 		"stats": tr("MENU_STATS") % (on if GameSettings.show_stats else off),
 		"quality": tr("MENU_QUALITY") % tr(["QUALITY_LOW", "QUALITY_MEDIUM", "QUALITY_HIGH"][GameSettings.quality]),
 		"steering": tr("MENU_STEERING") % tr(["STEER_PAD", "STEER_ARROWS", "STEER_TILT"][GameSettings.steering]),
@@ -80,7 +91,7 @@ func apply_settings() -> void:
 
 func _add(parent: Control, key: String, color: Color, action: Callable) -> void:
 	var button := UiStyle.button(28, color)
-	button.custom_minimum_size = Vector2(400, 72)
+	button.custom_minimum_size = Vector2(420, 66)
 	button.pressed.connect(func() -> void:
 		action.call()
 		if key in ["stats", "quality", "steering", "sound", "language"]:

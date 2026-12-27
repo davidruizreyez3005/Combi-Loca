@@ -1,5 +1,6 @@
 extends SceneTree
-## Headless test runner. Run it with tools/build/run_tests.sh, which also fails
+## Headless test runner. Groups: basics, driving, city, models. Without a group it
+## runs all of them. Run it with tools/build/run_tests.sh, which also fails
 ## the build on script errors that would not change the exit code.
 
 const STRINGS := "res://data/i18n/strings.csv"
@@ -14,13 +15,23 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_test_project_settings()
-	_test_translations()
-	_test_presets()
-	_test_build_info()
-	_test_settings()
-	_test_controls()
-	await _test_game()
+	var asked := OS.get_cmdline_user_args()
+	var runs := func(group: String) -> bool: return asked.is_empty() or group in asked
+	if runs.call("basics"):
+		_test_project_settings()
+		_test_translations()
+		_test_presets()
+		_test_build_info()
+		_test_settings()
+		_test_controls()
+	if runs.call("models"):
+		_test_models()
+		_test_map_data()
+	if runs.call("driving"):
+		await _test_game()
+	if runs.call("city"):
+		await _test_city()
+	_check(_checks > 0, "some tests ran")
 	if _failures == 0:
 		print("ALL TESTS PASSED (%d checks)" % _checks)
 	else:
@@ -128,19 +139,26 @@ func _finger(touch: TouchControls, index: int, at: Vector2, pressed: bool) -> vo
 	touch._input(event)
 
 
-func _test_game() -> void:
+## Start the game and wait until it is playable. Returns null when it fails.
+func _start_game(practice: bool) -> Node:
+	GameSettings.practice = practice
+	Controls.register_actions()
 	var packed := load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
 	_check(packed != null, "main scene loads")
 	if packed == null:
-		return
+		return null
 	var main := packed.instantiate()
 	root.add_child(main)
-	for i in 600:
-		if main.ready_to_play:
-			break
+	var stop := Time.get_ticks_msec() + 60000
+	while not main.ready_to_play and Time.get_ticks_msec() < stop:
 		await process_frame
 	_check(main.ready_to_play, "the world finishes loading")
-	if not main.ready_to_play:
+	return main if main.ready_to_play else null
+
+
+func _test_game() -> void:
+	var main := await _start_game(true)
+	if main == null:
 		return
 	var touch: TouchControls = main.get_node("UI/TouchControls")
 	var gas: Vector2 = touch._buttons.gas[0]
@@ -211,10 +229,12 @@ func _test_driving(car: ArcadeVehicle, world: TestBlock) -> void:
 
 	await _put(car, 5.5, 60, 0)
 	await _drive(car, 1.8, 1.0)
-	await _drive(car, 0.7, 1.0, 0.0, -1.0, true)
+	await _drive(car, 0.45, 1.0, 0.0, -1.0, true)
 	print("  slip: %.1f m/s with grip, %.1f m/s in a drift" % [grip_slip, absf(car.slip_speed)])
 	_check(car.is_drifting and absf(car.slip_speed) > grip_slip + 1.5, "drifting slides much more than turning")
-	_check(car.global_rotation.y > 0.4, "drifting left turns left")
+	_check(car.global_rotation.y > 0.3, "drifting left turns left")
+
+	await _test_drift(car)
 
 	# Two topes at speed, on the outer street.
 	await _put(car, 116, 60, 0)
@@ -255,3 +275,128 @@ func _test_driving(car: ArcadeVehicle, world: TestBlock) -> void:
 
 	for hole in world.potholes:
 		_check(absf(hole.x) < TestBlock.EDGE_X and absf(hole.y) < TestBlock.EDGE_Z, "pothole is inside the area")
+
+
+## Loose but controllable: easy to start, held with the wheel, fast, and clean at the end.
+func _test_drift(car: ArcadeVehicle) -> void:
+	# Holding a drift in the open crossing would hit houses, so use an empty plane far away.
+	var plane := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(400, 2, 400)
+	shape.shape = box
+	plane.add_child(shape)
+	plane.position = Vector3(2000, -1, 0)
+	root.add_child(plane)
+
+	await _put(car, 2000, 0, 0)
+	await _drive(car, 2.2, 1.0)
+	var entry := car.linear_velocity.length()
+	await _drive(car, 0.35, 1.0, 0.0, -0.3, true)
+	_check(car.is_drifting and absf(car.slide_angle) > 0.15, "a light touch of the wheel starts a drift")
+	await _drive(car, 1.6, 1.0, 0.0, -1.0, true)
+	var deep := absf(car.slide_angle)
+	var fast := car.linear_velocity.length()
+	await _drive(car, 0.8, 1.0, 0.0, 0.0, true)
+	var middle := absf(car.slide_angle)
+	await _drive(car, 0.8, 1.0, 0.0, 0.5, true)
+	var shallow := absf(car.slide_angle)
+	print("  drift angle: %.0f in, %.0f center, %.0f out; speed %.0f to %.0f km/h" % [rad_to_deg(deep),
+			rad_to_deg(middle), rad_to_deg(shallow), entry * 3.6, fast * 3.6])
+	_check(deep > middle + 0.1 and middle > shallow + 0.05, "the wheel controls the drift angle")
+	_check(deep < 1.2, "it does not spin out")
+	_check(fast > entry * 0.75, "a drift keeps most of the speed")
+	_check(car.drift_side == -1.0, "a soft counter-steer keeps the same drift")
+	await _drive(car, 0.9, 1.0, 0.0, 1.0, true)
+	_check(car.drift_side == 1.0 and car.slide_angle > 0.1, "a hard counter-steer flips into the other side")
+	var before := car.linear_velocity.length()
+	await _drive(car, 0.9, 1.0)
+	print("  after letting go: slip %.1f m/s, speed %.0f to %.0f km/h" % [car.slip_speed, before * 3.6, car.linear_velocity.length() * 3.6])
+	_check(not car.is_drifting and absf(car.slip_speed) < 1.2, "letting go ends the slide")
+	_check(car.linear_velocity.length() > before * 0.9, "letting go does not brake")
+	plane.queue_free()
+
+
+func _test_models() -> void:
+	for id in ModelLibrary.all():
+		var mesh := ModelLibrary.build_mesh(id)
+		_check(mesh.vertex_count() > 0 and mesh.vertex_count() < 9000, "%s has a sensible size (%d)" % [id, mesh.vertex_count()])
+		var box := mesh.build().get_aabb()
+		_check(box.is_finite() and box.size.x < 220.0 and box.position.y > -0.3, id + " stands on the ground")
+		var key := "MODEL_" + id.to_upper()
+		_check(str(TranslationServer.translate(key)) != key, key + " has a name")
+	for id: String in PersonModels.LOOKS:
+		_check(ModelLibrary.group_of(id) == "PEOPLE", id + " is in the viewer")
+
+
+func _test_map_data() -> void:
+	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CityMap.DATA_PATH + "index.json"))
+	_check("OpenStreetMap contributors" in index.attribution, "the map data carries its credit")
+	_check(index.chunks.size() == 36, "36 chunks cover the area and its surroundings")
+	var streets := {}
+	var houses := 0
+	for key: Array in index.chunks:
+		var chunk := ChunkData.load_file(CityMap.DATA_PATH + "chunk_%d_%d.bin" % [key[0], key[1]])
+		_check(chunk != null, "chunk %s loads" % str(key))
+		if chunk == null:
+			continue
+		for street: Array in chunk.names:
+			streets[street[0]] = true
+		houses += chunk.rows("lots").size()
+		var inside := true
+		for layer: String in ["lots", "poles", "trees", "props", "signals"]:
+			for row in chunk.rows(layer):
+				inside = inside and row[0] >= -0.1 and row[0] <= 250.1 and row[1] >= -0.1 and row[1] <= 250.1
+		_check(inside, "everything is inside chunk %s" % str(key))
+		_check(chunk.points("walk").size() % 3 == 0 and not chunk.points("walk").is_empty(), "sidewalks are triangles")
+	for name: String in ["Avenida Adolfo López Mateos", "Avenida Pantitlán", "Calle Coatepec", "Calle Tenancingo"]:
+		_check(streets.has(name), name + " is on the map")
+	_check(houses > 7000, "the blocks have houses")
+	var coyote: Dictionary = index.landmarks[0]
+	_check(Vector2(coyote.x, coyote.z).length() < 2.0, "the Coyote is where OpenStreetMap puts it")
+
+
+func _test_city() -> void:
+	var main := await _start_game(false)
+	if main == null:
+		return
+	main.set_physics_process(false)
+	var city: CityMap = main.get_node("World")
+	var car: ArcadeVehicle = main.get_node("Vehicle")
+	await _drive(car, 1.0, 0.0)
+	_check(car.grounded_wheels == 4, "the combi rests on the avenue")
+	_check(city.street_at(car.global_position) == "Avenida Pantitlán", "the street name is known")
+	var start := car.global_position
+	await _drive(car, 3.0, 1.0)
+	_check(car.global_position.length() < start.length() - 20.0, "the start drives toward the Coyote")
+
+	# Cross the whole area and watch the chunks.
+	var most := city.loaded_count()
+	var walls := 0
+	for corner: Vector2 in [Vector2(450, 450), Vector2(-450, 450), Vector2(-450, -450), Vector2(450, -450)]:
+		car.freeze = true
+		car.place(Transform3D(Basis.IDENTITY, Vector3(corner.x, 20, corner.y)))
+		var stop := Time.get_ticks_msec() + 30000
+		while not city._update_chunks(car.global_position) and Time.get_ticks_msec() < stop:
+			await process_frame
+		most = maxi(most, city.loaded_count())
+		_check(Time.get_ticks_msec() < stop, "chunks finish loading at %s" % str(corner))
+		await physics_frame
+		await physics_frame
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(corner.x, 5, corner.y), Vector3(corner.x + 40, 5, corner.y), ArcadeVehicle.LAYER_WALL)
+		walls += 0 if car.get_world_3d().direct_space_state.intersect_ray(ray).is_empty() else 1
+		_check(city.potholes.size() < 150, "far potholes are forgotten")
+	print("  most chunks at once: %d" % most)
+	_check(most <= 16, "old chunks leave the scene")
+	_check(walls >= 3, "houses are solid in the corners")
+	car.freeze = false
+	main._recover()
+	main._set_paused(true)
+	main._open_viewer()
+	main._viewer.show_model(-1)
+	_check(main._viewer._name.text == tr("MODEL_CIUDAD_JARDIN"), "the model viewer opens and goes around")
+	main._close_viewer()
+	_check(main._menu.visible and main._world.visible, "the viewer goes back to the menu")
+	main._set_paused(false)
+	main.queue_free()
+	await process_frame

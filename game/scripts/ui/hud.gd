@@ -7,11 +7,16 @@ signal pause_pressed
 const WINDOW_SECONDS := 5.0
 
 var vehicle: ArcadeVehicle
+## Set only on the real map, to show the street name and the map credit.
+var city: CityMap
 
 var _speed: Label
 var _state: Label
 var _stats: Label
 var _pause: Button
+var _street: Label
+var _credit: Label
+var _street_timer := 0.0
 var _frames := PackedFloat32Array()
 var _refresh := 0.0
 var _memory_refresh := 0.0
@@ -29,7 +34,12 @@ func _ready() -> void:
 	_pause.text = "II"
 	_pause.focus_mode = Control.FOCUS_NONE
 	_pause.pressed.connect(pause_pressed.emit)
-	for node: Control in [_stats, _speed, _state, _pause]:
+	_street = UiStyle.label(30)
+	_street.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_credit = UiStyle.label(14)
+	_credit.text = "© OpenStreetMap contributors"
+	_credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for node: Control in [_stats, _speed, _state, _pause, _street, _credit]:
 		add_child(node)
 	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -50,7 +60,11 @@ func _layout() -> void:
 	_pause.size = Vector2(84, 76)
 	_pause.position = Vector2(area.x - safe.z - 84, safe.y)
 	_speed.size = Vector2(400, 80)
-	_speed.position = Vector2(area.x * 0.5 - 200, area.y - safe.w - 84)
+	_speed.position = Vector2(area.x * 0.5 - 200, area.y - safe.w - 100)
+	_credit.size = Vector2(400, 20)
+	_credit.position = Vector2(area.x * 0.5 - 200, area.y - safe.w - 18)
+	_street.size = Vector2(640, 40)
+	_street.position = Vector2(area.x * 0.5 - 320, safe.y)
 	_state.size = Vector2(400, 60)
 	_state.position = Vector2(area.x * 0.5 - 200, area.y * 0.16)
 
@@ -60,6 +74,11 @@ func _process(delta: float) -> void:
 		return
 	_speed.text = "%d km/h" % roundi(absf(vehicle.forward_speed) * 3.6)
 	_state.visible = vehicle.is_drifting
+	_credit.visible = city != null
+	_street_timer -= delta
+	if city != null and _street_timer <= 0.0:
+		_street_timer = 0.25
+		_street.text = city.street_at(vehicle.global_position)
 	_frames.append(delta)
 	_refresh += delta
 	_memory_refresh -= delta

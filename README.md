@@ -3,7 +3,8 @@
 An arcade driving game set in the real streets of Ciudad Nezahualcóyotl.
 Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
-**Now:** milestone 1. Drive a combi around an invented practice block. Real streets come in milestone 2.
+**Now:** milestone 2. Drive a combi on 1 km² of real streets around the Coyote en Ayuno.
+The pause menu also has the practice block and a viewer with every model.
 
 ## Controls
 
@@ -19,9 +20,15 @@ Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 A thumb between PÍSALE and DERRAPE presses both. The pause menu can change the steering
 to arrows or tilt, and lower the graphics if the game is slow.
 
+## How to drift
+
+Hold DERRAPE and turn a little. While you hold it, the wheel sets the angle: steer in for
+a deep slide, center for a steady one, steer out to open the line. Hold the wheel hard the
+other way to swing into the opposite drift. Let go to grip again.
+
 ## Tune the driving
 
-Speed, grip, drift and bounce of the combi are numbers in
+Speed, grip, drift (`drift_...`) and bounce of the combi are numbers in
 [game/data/vehicles/combi.json](game/data/vehicles/combi.json).
 
 ## Put the game on your phone
@@ -65,12 +72,26 @@ tools/build/export_android.sh debug  # writes build/neza-debug.apk
 
 Tool versions are pinned in one file: [tools/build/versions.env](tools/build/versions.env).
 
+## Rebuild the map
+
+The baked map is in the repository, so you only need this to change it.
+
+```bash
+pip install -r tools/osm/requirements.txt
+python3 tools/osm/fetch.py --lat 19.400065 --lon -99.028793 --half-size 800 --out tools/osm/extracts/coyote.osm.gz
+python3 tools/osm/bake.py --extract tools/osm/extracts/coyote.osm.gz --lat 19.400065 --lon -99.028793 \
+    --chunks 3 --playable 500 --out game/data/world/coyote --report docs/map_report_coyote.md
+```
+
+Street widths, sidewalks and lot sizes are numbers in [tools/osm/styles.json](tools/osm/styles.json).
+
 ## More
 
 - [Design, folders and risks](docs/DESIGN.md)
 - [Facts for you to verify](docs/VERIFY.md)
+- [What the map has and what is generated](docs/map_report_coyote.md)
 - [Signed releases](docs/RELEASE.md)
 - [Asset sources and licenses](docs/ASSETS.md)
 
-Map data, from milestone 2: © OpenStreetMap contributors, available under the
+Map data: © OpenStreetMap contributors, available under the
 [Open Database License](https://www.openstreetmap.org/copyright).

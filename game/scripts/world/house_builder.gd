@@ -21,10 +21,12 @@ const FLOOR_HEIGHT := 2.75
 
 
 ## Add one house to the mesh and return its height, which the shadows need.
+## "far" gets a simple version for the distance. Without "floors" it is random.
 static func add(mesh: MeshBuilder, place: Transform3D, width: float, depth: float,
-		rng: RandomNumberGenerator) -> float:
+		rng: RandomNumberGenerator, floors := 0, far: MeshBuilder = null) -> float:
 	mesh.transform = place
-	var floors := 2 + (1 if rng.randf() < 0.45 else 0) + (1 if rng.randf() < 0.12 else 0)
+	if floors == 0:
+		floors = 2 + (1 if rng.randf() < 0.45 else 0) + (1 if rng.randf() < 0.12 else 0)
 	var height := floors * FLOOR_HEIGHT + rng.randf_range(0.0, 0.5)
 	var paint: Color = PAINTS[rng.randi() % PAINTS.size()]
 	var trim := paint.darkened(0.35) if rng.randf() < 0.6 else Color("fff7ea")
@@ -46,6 +48,16 @@ static func add(mesh: MeshBuilder, place: Transform3D, width: float, depth: floa
 	for level in range(1, floors):
 		_upper_floor(mesh, level, width, trim, unfinished and level == floors - 1, rng)
 	_roof(mesh, width, depth, height, unfinished, rng)
+	if far != null:
+		# A little smaller, so it hides inside the detailed house when that appears.
+		var gap := 0.14
+		far.box(Vector3(0, (height - gap) * 0.5, back), Vector3(width - gap * 2.0, height - gap, depth - gap * 2.0),
+				paint, false, CONCRETE)
+		if unfinished:
+			_panel(far, 0, painted, width - gap * 2.0, FLOOR_HEIGHT - gap, 0.03 - gap, BLOCK_GRAY)
+		for level in range(1, floors):
+			for x: float in [-width * 0.25, width * 0.25]:
+				_panel(far, x, level * FLOOR_HEIGHT + 0.9, 1.6, 1.25, 0.08 - gap, GLASS)
 	return height
 
 
@@ -62,8 +74,8 @@ static func _ground_floor(mesh: MeshBuilder, width: float, rng: RandomNumberGene
 	var x := side * width * 0.2
 	_panel(mesh, x, 0.0, 3.1, 2.35, 0.04, gate.darkened(0.4))
 	_panel(mesh, x, 0.05, 2.9, 2.2, 0.06, gate)
-	for i in 5:
-		_panel(mesh, x - 1.2 + i * 0.6, 0.15, 0.07, 2.0, 0.08, gate.lightened(0.25))
+	for i in 3:
+		_panel(mesh, x - 0.75 + i * 0.75, 0.15, 0.07, 2.0, 0.08, gate.lightened(0.25))
 	_panel(mesh, -side * width * 0.3, 0.0, 0.95, 2.1, 0.04, gate.darkened(0.15))
 
 
@@ -105,8 +117,7 @@ static func _upper_floor(mesh: MeshBuilder, level: int, width: float, trim: Colo
 			continue
 		_panel(mesh, x, y - 0.1, 1.75, 1.45, 0.03, trim)
 		_panel(mesh, x, y, 1.5, 1.25, 0.05, GLASS)
-		_panel(mesh, x, y, 0.06, 1.25, 0.07, Color("f3edf6"))
-		_panel(mesh, x, y + 0.6, 1.5, 0.06, 0.07, Color("f3edf6"))
+		_panel(mesh, x, y, 0.08, 1.25, 0.07, Color("f3edf6"))
 	if not bare and rng.randf() < 0.25 and level > 1:
 		mesh.box(Vector3(0, y - 0.35, 0.45), Vector3(width * 0.85, 0.16, 0.9), trim)
 		mesh.box(Vector3(0, y + 0.1, 0.86), Vector3(width * 0.85, 0.75, 0.06), trim.darkened(0.2))
@@ -121,14 +132,15 @@ static func _roof(mesh: MeshBuilder, width: float, depth: float, height: float,
 			for offset: float in [-0.1, 0.1]:
 				var foot := Vector3(x + offset, height + 0.4, -0.25)
 				var tip := foot + Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(0.7, 1.1), rng.randf_range(-0.1, 0.1))
-				mesh.cylinder(foot, tip, 0.025, 3, RUST)
+				mesh.quad(foot - Vector3(0.03, 0, 0), foot + Vector3(0.03, 0, 0), tip + Vector3(0.03, 0, 0), tip - Vector3(0.03, 0, 0), RUST)
+				mesh.quad(foot + Vector3(0, 0, 0.03), foot - Vector3(0, 0, 0.03), tip - Vector3(0, 0, 0.03), tip + Vector3(0, 0, 0.03), RUST)
 	else:
 		mesh.box(Vector3(0, height + 0.25, -0.1), Vector3(width, 0.5, 0.2), CONCRETE)
 	# Tinaco on its base.
 	var at := Vector3(rng.randf_range(-0.3, 0.3) * width, height, -rng.randf_range(2.0, depth * 0.45))
 	mesh.box(at + Vector3(0, 0.3, 0), Vector3(1.3, 0.6, 1.3), BLOCK_GRAY)
-	mesh.cylinder(at + Vector3(0, 0.6, 0), at + Vector3(0, 1.65, 0), 0.58, 8, TINACO)
-	mesh.cylinder(at + Vector3(0, 1.65, 0), at + Vector3(0, 1.95, 0), 0.58, 8, TINACO, 0.2)
+	var tank: Array[Vector2] = [Vector2(0.58, 0.6), Vector2(0.58, 1.65), Vector2(0.22, 1.95), Vector2(0.0, 1.96)]
+	mesh.lathe(at, tank, 7, TINACO, false)
 	if rng.randf() < 0.35:
 		_clothesline(mesh, width, height, rng)
 

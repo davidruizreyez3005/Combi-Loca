@@ -1,0 +1,230 @@
+class_name ChunkBuilder
+extends RefCounted
+## Turns one baked chunk into mesh arrays and collision triangles. It runs in a
+## worker thread and touches no nodes.
+
+const SIZE := 250.0
+## Close detail is split into small cells and middle detail into bigger ones, so
+## each appears only near the camera. Simple boxes for the houses are always there.
+const NEAR_CELLS := 4
+const NEAR_DISTANCE := 100.0
+const MIDDLE_CELLS := 2
+const MIDDLE_DISTANCE := 215.0
+const FENCE := Color("c9b3b8")
+const PATH := Color("cbb7c0")
+const MARKET := [Color("ff8fb8"), Color("ffb347"), Color("7fd6a8"), Color("5cc0d6"),
+	Color("ffe08a"), Color("d78be0"), Color("ff7f6e"), Color("8fa8ff")]
+
+class Part:
+	var kind := "world"
+	var arrays := []
+	var hull := []
+	## Hidden beyond this distance; 0 means always visible.
+	var distance := 0.0
+
+var data: ChunkData
+var parts: Array[Part] = []
+var ground_faces := PackedVector3Array()
+var wall_faces := PackedVector3Array()
+var post_faces := PackedVector3Array()
+var potholes: Array[Vector3] = []
+
+var _near: Array[MeshBuilder] = []
+var _middle: Array[MeshBuilder] = []
+
+
+func build(path: String, corner: Vector2, stock: ModelStock) -> void:
+	data = ChunkData.load_file(path)
+	if data == null:
+		return
+	for i in NEAR_CELLS * NEAR_CELLS:
+		_near.append(MeshBuilder.new())
+	for i in MIDDLE_CELLS * MIDDLE_CELLS:
+		_middle.append(MeshBuilder.new())
+	_ground()
+	_shadows()
+	_houses(stock)
+	_street(corner)
+	for mesh in _near:
+		_add("world", mesh.arrays(), mesh.hull_arrays(), NEAR_DISTANCE)
+	for mesh in _middle:
+		_add("world", mesh.arrays(), mesh.hull_arrays(), MIDDLE_DISTANCE)
+	wall_faces.append_array(data.points("collision"))
+
+
+func _ground() -> void:
+	var mesh := MeshBuilder.new()
+	mesh.quad(Vector3(0, 0, SIZE), Vector3(SIZE, 0, SIZE), Vector3(SIZE, 0, 0), Vector3.ZERO, StreetKit.ASPHALT)
+	_buildings(mesh)
+	var arrays := mesh.arrays()
+	for layer: Array in [["walk", StreetKit.SIDEWALK_COLOR], ["grass", StreetKit.GRASS], ["path", PATH],
+			["curb", StreetKit.CURB_COLOR], ["fence", FENCE]]:
+		var points := data.points(layer[0])
+		if points.is_empty():
+			continue
+		var normals := data.points(layer[0] + "_normals")
+		if normals.is_empty():
+			normals.resize(points.size())
+			normals.fill(Vector3.UP)
+			ground_faces.append_array(points)
+		var colors := PackedColorArray()
+		colors.resize(points.size())
+		colors.fill(layer[1])
+		var first: int = arrays[Mesh.ARRAY_VERTEX].size()
+		arrays[Mesh.ARRAY_VERTEX].append_array(points)
+		arrays[Mesh.ARRAY_NORMAL].append_array(normals)
+		arrays[Mesh.ARRAY_COLOR].append_array(colors)
+		var indices := PackedInt32Array()
+		indices.resize(points.size())
+		for i in points.size():
+			indices[i] = first + i
+		arrays[Mesh.ARRAY_INDEX].append_array(indices)
+	arrays[Mesh.ARRAY_TEX_UV] = null
+	_add("ground", arrays)
+
+
+## Buildings with a real footprint on the map: markets, schools, halls.
+func _buildings(mesh: MeshBuilder) -> void:
+	for row in data.rows("building_walls"):
+		var a := Vector3(row[0], 0, row[1])
+		var b := Vector3(row[2], 0, row[3])
+		var height := row[4]
+		var color: Color = MARKET[int(row[5]) % MARKET.size()]
+		var along := (b - a).normalized()
+		var out := Vector3(-along.z, 0, along.x)
+		if row[6] > 0.5:
+			# A roof on posts.
+			mesh.quad(a + Vector3.UP * (height - 0.6), b + Vector3.UP * (height - 0.6), b + Vector3.UP * height, a + Vector3.UP * height, color)
+			mesh.quad(b + Vector3.UP * (height - 0.6), a + Vector3.UP * (height - 0.6), a + Vector3.UP * height, b + Vector3.UP * height, color)
+			mesh.box(a + Vector3.UP * height * 0.5, Vector3(0.25, height, 0.25), StreetKit.POLE)
+			continue
+		mesh.quad(a, b, b + Vector3.UP * height, a + Vector3.UP * height, color)
+		var length := a.distance_to(b)
+		var strip := func(from: float, to: float, low: float, high: float, depth: float, tint: Color) -> void:
+			var left := a + along * from + out * depth
+			var right := a + along * to + out * depth
+			mesh.quad(left + Vector3.UP * low, right + Vector3.UP * low, right + Vector3.UP * high, left + Vector3.UP * high, tint)
+		strip.call(0.0, length, 0.15, 1.1, 0.03, color.darkened(0.35))
+		strip.call(0.0, length, height - 0.45, height, 0.05, Color("fff7ea"))
+		var bays := int(length / 5.0)
+		for i in bays:
+			var middle := (i + 0.5) * length / bays
+			if i % 4 == 1:
+				strip.call(middle - 1.4, middle + 1.4, 0.15, 2.7, 0.06, HouseBuilder.GATES[i % 6])
+			else:
+				strip.call(middle - 1.3, middle + 1.3, height * 0.42, height * 0.7, 0.05, HouseBuilder.GLASS)
+	var roof := data.points("building_roofs")
+	for i in range(0, roof.size(), 3):
+		mesh.triangle(roof[i + 2], roof[i + 1], roof[i], HouseBuilder.CONCRETE)
+
+
+func _shadows() -> void:
+	var vertices := data.points("shadow_road")
+	vertices.append_array(data.points("shadow_walk"))
+	if vertices.is_empty():
+		return
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	_add("shadow", arrays)
+
+
+func _houses(stock: ModelStock) -> void:
+	var far := MeshBuilder.new()
+	for row in data.rows("lots"):
+		var list: Array = stock.houses[int(row[5])]
+		var pair: Array = list[int(row[6]) % list.size()]
+		var turn := Basis(Vector3.UP, row[2]) * Basis.from_scale(Vector3(row[3] / ModelStock.WIDTH, 1, row[4] / ModelStock.DEPTH))
+		var place := Transform3D(turn, Vector3(row[0], StreetKit.CURB, row[1]))
+		_near_cell(row[0], row[1]).append(pair[0], place)
+		far.append(pair[1], place)
+	_add("world", far.arrays())
+	for row in data.rows("props"):
+		var place := Transform3D(Basis(Vector3.UP, row[2]), Vector3(row[0], row[4], row[1]))
+		_near_cell(row[0], row[1]).append(stock.props[int(row[3])], place)
+		_block(place, row[5], row[6], 1.6)
+
+
+func _near_cell(x: float, z: float) -> MeshBuilder:
+	return _near[_cell(x, z, NEAR_CELLS)]
+
+
+func _middle_cell(x: float, z: float) -> MeshBuilder:
+	return _middle[_cell(x, z, MIDDLE_CELLS)]
+
+
+func _cell(x: float, z: float, count: int) -> int:
+	var step := SIZE / count
+	return clampi(int(x / step), 0, count - 1) + clampi(int(z / step), 0, count - 1) * count
+
+
+## Paint, topes, potholes, poles, trees, lights and signs.
+func _street(corner: Vector2) -> void:
+	for row in data.rows("paint"):
+		var mesh := _middle_cell(row[0], row[1])
+		mesh.transform = _place(row)
+		StreetKit.mark(mesh, Vector3.ZERO, Vector2(row[3], row[4]))
+	for mesh in _near + _middle:
+		mesh.transform = Transform3D.IDENTITY
+	for row in data.rows("potholes"):
+		StreetKit.pothole(_near_cell(row[0], row[1]), Vector3(row[0], row[1], row[2]))
+		potholes.append(Vector3(row[0] + corner.x, row[1] + corner.y, row[2]))
+	for row in data.rows("topes"):
+		var place := _place(row)
+		StreetKit.tope(_near_cell(row[0], row[1]), place, row[3])
+		var p := StreetKit.tope_points(place, row[3])
+		for i in 3:
+			ground_faces.append_array([p[i], p[i + 1], p[i + 5], p[i], p[i + 5], p[i + 4]])
+	for row in data.rows("flags"):
+		StreetKit.paper_flags(_near_cell(row[0], row[1]), _place(row), row[3])
+	for row in data.rows("barriers"):
+		var place := _place(row)
+		StreetKit.barrier(_middle_cell(row[0], row[1]), place, row[3])
+		_block(place, row[3], 0.5, 1.4)
+	for row in data.rows("poles"):
+		var place := _place(row, StreetKit.CURB)
+		StreetKit.pole(_middle_cell(row[0], row[1]), place, row[3] > 0.5)
+		_block(place, 0.3, 0.3, 5.0)
+	for row in data.rows("wires"):
+		var mesh := _near_cell((row[0] + row[2]) * 0.5, (row[1] + row[3]) * 0.5)
+		var from := Vector3(row[0], StreetKit.CURB, row[1])
+		var to := Vector3(row[2], StreetKit.CURB, row[3])
+		var side := (to - from).cross(Vector3.UP).normalized()
+		for wire: Vector3 in [side * -0.8 + Vector3.UP * 7.9, side * 0.8 + Vector3.UP * 7.9, side * 0.1 + Vector3.UP * 6.0]:
+			StreetKit.hang(mesh, from + wire, to + wire, 0.7 if wire.y > 7 else 1.1, 0.05)
+	for row in data.rows("trees"):
+		var at := Vector3(row[0], StreetKit.CURB, row[1])
+		StreetKit.tree(_middle_cell(row[0], row[1]), at, (row[2] - 0.8) / 0.45, row[3])
+		_block(Transform3D(Basis.IDENTITY, at), 0.4, 0.4, 2.0)
+	for row in data.rows("signals"):
+		var place := _place(row, StreetKit.CURB)
+		StreetKit.traffic_light(_near_cell(row[0], row[1]), place)
+		_block(place, 0.3, 0.3, 4.0)
+	for post: Array in data.signs:
+		StreetKit.sign_post(_near_cell(post[0], post[1]), Vector3(post[0], StreetKit.CURB, post[1]), [post[2][0][1], post[2][1][1]])
+
+
+func _place(row: PackedFloat32Array, y := 0.0) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, row[2]), Vector3(row[0], y, row[1]))
+
+
+## Four vertical faces that stop the vehicle.
+func _block(place: Transform3D, width: float, depth: float, height: float) -> void:
+	var corners: Array[Vector3] = [Vector3(-width, 0, depth) * 0.5, Vector3(width, 0, depth) * 0.5,
+		Vector3(width, 0, -depth) * 0.5, Vector3(-width, 0, -depth) * 0.5]
+	for i in 4:
+		var a := place * corners[i]
+		var b := place * corners[(i + 1) % 4]
+		var up := Vector3.UP * height
+		post_faces.append_array([a, b + up, b, a, a + up, b + up])
+
+
+func _add(kind: String, arrays: Array, hull := [], distance := 0.0) -> void:
+	if arrays.is_empty():
+		return
+	var part := Part.new()
+	part.kind = kind
+	part.arrays = arrays
+	part.hull = hull
+	part.distance = distance
+	parts.append(part)

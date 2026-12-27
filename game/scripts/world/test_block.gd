@@ -13,13 +13,6 @@ const CURB := 0.15
 const EDGE_X := AVENUE_HALF + BLOCK_LENGTH + STREET
 const EDGE_Z := BLOCK_DEPTH * 1.5 + STREET * 2.0
 const LOTS := 12
-const ASPHALT := Color("6d6580")
-const SIDEWALK_COLOR := Color("e3cdbd")
-const CURB_COLOR := Color("ffd23f")
-const PAINT := Color("fff3d6")
-const GRASS := Color("8fc74e")
-const POLE := Color("a89a9a")
-const WIRE := Color("33263d")
 
 var spawn := Transform3D.IDENTITY
 var potholes: Array[Vector3] = []
@@ -49,7 +42,7 @@ func build(after_step: Callable) -> void:
 	await after_step.call()
 	_build_street_details()
 	_build_props()
-	_build_sky()
+	add_child(StreetKit.sky())
 
 
 func _build_ground() -> void:
@@ -62,7 +55,7 @@ func _build_ground() -> void:
 		for j in tiles:
 			var a := Vector3(lerpf(-x, x, float(i) / tiles), 0, lerpf(z, -z, float(j) / tiles))
 			var c := Vector3(lerpf(-x, x, (i + 1.0) / tiles), 0, lerpf(z, -z, (j + 1.0) / tiles))
-			mesh.quad(a, Vector3(c.x, 0, a.z), c, Vector3(a.x, 0, c.z), ASPHALT)
+			mesh.quad(a, Vector3(c.x, 0, a.z), c, Vector3(a.x, 0, c.z), StreetKit.ASPHALT)
 	_add(mesh)
 	var ground := _static_body(ArcadeVehicle.LAYER_GROUND)
 	_box_shape(ground, Vector3(0, -1, 0), Vector3(x * 2, 2, z * 2))
@@ -144,7 +137,7 @@ func _sidewalk(area: Rect2) -> void:
 	var mesh := MeshBuilder.new()
 	var center := area.get_center()
 	mesh.box(Vector3(center.x, CURB * 0.5, center.y), Vector3(area.size.x, CURB, area.size.y),
-			CURB_COLOR, false, SIDEWALK_COLOR)
+			StreetKit.CURB_COLOR, false, StreetKit.SIDEWALK_COLOR)
 	_add(mesh)
 	var body := _static_body(ArcadeVehicle.LAYER_GROUND)
 	_box_shape(body, Vector3(center.x, CURB * 0.5, center.y), Vector3(area.size.x, CURB, area.size.y))
@@ -220,31 +213,31 @@ func _build_street_details() -> void:
 		var x := -108.0
 		while x < 108.0:
 			if absf(x) > 16.0:
-				_mark(paint, Vector3(x, 0, street_z), Vector2(2.4, 0.16))
+				StreetKit.mark(paint, Vector3(x, 0, street_z), Vector2(2.4, 0.16))
 			x += 6.0
 		for side: float in [-1.0, 1.0]:
 			if absf(street_z) < 30.0:
 				for i in 8:
-					_mark(paint, Vector3(side * 9.0, 0, street_z - 4.2 + i * 1.2), Vector2(2.6, 0.6))
+					StreetKit.mark(paint, Vector3(side * 9.0, 0, street_z - 4.2 + i * 1.2), Vector2(2.6, 0.6))
 	for street_x: float in [-116.0, 116.0]:
 		var z := -60.0
 		while z < 62.0:
-			_mark(paint, Vector3(street_x, 0, z), Vector2(0.16, 2.4))
+			StreetKit.mark(paint, Vector3(street_x, 0, z), Vector2(0.16, 2.4))
 			z += 6.0
 	for tope: Dictionary in _data.topes:
 		_tope(solids, ground_body, tope)
 	for hole in potholes:
-		_pothole(paint, hole)
+		StreetKit.pothole(paint, hole)
 	for ramp: Dictionary in _data.ramps:
 		_ramp(solids, ground_body, ramp)
 	# Camellón with trees.
 	for row in 3:
 		var z := (row - 1) * (BLOCK_DEPTH + STREET)
 		var size := Vector3(3.0, 0.3, BLOCK_DEPTH - 2.0)
-		solids.box(Vector3(0, 0.15, z), size, CURB_COLOR, true, GRASS)
+		solids.box(Vector3(0, 0.15, z), size, StreetKit.CURB_COLOR, true, StreetKit.GRASS)
 		_box_shape(solid_body, Vector3(0, 0.6, z), Vector3(size.x, 1.2, size.z))
 		for i in 4:
-			_tree(solids, Vector3(0, 0.3, z - 13.0 + i * 8.6))
+			StreetKit.tree(solids, Vector3(0, 0.3, z - 13.0 + i * 8.6), _rng.randf(), _rng.randf())
 	for side: float in [-1.0, 1.0]:
 		_wires(solids, solid_body, side * (AVENUE_HALF + 0.5))
 	_papel_picado(solids)
@@ -252,47 +245,12 @@ func _build_street_details() -> void:
 	_add(solids)
 
 
-func _mark(mesh: MeshBuilder, at: Vector3, size: Vector2, color := PAINT, y := 0.012) -> void:
-	var h := size * 0.5
-	mesh.quad(at + Vector3(-h.x, y, h.y), at + Vector3(h.x, y, h.y),
-			at + Vector3(h.x, y, -h.y), at + Vector3(-h.x, y, -h.y), color)
-
-
 func _tope(mesh: MeshBuilder, body: StaticBody3D, tope: Dictionary) -> void:
 	var turn := Basis.IDENTITY if tope.across_x else Basis(Vector3.UP, PI / 2)
 	var place := Transform3D(turn, Vector3(tope.position[0], 0, tope.position[1]))
-	var height := 0.17
-	var foot := 1.1
-	var flat := 0.35
-	var half := STREET * 0.5 - 0.2
-	mesh.transform = place
-	var stripes := 8
-	for i in stripes:
-		var a := -half + half * 2.0 * i / stripes
-		var b := a + half * 2.0 / stripes
-		var color := Color("ffd23f") if i % 2 == 0 else Color("3a2b45")
-		mesh.quad(Vector3(a, 0, foot), Vector3(b, 0, foot), Vector3(b, height, flat), Vector3(a, height, flat), color)
-		mesh.quad(Vector3(a, height, flat), Vector3(b, height, flat), Vector3(b, height, -flat), Vector3(a, height, -flat), color)
-		mesh.quad(Vector3(a, height, -flat), Vector3(b, height, -flat), Vector3(b, 0, -foot), Vector3(a, 0, -foot), color)
-	mesh.transform = Transform3D.IDENTITY
-	var points := PackedVector3Array()
-	for x: float in [-half, half]:
-		for corner: Vector2 in [Vector2(0, foot), Vector2(height, flat), Vector2(height, -flat), Vector2(0, -foot)]:
-			points.append(place * Vector3(x, corner.x, corner.y))
+	StreetKit.tope(mesh, place, STREET)
+	var points := StreetKit.tope_points(place, STREET)
 	_convex_shape(body, points)
-
-
-func _pothole(mesh: MeshBuilder, hole: Vector3) -> void:
-	for ring: Array in [[1.25, Color("544c66"), 0.013], [1.0, Color("2f2740"), 0.018], [0.55, Color("7ea6c9"), 0.023]]:
-		var previous := Vector3.ZERO
-		for i in 10:
-			var angle := TAU * i / 9
-			var wobble := 1.0 + 0.14 * sin(i % 9 * 2.7 + hole.x)
-			var point := Vector3(hole.x + cos(angle) * hole.z * ring[0] * wobble, ring[2],
-					hole.y - sin(angle) * hole.z * ring[0] * wobble)
-			if i > 0:
-				mesh.triangle(Vector3(hole.x, ring[2], hole.y), previous, point, ring[1])
-			previous = point
 
 
 ## A plank ramp that rises toward its -Z side.
@@ -320,35 +278,12 @@ func _ramp(mesh: MeshBuilder, body: StaticBody3D, ramp: Dictionary) -> void:
 	_convex_shape(body, points)
 
 
-func _tree(mesh: MeshBuilder, at: Vector3) -> void:
-	var tall := _rng.randf_range(2.2, 3.0)
-	mesh.cylinder(at, at + Vector3(0, tall, 0), 0.16, 6, Color("fff3e0"))
-	var green: Color = [Color("4fa85a"), Color("6cbf4b"), Color("3f9a6b")][_rng.randi() % 3]
-	var middle := at + Vector3(0, tall + 0.7, 0)
-	mesh.cylinder(middle - Vector3(0, 1.1, 0), middle, 0.7, 7, green, 1.5)
-	mesh.cylinder(middle, middle + Vector3(0, 1.3, 0), 1.5, 7, green, 0.5)
-	# One outline around both halves of the crown.
-	var points: Array[PackedVector3Array] = []
-	var normals: Array[PackedVector3Array] = []
-	for ring: Vector3 in [Vector3(0.0, -1.1, -1), Vector3(0.7, -1.1, -1), Vector3(1.5, 0, 0), Vector3(0.5, 1.3, 1), Vector3(0.0, 1.3, 1)]:
-		var row := PackedVector3Array()
-		var out := PackedVector3Array()
-		for i in 7:
-			# Same corner order as MeshBuilder.cylinder with an upward axis.
-			var around := Vector3(0, 0, -1).rotated(Vector3.UP, TAU * i / 7)
-			row.append(middle + around * ring.x + Vector3(0, ring.y, 0))
-			out.append((around * signf(ring.x) + Vector3(0, ring.z, 0)).normalized())
-		points.append(row)
-		normals.append(out)
-	mesh.hull_rings(points, normals)
-
-
 ## Poles along the avenue with sagging wires.
 func _wires(mesh: MeshBuilder, body: StaticBody3D, x: float) -> void:
 	var last := Vector3.INF
 	for z: float in [-60.0, -32.0, -14.0, 14.0, 32.0, 60.0]:
 		var foot := Vector3(x, CURB, z)
-		mesh.cylinder(foot, foot + Vector3(0, 8.4, 0), 0.16, 6, POLE, 0.11)
+		mesh.cylinder(foot, foot + Vector3(0, 8.4, 0), 0.16, 6, StreetKit.POLE, 0.11)
 		mesh.box(foot + Vector3(0, 7.8, 0), Vector3(1.8, 0.12, 0.12), Color("8a5a33"))
 		if int(z) % 32 == 0:
 			mesh.cylinder(foot + Vector3(0.35, 6.2, 0), foot + Vector3(0.35, 7.2, 0), 0.32, 8, Color("8c93a8"))
@@ -361,17 +296,8 @@ func _wires(mesh: MeshBuilder, body: StaticBody3D, x: float) -> void:
 		body.add_child(shape)
 		if last != Vector3.INF:
 			for wire: Vector3 in [Vector3(-0.8, 7.9, 0), Vector3(0.0, 7.9, 0), Vector3(0.8, 7.9, 0), Vector3(0.15, 6.0, 0)]:
-				_hang(mesh, last + wire, foot + wire, 0.7 if wire.y > 7 else 1.1, 0.05)
+				StreetKit.hang(mesh, last + wire, foot + wire, 0.7 if wire.y > 7 else 1.1, 0.05)
 		last = foot
-
-
-func _hang(mesh: MeshBuilder, from: Vector3, to: Vector3, sag: float, width: float) -> void:
-	var previous := from
-	for i in range(1, 7):
-		var t := i / 6.0
-		var point := from.lerp(to, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t)
-		mesh.ribbon(previous, point, Vector3(0, width, 0), WIRE)
-		previous = point
 
 
 ## Strings of papel picado across the avenue.
@@ -380,7 +306,7 @@ func _papel_picado(mesh: MeshBuilder) -> void:
 	for z: float in [-9.0, 0.0, 9.0]:
 		var from := Vector3(-AVENUE_HALF - 1.4, 6.6, z)
 		var to := Vector3(AVENUE_HALF + 1.4, 6.6, z)
-		_hang(mesh, from, to, 0.9, 0.03)
+		StreetKit.hang(mesh, from, to, 0.9, 0.03)
 		for i in 22:
 			var t := (i + 0.5) / 22.0
 			var top := from.lerp(to, t) + Vector3.DOWN * 0.9 * 4.0 * t * (1.0 - t)
@@ -411,20 +337,6 @@ func _prop(mesh: MeshBuilder, at: Array, size: Vector3, weight: float) -> void:
 	body.add_child(mesh.to_node(Toon.world()))
 	_box_shape(body, Vector3(0, size.y * 0.5, 0), size)
 	add_child(body)
-
-
-func _build_sky() -> void:
-	var dome := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 250.0
-	sphere.height = 500.0
-	sphere.radial_segments = 24
-	sphere.rings = 12
-	dome.mesh = sphere
-	dome.material_override = Toon.sky()
-	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	dome.name = "Sky"
-	add_child(dome)
 
 
 func _add(mesh: MeshBuilder) -> void:

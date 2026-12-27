@@ -3,6 +3,8 @@ extends RefCounted
 ## Collects low-poly shapes into one mesh, plus an optional outline hull.
 ## Corners are given counterclockwise as seen from outside:
 ## bottom left, bottom right, top right, top left.
+## Every shape is stored as quads, so all meshes share one index pattern and
+## whole meshes can be copied with fast array operations.
 
 var transform := Transform3D.IDENTITY
 
@@ -10,7 +12,6 @@ var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
 var _uvs := PackedVector2Array()
-var _indices := PackedInt32Array()
 var _hull_vertices := PackedVector3Array()
 var _hull_normals := PackedVector3Array()
 var _hull_indices := PackedInt32Array()
@@ -28,7 +29,6 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color,
 
 func quad_smooth(corners: Array[Vector3], normals: Array[Vector3], color: Color,
 		uv := Toon.UV_WHITE) -> void:
-	var first := _vertices.size()
 	for i in 4:
 		_vertices.append(transform * corners[i])
 		_normals.append((transform.basis * normals[i]).normalized())
@@ -37,19 +37,15 @@ func quad_smooth(corners: Array[Vector3], normals: Array[Vector3], color: Color,
 	_uvs.append(uv.end)
 	_uvs.append(Vector2(uv.end.x, uv.position.y))
 	_uvs.append(uv.position)
-	# Godot treats clockwise triangles as front faces.
-	_indices.append_array([first, first + 2, first + 1, first, first + 3, first + 2])
 
 
 func triangle(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
-	var first := _vertices.size()
 	var normal := (transform.basis * (b - a).cross(c - a)).normalized()
-	for corner: Vector3 in [a, b, c]:
+	for corner: Vector3 in [a, b, c, c]:
 		_vertices.append(transform * corner)
 		_normals.append(normal)
 		_colors.append(color)
 		_uvs.append(Toon.UV_WHITE.get_center())
-	_indices.append_array([first, first + 2, first + 1])
 
 
 ## A box without its bottom. Set "hull" to give it an outline.
@@ -114,9 +110,11 @@ func cylinder(from: Vector3, to: Vector3, radius: float, sides: int, color: Colo
 	for i in sides:
 		var j := (i + 1) % sides
 		quad_smooth([bottom[i], bottom[j], top[j], top[i]], [around[i], around[j], around[j], around[i]], color)
-		if end_radius > 0.0:
-			triangle(to, top[i], top[j], cap_color)
-		triangle(from, bottom[j], bottom[i], cap_color)
+	bottom.reverse()
+	_fan(bottom, -axis, cap_color)
+	if end_radius > 0.0:
+		_fan(top, axis, cap_color)
+	bottom.reverse()
 	if hull:
 		var low := PackedVector3Array()
 		var high := PackedVector3Array()
@@ -135,6 +133,91 @@ func cylinder(from: Vector3, to: Vector3, radius: float, sides: int, color: Colo
 		hull_rings([from_center, bottom, top, to_center], [down, low, high, up])
 
 
+## A flat many-sided face, with one quad for every two corners.
+func _fan(points: PackedVector3Array, normal: Vector3, color: Color) -> void:
+	var last := points.size() - 1
+	for i in range(1, last, 2):
+		quad_smooth([points[0], points[i], points[i + 1], points[mini(i + 2, last)]],
+				[normal, normal, normal, normal], color)
+
+
+## A round shape from a profile of (radius, height) points, bottom to top.
+## Good for heads, skirts, tanks and domes. "stretch" makes it oval.
+func lathe(base: Vector3, profile: Array[Vector2], sides: int, color: Color, hull := true,
+		stretch := Vector2.ONE) -> void:
+	var points: Array[PackedVector3Array] = []
+	var normals: Array[PackedVector3Array] = []
+	for row in profile.size():
+		var slope := profile[mini(row + 1, profile.size() - 1)] - profile[maxi(row - 1, 0)]
+		var ring := PackedVector3Array()
+		var out := PackedVector3Array()
+		for i in sides:
+			var angle := TAU * i / sides
+			var around := Vector3(cos(angle), 0, -sin(angle))
+			ring.append(base + Vector3(around.x * stretch.x, 0, around.z * stretch.y) * profile[row].x
+					+ Vector3.UP * profile[row].y)
+			var normal := around * slope.y + Vector3.DOWN * slope.x
+			if profile[row].x < 0.001:
+				normal = Vector3.UP if row > 0 else Vector3.DOWN
+			out.append(normal.normalized())
+		points.append(ring)
+		normals.append(out)
+	for row in profile.size() - 1:
+		for i in sides:
+			var j := (i + 1) % sides
+			quad_smooth([points[row][i], points[row][j], points[row + 1][j], points[row + 1][i]],
+					[normals[row][i], normals[row][j], normals[row + 1][j], normals[row + 1][i]], color)
+	if hull:
+		hull_rings(points, normals)
+
+
+## An egg or ball: a lathe with a round profile.
+func ball(center: Vector3, size: Vector3, color: Color, sides := 10, rows := 6, hull := true) -> void:
+	var profile: Array[Vector2] = []
+	for i in rows + 1:
+		var angle := PI * i / rows - PI / 2
+		profile.append(Vector2(maxf(cos(angle), 0.0), sin(angle) * size.y * 0.5))
+	lathe(center, profile, sides, color, hull, Vector2(size.x, size.z) * 0.5)
+
+
+## A chiseled plate, mirrored on both sides of x. Points are (forward, up), and
+## counterclockwise when forward points right. The shape must be convex.
+func slab(points: PackedVector2Array, x: float, half_edge: float, half_face: float, inset: float,
+		color: Color, side_color := color, hull := true) -> void:
+	var count := points.size()
+	var middle := Vector2.ZERO
+	for point in points:
+		middle += point / count
+	var at := func(point: Vector2, side: float) -> Vector3: return Vector3(x + side, point.y, -point.x)
+	var inner := PackedVector2Array()
+	for point in points:
+		inner.append(point.lerp(middle, inset))
+	for i in count:
+		var j := (i + 1) % count
+		quad(at.call(points[i], -half_edge), at.call(points[j], -half_edge),
+				at.call(points[j], half_edge), at.call(points[i], half_edge), color)
+		quad(at.call(points[i], half_edge), at.call(points[j], half_edge),
+				at.call(inner[j], half_face), at.call(inner[i], half_face), side_color)
+		quad(at.call(points[j], -half_edge), at.call(points[i], -half_edge),
+				at.call(inner[i], -half_face), at.call(inner[j], -half_face), side_color)
+		triangle(at.call(middle, half_face), at.call(inner[i], half_face), at.call(inner[j], half_face), side_color)
+		triangle(at.call(middle, -half_face), at.call(inner[j], -half_face), at.call(inner[i], -half_face), side_color)
+	if not hull:
+		return
+	var rows: Array[PackedVector3Array] = []
+	var normals: Array[PackedVector3Array] = []
+	for step: Array in [[-half_face, 1.0], [-half_face, inset], [-half_edge, 0.0], [half_edge, 0.0], [half_face, inset], [half_face, 1.0]]:
+		var row := PackedVector3Array()
+		var out := PackedVector3Array()
+		for i in count:
+			row.append(at.call(points[i].lerp(middle, step[1]), step[0]))
+			var away := (points[i] - middle).normalized() * (0.0 if step[1] == 1.0 else 1.0)
+			out.append(Vector3(signf(step[0]), away.y, -away.x).normalized())
+		rows.append(row)
+		normals.append(out)
+	hull_rings(rows, normals)
+
+
 ## A thin flat ribbon that faces the given direction, visible from both sides.
 func ribbon(from: Vector3, to: Vector3, width: Vector3, color: Color) -> void:
 	var h := width * 0.5
@@ -142,33 +225,75 @@ func ribbon(from: Vector3, to: Vector3, width: Vector3, color: Color) -> void:
 	quad(to - h, from - h, from + h, to + h, color)
 
 
+## Copy another mesh in, moved and scaled. Fast enough for hundreds of houses.
+func append(other: MeshBuilder, place: Transform3D) -> void:
+	var turn := Transform3D(place.basis.orthonormalized(), Vector3.ZERO)
+	_vertices.append_array(place * other._vertices)
+	_normals.append_array(turn * other._normals)
+	_colors.append_array(other._colors)
+	_uvs.append_array(other._uvs)
+	var first := _hull_vertices.size()
+	_hull_vertices.append_array(place * other._hull_vertices)
+	_hull_normals.append_array(turn * other._hull_normals)
+	for index in other._hull_indices:
+		_hull_indices.append(first + index)
+
+
 func build() -> ArrayMesh:
-	var mesh := ArrayMesh.new()
-	if _vertices.is_empty():
-		return mesh
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _vertices
-	arrays[Mesh.ARRAY_NORMAL] = _normals
-	arrays[Mesh.ARRAY_COLOR] = _colors
-	arrays[Mesh.ARRAY_TEX_UV] = _uvs
-	arrays[Mesh.ARRAY_INDEX] = _indices
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	return mesh_from(arrays())
 
 
 ## The outline mesh, or null when no shape asked for one.
 func build_hull() -> ArrayMesh:
-	if _hull_vertices.is_empty():
-		return null
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _hull_vertices
-	arrays[Mesh.ARRAY_NORMAL] = _hull_normals
-	arrays[Mesh.ARRAY_INDEX] = _hull_indices
+	return null if _hull_vertices.is_empty() else mesh_from(hull_arrays())
+
+
+static func mesh_from(arrays_in: Array) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if not arrays_in.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays_in)
 	return mesh
+
+
+## Surface arrays, safe to make in a worker thread. Empty without shapes.
+func arrays() -> Array:
+	if _vertices.is_empty():
+		return []
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = _vertices
+	out[Mesh.ARRAY_NORMAL] = _normals
+	out[Mesh.ARRAY_COLOR] = _colors
+	out[Mesh.ARRAY_TEX_UV] = _uvs
+	out[Mesh.ARRAY_INDEX] = quad_indices(_vertices.size() / 4)
+	return out
+
+
+func hull_arrays() -> Array:
+	if _hull_vertices.is_empty():
+		return []
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = _hull_vertices
+	out[Mesh.ARRAY_NORMAL] = _hull_normals
+	out[Mesh.ARRAY_INDEX] = _hull_indices
+	return out
+
+
+## Two clockwise triangles per quad, which Godot treats as front faces.
+static func quad_indices(quads: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(quads * 6)
+	for i in quads:
+		var first := i * 4
+		var at := i * 6
+		out[at] = first
+		out[at + 1] = first + 2
+		out[at + 2] = first + 1
+		out[at + 3] = first
+		out[at + 4] = first + 3
+		out[at + 5] = first + 2
+	return out
 
 
 ## Make a node with the mesh and its outline as a child in the "outlines" group.
@@ -179,14 +304,20 @@ func to_node(material: Material) -> MeshInstance3D:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var hull := build_hull()
 	if hull != null:
-		var lines := MeshInstance3D.new()
-		lines.name = "Outline"
-		lines.mesh = hull
-		lines.material_override = Toon.outline()
-		lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lines.extra_cull_margin = 0.2
-		node.add_child(lines)
+		node.add_child(outline_node(hull))
 	return node
+
+
+static func outline_node(hull: ArrayMesh) -> MeshInstance3D:
+	var lines := MeshInstance3D.new()
+	lines.name = "Outline"
+	lines.mesh = hull
+	lines.material_override = Toon.outline()
+	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lines.extra_cull_margin = 0.2
+	lines.add_to_group("outlines")
+	lines.visible = GameSettings.quality != GameSettings.Quality.LOW
+	return lines
 
 
 func _hull_quad(a: int, b: int, c: int, d: int) -> void:

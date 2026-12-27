@@ -1,7 +1,6 @@
 extends Node3D
-## Milestone 1: drive the combi around the practice block.
+## Drive the combi on the real streets around the Coyote, or on the practice block.
 
-@onready var _world: TestBlock = $World
 @onready var _vehicle: ArcadeVehicle = $Vehicle
 @onready var _camera: ChaseCamera = $Camera
 @onready var _hud: Hud = $UI/Hud
@@ -10,6 +9,9 @@ extends Node3D
 @onready var _loading: ColorRect = $UI/Loading
 
 var ready_to_play := false
+## A CityMap or a TestBlock. Both have build, spawn, potholes and pothole_depth.
+var _world: Node3D
+var _viewer: ModelViewer
 var _sound := VehicleAudio.new()
 
 
@@ -24,6 +26,10 @@ func _ready() -> void:
 	GameSettings.apply(get_tree())
 	var started := Time.get_ticks_msec()
 	await get_tree().process_frame
+	_world = TestBlock.new() if GameSettings.practice else CityMap.new()
+	_world.name = "World"
+	add_child(_world)
+	move_child(_world, 0)
 	await _world.build(func() -> void: await get_tree().process_frame)
 
 	_vehicle.setup(VehicleSpec.load_id("combi"))
@@ -37,13 +43,16 @@ func _ready() -> void:
 	_sound.setup(_vehicle)
 	_camera.follow(_vehicle)
 	_hud.vehicle = _vehicle
+	if _world is CityMap:
+		_world.focus = _vehicle
+		_hud.city = _world
 
 	_hud.pause_pressed.connect(_set_paused.bind(true))
 	_menu.resume_pressed.connect(_set_paused.bind(false))
 	_menu.recover_pressed.connect(_recover)
 	_menu.restart_pressed.connect(_restart)
-	for lines in _find_outlines(self):
-		lines.add_to_group("outlines")
+	_menu.map_pressed.connect(_change_map)
+	_menu.models_pressed.connect(_open_viewer)
 	GameSettings.apply(get_tree())
 	_loading.queue_free()
 	_hud.show()
@@ -80,12 +89,17 @@ func _notification(what: int) -> void:
 	if not ready_to_play:
 		return
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		_set_paused(not get_tree().paused)
+		if _viewer != null:
+			_close_viewer()
+		else:
+			_set_paused(not get_tree().paused)
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
 		_set_paused(true)
 
 
 func _set_paused(paused: bool) -> void:
+	if _viewer != null:
+		return
 	_touch.release_all()
 	_touch.visible = not paused
 	_hud.visible = not paused
@@ -117,5 +131,28 @@ func _show_loading() -> void:
 	_loading.add_child(text)
 
 
-func _find_outlines(from: Node) -> Array[Node]:
-	return from.find_children("Outline*", "MeshInstance3D", true, false)
+func _change_map() -> void:
+	GameSettings.practice = not GameSettings.practice
+	GameSettings.save_file()
+	ready_to_play = false
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+## Look at every model. The game stays paused behind it.
+func _open_viewer() -> void:
+	_menu.hide()
+	_world.hide()
+	_vehicle.hide()
+	_viewer = ModelViewer.new()
+	_viewer.closed.connect(_close_viewer)
+	add_child(_viewer)
+
+
+func _close_viewer() -> void:
+	_viewer.queue_free()
+	_viewer = null
+	_world.show()
+	_vehicle.show()
+	_camera.make_current()
+	_menu.open()

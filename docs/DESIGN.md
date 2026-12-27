@@ -45,7 +45,7 @@ game/                the Godot project
   scripts/           GDScript
   tests/             headless tests, not included in the APK
 tools/build/         install tools, run tests, export; used by GitHub, Colab and you
-tools/osm/           map download and baking tool (milestone 2)
+tools/osm/           map download and baking tool
 ```
 
 ## Risks
@@ -53,7 +53,7 @@ tools/osm/           map download and baking tool (milestone 2)
 | Risk | Plan |
 |---|---|
 | The test phone is entry-level, below the mid-range target, and the whole city at 1:1 is unproven on it. | Tight budgets for triangles, draw calls and shadows. Measure on your phone from milestone 1. In milestone 4, bring you numbers and options before any cut. |
-| APK size grows with the baked map. The empty APK is 27 MB. | Compact binary chunks. Report the size at milestones 2 and 4. |
+| APK size grows with the baked map. The empty APK is 27 MB. | Compact binary chunks: 2.25 km² take 0.85 MB, so the whole city should take about 25 MB. Measure again at milestone 4. |
 | Public map servers can be overloaded. Overpass returned errors on 27 December 2026. | Several servers, small requests, a local cache, and committed baked data. |
 | OpenStreetMap may lack building footprints, heights or street names. | Fill with procedural houses, never with invented streets. List every gap in `VERIFY.md`. |
 | The Coyote sculpture is a modern work and its artist's rights may cover a 3D copy. The same can apply to murals and modern buildings. | Get permission or legal advice before a public release. Build it for private testing meanwhile. |

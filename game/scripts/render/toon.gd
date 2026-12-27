@@ -6,6 +6,7 @@ const SUN := Vector3(-0.5, 0.74, 0.449)
 const HORIZON := Color("ffc58a")
 const ATLAS: Texture2D = preload("res://assets/textures/atlas.png")
 const TOON_SHADER: Shader = preload("res://shaders/toon.gdshader")
+const GROUND_SHADER: Shader = preload("res://shaders/ground.gdshader")
 const OUTLINE_SHADER: Shader = preload("res://shaders/outline.gdshader")
 const SHADOW_SHADER: Shader = preload("res://shaders/ground_shadow.gdshader")
 const SKY_SHADER: Shader = preload("res://shaders/sky.gdshader")
@@ -29,6 +30,14 @@ static func mural_uv(index: int) -> Rect2:
 
 static func world() -> ShaderMaterial:
 	return _toon("world", 0.0)
+
+
+## For streets and big walls: no texture, and fog that is right on long triangles.
+static func ground() -> ShaderMaterial:
+	return _material("ground", GROUND_SHADER, {
+		"sun_direction": SUN.normalized(), "lit_tint": Color("fff4dc"), "mid_tint": Color("e6c3bd"),
+		"shade_tint": Color("a88bb8"), "fog_color": HORIZON,
+	})
 
 
 static func paint() -> ShaderMaterial:

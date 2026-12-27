@@ -24,105 +24,21 @@ const RINGS := [
 ## Split points along a side (rear to front) and across the front or rear.
 const SIDE_CUTS := [0.0, 0.03, 0.235, 0.27, 0.475, 0.51, 0.715, 0.75, 0.985, 1.0]
 const END_CUTS := [0.0, 0.03, 0.49, 0.51, 0.97, 1.0]
-const CORNER_STEPS := 3
 
 
 static func build_body() -> MeshInstance3D:
+	return body_mesh().to_node(Toon.paint())
+
+
+static func body_mesh() -> MeshBuilder:
 	var mesh := MeshBuilder.new()
-	_shell(mesh)
+	CarShell.add(mesh, RINGS, [DARK, TEAL, PINK, CREAM, CREAM, CREAM], SIDE_CUTS, END_CUTS, 3, GLASS, 0.03)
 	_details(mesh)
-	return mesh.to_node(Toon.paint())
+	return mesh
 
 
 static func build_wheel(radius: float) -> MeshInstance3D:
-	var mesh := MeshBuilder.new()
-	var width := 0.13
-	mesh.cylinder(Vector3(-width, 0, 0), Vector3(width, 0, 0), radius, 14, DARK, -1.0, DARK, true)
-	for side: float in [-1.0, 1.0]:
-		var face := Vector3(side * width, 0, 0)
-		mesh.cylinder(face, face + Vector3(side * 0.015, 0, 0), radius * 0.62, 10, CREAM)
-		mesh.cylinder(face, face + Vector3(side * 0.04, 0, 0), radius * 0.26, 6, PINK)
-	return mesh.to_node(Toon.world())
-
-
-static func _ring(values: Array, glass: PackedByteArray) -> PackedVector3Array:
-	var y: float = values[0]
-	var w: float = values[1]
-	var front: float = values[2]
-	var rear: float = values[3]
-	var r: float = values[4]
-	var points := PackedVector3Array()
-	glass.clear()
-	# Right side, front, left side, rear; each run is followed by its corner.
-	var runs := [
-		[Vector3(w, y, rear - r), Vector3(w, y, front + r), SIDE_CUTS],
-		[Vector3(w - r, y, front), Vector3(-w + r, y, front), END_CUTS],
-		[Vector3(-w, y, front + r), Vector3(-w, y, rear - r), SIDE_CUTS],
-		[Vector3(-w + r, y, rear), Vector3(w - r, y, rear), END_CUTS],
-	]
-	var centers := [
-		Vector3(w - r, y, front + r), Vector3(-w + r, y, front + r),
-		Vector3(-w + r, y, rear - r), Vector3(w - r, y, rear - r),
-	]
-	for i in 4:
-		var cuts: Array = runs[i][2]
-		for k in cuts.size():
-			# The left side runs front to rear, so mirror its cuts.
-			var t: float = 1.0 - cuts[cuts.size() - 1 - k] if i == 2 else cuts[k]
-			points.append((runs[i][0] as Vector3).lerp(runs[i][1], t))
-			var segment := cuts.size() - 2 - k if i == 2 else k
-			glass.append(1 if k < cuts.size() - 1 and segment % 2 == 1 else 0)
-		for k in range(1, CORNER_STEPS):
-			var angle := (i + float(k) / CORNER_STEPS) * PI / 2
-			points.append(centers[i] + Vector3(cos(angle), 0, -sin(angle)) * r)
-			glass.append(0)
-	return points
-
-
-static func _shell(mesh: MeshBuilder) -> void:
-	var rings: Array[PackedVector3Array] = []
-	var normals: Array[PackedVector3Array] = []
-	var glass := PackedByteArray()
-	for values: Array in RINGS:
-		rings.append(_ring(values, glass))
-	var count := rings[0].size()
-	for row in rings.size():
-		var line := PackedVector3Array()
-		var below := rings[maxi(row - 1, 0)]
-		var above := rings[mini(row + 1, rings.size() - 1)]
-		for i in count:
-			var along := rings[row][(i + 1) % count] - rings[row][(i - 1 + count) % count]
-			line.append(along.cross(above[i] - below[i]).normalized())
-		normals.append(line)
-	var bands := [DARK, TEAL, PINK, CREAM, CREAM, CREAM]
-	for row in rings.size() - 1:
-		for i in count:
-			var j := (i + 1) % count
-			var color: Color = GLASS if row == 3 and glass[i] == 1 else bands[row]
-			mesh.quad_smooth(
-					[rings[row][i], rings[row][j], rings[row + 1][j], rings[row + 1][i]],
-					[normals[row][i], normals[row][j], normals[row + 1][j], normals[row + 1][i]], color)
-	var roof := Vector3(0, 2.1, 0.17)
-	var floor_center := Vector3(0, 0.36, 0)
-	for i in count:
-		var j := (i + 1) % count
-		mesh.triangle(roof, rings[-1][i], rings[-1][j], CREAM)
-		mesh.triangle(floor_center, rings[0][j], rings[0][i], DARK)
-	# Close the outline hull at the roof and the floor.
-	var caps_low := PackedVector3Array()
-	var caps_high := PackedVector3Array()
-	var down := PackedVector3Array()
-	var up := PackedVector3Array()
-	for i in count:
-		caps_low.append(floor_center)
-		caps_high.append(roof)
-		down.append(Vector3.DOWN)
-		up.append(Vector3.UP)
-	rings.push_front(caps_low)
-	rings.push_back(caps_high)
-	normals.push_front(down)
-	normals.push_back(up)
-	mesh.hull_rings(rings, normals)
+	return VehicleModels.wheel(radius, 0.26, CREAM, PINK).to_node(Toon.world())
 
 
 static func _details(mesh: MeshBuilder) -> void:
@@ -139,8 +55,8 @@ static func _details(mesh: MeshBuilder) -> void:
 		mesh.box(Vector3(side * 0.74, 0.64, 2.31), Vector3(0.18, 0.1, 0.06), YELLOW)
 		# Mirrors.
 		mesh.box(Vector3(side * 1.06, 1.36, -1.72), Vector3(0.2, 0.26, 0.1), PINK, true)
-		_wheel_arch(mesh, side, -1.45)
-		_wheel_arch(mesh, side, 1.4)
+		CarShell.wheel_arch(mesh, side * 0.966, 0.37, -1.45, 0.47)
+		CarShell.wheel_arch(mesh, side * 0.966, 0.37, 1.4, 0.47)
 		# Hand-painted name on the side, between the wheels.
 		var x := side * 0.972
 		var from := Vector3(x, 0.6, side * 0.72)
@@ -165,14 +81,3 @@ static func _details(mesh: MeshBuilder) -> void:
 		var horn := center + Vector3(0, 0, -0.31)
 		mesh.cylinder(horn, horn + Vector3(0, 0, -0.03), 0.2, 12, DARK)
 		mesh.cylinder(horn, horn + Vector3(0, 0, -0.06), 0.09, 8, CREAM)
-
-
-static func _wheel_arch(mesh: MeshBuilder, side: float, z: float) -> void:
-	var center := Vector3(side * 0.966, 0.37, z)
-	var last := Vector3.ZERO
-	for i in 9:
-		var angle := PI * i / 8
-		var point := center + Vector3(0, sin(angle), -side * -cos(angle)) * 0.47
-		if i > 0:
-			mesh.triangle(center, last, point, DARK)
-		last = point

@@ -27,8 +27,8 @@ Open **Settings > Secrets and variables > Actions > New repository secret** and 
 ## 3. Publish a version
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 The **Android** workflow builds the signed APK and AAB. Find them under **Artifacts** in that run.

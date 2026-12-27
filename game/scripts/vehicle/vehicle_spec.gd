@@ -25,9 +25,23 @@ var steer_response := 0.0
 var yaw_response := 0.0
 var grip := 0.0
 var max_lateral_acceleration := 0.0
-var drift_grip := 0.0
-var drift_turn_boost := 0.0
+## Speed needed to start a drift.
 var drift_min_speed := 0.0
+## Slide angle with the wheel centered, and how much steering changes it.
+var drift_angle := 0.0
+var drift_angle_range := 0.0
+## How quickly the body swings to the wanted angle.
+var drift_response := 0.0
+## Sideways pull of a drift: how tightly the path bends.
+var drift_pull := 0.0
+## Speed lost while sliding, in m/s per second.
+var drift_drag := 0.0
+## The kick at the start: turn speed and a small hop.
+var drift_kick := 0.0
+var drift_hop := 0.0
+## Seconds for the tires to let go and to bite again.
+var drift_enter_time := 0.0
+var drift_exit_time := 0.0
 var extra_gravity := 0.0
 var body_roll := 0.0
 var body_pitch := 0.0

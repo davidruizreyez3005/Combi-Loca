@@ -36,6 +36,7 @@ func setup(vehicle: ArcadeVehicle, body: MeshInstance3D, make_wheel: Callable) -
 	_ray.collision_mask = ArcadeVehicle.LAYER_GROUND
 	vehicle.landed.connect(_on_landed)
 	vehicle.crashed.connect(_on_crashed)
+	vehicle.drift_started.connect(func() -> void: _spring_speed += Vector3(0, 1.0, -_vehicle.drift_side * 1.4))
 
 
 func _physics_process(delta: float) -> void:
@@ -58,6 +59,9 @@ func _physics_process(delta: float) -> void:
 	var anchors := spec.wheel_anchors()
 	for i in 4:
 		var turn := -_vehicle.steer_angle * 0.5 if i < 2 else 0.0
+		if i < 2 and _vehicle.is_drifting:
+			# Opposite lock: the front wheels point where the vehicle is going.
+			turn = clampf(_vehicle.slide_angle, -0.6, 0.6)
 		_wheels[i].position = anchors[i] + Vector3.DOWN * _vehicle.wheel_drop[i]
 		_wheels[i].basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, _spin)
 

@@ -44,7 +44,7 @@ func _update(delta: float) -> void:
 	# In a drift, look partly toward where the vehicle is really going.
 	if speed > 5.0 and target.forward_speed > 0.0:
 		var course := atan2(-target.linear_velocity.x, -target.linear_velocity.z)
-		wanted = lerp_angle(wanted, course, 0.45)
+		wanted = lerp_angle(wanted, course, 0.65)
 	_heading = lerp_angle(_heading, wanted, 1.0 - exp(-5.0 * delta))
 	_focus.x = pose.origin.x
 	_focus.z = pose.origin.z

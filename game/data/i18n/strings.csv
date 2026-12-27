@@ -12,6 +12,55 @@ MENU_TITLE,Paradita técnica,Pit stop
 MENU_RESUME,¡Vámonos!,Let's go!
 MENU_RECOVER,Enderezar la combi,Flip the van upright
 MENU_RESTART,Volver a la salida,Back to the start
+MENU_TO_PRACTICE,Ir a la zona de práctica,Go to the practice block
+MENU_TO_CITY,Ir a las calles de Neza,Go to the streets of Neza
+MENU_MODELS,Ver los modelos,See the models
+CREDIT_MAP,"Mapa: © OpenStreetMap contributors, licencia ODbL. openstreetmap.org/copyright","Map: © OpenStreetMap contributors, ODbL license. openstreetmap.org/copyright"
+VIEWER_BACK,Volver,Back
+VIEWER_COUNT,%d de %d,%d of %d
+VIEWER_DRAFT,Borrador: falta una foto para corregirlo,Draft: needs a photo to correct it
+VIEWER_STAND_IN,Versión provisional de la escultura,Stand-in for the sculpture
+MODEL_COMBI,Combi,Combi van
+MODEL_BICITAXI,Bicitaxi,Pedal taxi
+MODEL_MOTOTAXI,Mototaxi,Moto taxi
+MODEL_TAXI,Taxi viejito,Old taxi
+MODEL_MICROBUS,Microbús,Microbus
+MODEL_GAS_TRUCK,Camión del gas,Gas truck
+MODEL_SEDAN,Carrito familiar,Family car
+MODEL_PICKUP,Camioneta,Pickup truck
+MODEL_CHOFER,Chofer,Driver
+MODEL_SENORA,Señora del mandado,Lady with her shopping
+MODEL_ABUELITA,Abuelita,Grandma
+MODEL_DON,Don del sombrero,Man with a hat
+MODEL_CHAVO,Chavo,Teen boy
+MODEL_CHAVA,Chava,Teen girl
+MODEL_MORRITA,Morrita,Schoolgirl
+MODEL_QUINCEANERA,Quinceañera,Quinceañera
+MODEL_SONIDERO,Sonidero,Sonidero DJ
+MODEL_TAMALERO,Tamalero,Tamale seller
+MODEL_PERRO,Perro de la cuadra,Street dog
+MODEL_STALL_FRUIT,Puesto de fruta,Fruit stall
+MODEL_STALL_CLOTHES,Puesto de ropa,Clothes stall
+MODEL_TACO_STAND,Puesto de tacos,Taco stand
+MODEL_TAMALES_CART,Triciclo de tamales,Tamale tricycle
+MODEL_SOUND_WALL,Tarima del sonido,Sound system stage
+MODEL_CAKE,Pastel de quince años,Quinceañera cake
+MODEL_POZOLE,Olla de pozole,Pot of pozole
+MODEL_GAS_CYLINDER,Tanque de gas,Gas cylinder
+MODEL_PLANTS,Macetas,Potted plants
+MODEL_TRASH_BAGS,Bolsas de basura,Trash bags
+MODEL_TIRES,Llantas,Tires
+MODEL_BENCH,Banca,Bench
+MODEL_KIOSK,Kiosco,Bandstand
+MODEL_BUS_STOP,Parada,Bus stop
+MODEL_TRAFFIC_LIGHT,Semáforo,Traffic light
+MODEL_COYOTE,Coyote en Ayuno,Coyote en Ayuno
+MODEL_PALACIO,Palacio Municipal,City hall
+MODEL_CATEDRAL,Catedral,Cathedral
+MODEL_ESTADIO,Estadio Neza 86,Neza 86 Stadium
+MODEL_UTN,Universidad Tecnológica,Technological University
+MODEL_PARQUE_PUEBLO,Parque del Pueblo,Parque del Pueblo
+MODEL_CIUDAD_JARDIN,Ciudad Jardín Bicentenario,Ciudad Jardín Bicentenario
 MENU_STATS,Datos de rendimiento: %s,Performance numbers: %s
 MENU_QUALITY,Gráficos: %s,Graphics: %s
 MENU_STEERING,Volante: %s,Steering: %s

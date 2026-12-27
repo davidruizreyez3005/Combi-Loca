@@ -12,7 +12,8 @@ Every asset added to the game gets a row here. Audio files also get a license fi
 | Lettering in the atlas (Lobster, Bangers, Chango) | Google Fonts, in `tools/art/fonts/` with their licenses | SIL Open Font License 1.1 |
 | `game/assets/fonts/LilitaOne-Regular.ttf` | Google Fonts, license next to the file | SIL Open Font License 1.1 |
 | `game/assets/audio/placeholder_*.wav` | PLACEHOLDERS synthesized by `tools/audio/make_placeholders.py` | Same as the project |
-| Vehicles, houses and props | Original, modeled in code in `game/scripts/` | Same as the project |
+| Vehicles, people, houses, props and landmark drafts | Original, modeled in code in `game/scripts/` | Same as the project |
+| `game/data/world/coyote/*`, `tools/osm/extracts/*` | © OpenStreetMap contributors, downloaded 27 December 2026 and baked by `tools/osm/` | Open Database License 1.0 |
 
 All shop names on the signs are invented.
 
