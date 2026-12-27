@@ -18,7 +18,7 @@ MENU_MODELS,Ver los modelos,See the models
 CREDIT_MAP,"Mapa: © OpenStreetMap contributors, licencia ODbL. openstreetmap.org/copyright","Map: © OpenStreetMap contributors, ODbL license. openstreetmap.org/copyright"
 VIEWER_BACK,Volver,Back
 VIEWER_COUNT,%d de %d,%d of %d
-VIEWER_DRAFT,Borrador: falta una foto para corregirlo,Draft: needs a photo to correct it
+VIEWER_DRAFT,Borrador: faltan fotos de una parte,Draft: photos of one part are missing
 VIEWER_STAND_IN,Versión provisional de la escultura,Stand-in for the sculpture
 MODEL_COMBI,Combi,Combi van
 MODEL_BICITAXI,Bicitaxi,Pedal taxi

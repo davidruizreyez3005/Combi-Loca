@@ -28,7 +28,7 @@
 	"landmarks": [
 		{
 			"id": "coyote",
-			"height": 21.0,
+			"height": 40.0,
 			"stand_in": true,
 			"osm_way": 1029472870,
 			"x": -0.02,

@@ -194,8 +194,16 @@ func _street(corner: Vector2) -> void:
 			StreetKit.hang(mesh, from + wire, to + wire, 0.7 if wire.y > 7 else 1.1, 0.05)
 	for row in data.rows("trees"):
 		var at := Vector3(row[0], StreetKit.CURB, row[1])
-		StreetKit.tree(_middle_cell(row[0], row[1]), at, (row[2] - 0.8) / 0.45, row[3])
-		_block(Transform3D(Basis.IDENTITY, at), 0.4, 0.4, 2.0)
+		var mesh := _middle_cell(row[0], row[1])
+		# The kinds are named in tools/osm/bake.py.
+		match int(row[4]):
+			0: StreetKit.tree(mesh, at, row[2], row[3])
+			1: StreetKit.tree(mesh, at, row[2], row[3], 1.9 * row[2])
+			2: StreetKit.palm(mesh, at, 1.25 * row[2], row[3])
+			3:
+				StreetKit.bush(_near_cell(row[0], row[1]), at, row[2], row[3])
+				continue
+		_block(Transform3D(Basis.IDENTITY, at), 0.5, 0.5, 2.0)
 	for row in data.rows("signals"):
 		var place := _place(row, StreetKit.CURB)
 		StreetKit.traffic_light(_near_cell(row[0], row[1]), place)

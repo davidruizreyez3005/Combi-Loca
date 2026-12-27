@@ -65,13 +65,13 @@ static func pothole(mesh: MeshBuilder, hole: Vector3) -> void:
 			previous = point
 
 
-static func tree(mesh: MeshBuilder, at: Vector3, size: float, shade: float) -> void:
-	var tall := lerpf(2.2, 3.0, size)
-	mesh.cylinder(at, at + Vector3(0, tall, 0), 0.16, 6, Color("fff3e0"))
+static func tree(mesh: MeshBuilder, at: Vector3, size: float, shade: float, crown := 1.0) -> void:
+	var tall := lerpf(2.2, 3.0, size) * (1.0 + (crown - 1.0) * 0.9)
+	mesh.cylinder(at, at + Vector3(0, tall, 0), 0.16 * crown, 6, Color("fff3e0"))
 	var green: Color = [Color("4fa85a"), Color("6cbf4b"), Color("3f9a6b")][int(shade * 2.99)]
-	var middle := at + Vector3(0, tall + 0.7, 0)
-	mesh.cylinder(middle - Vector3(0, 1.1, 0), middle, 0.7, 7, green, 1.5)
-	mesh.cylinder(middle, middle + Vector3(0, 1.3, 0), 1.5, 7, green, 0.5)
+	var middle := at + Vector3(0, tall + 0.7 * crown, 0)
+	mesh.cylinder(middle - Vector3(0, 1.1 * crown, 0), middle, 0.7 * crown, 7, green, 1.5 * crown)
+	mesh.cylinder(middle, middle + Vector3(0, 1.3 * crown, 0), 1.5 * crown, 7, green, 0.5 * crown)
 	# One outline around both halves of the crown.
 	var points: Array[PackedVector3Array] = []
 	var normals: Array[PackedVector3Array] = []
@@ -81,11 +81,36 @@ static func tree(mesh: MeshBuilder, at: Vector3, size: float, shade: float) -> v
 		for i in 7:
 			# Same corner order as MeshBuilder.cylinder with an upward axis.
 			var around := Vector3(0, 0, -1).rotated(Vector3.UP, TAU * i / 7)
-			row.append(middle + around * ring.x + Vector3(0, ring.y, 0))
+			row.append(middle + (around * ring.x + Vector3(0, ring.y, 0)) * crown)
 			out.append((around * signf(ring.x) + Vector3(0, ring.z, 0)).normalized())
 		points.append(row)
 		normals.append(out)
 	mesh.hull_rings(points, normals)
+
+
+## A palm: a tall pale trunk and drooping leaves.
+static func palm(mesh: MeshBuilder, at: Vector3, size: float, shade: float) -> void:
+	var tall := 5.6 * size
+	var lean := Vector3(sin(shade * 40.0), 0, cos(shade * 40.0)) * 0.25
+	var top := at + Vector3(0, tall, 0) + lean
+	mesh.cylinder(at, top, 0.26, 6, Color("d8b89a"), 0.17, Color("d8b89a"), true)
+	for i in 9:
+		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 9 + shade * 6.0)
+		var wide := out.cross(Vector3.UP) * 0.62 * size
+		var bend := top + (out * 1.35 + Vector3(0, 0.55, 0)) * size
+		var tip := top + (out * 2.5 + Vector3(0, -0.75 - (i % 2) * 0.35, 0)) * size
+		var green := Color("4fa85a") if i % 2 == 0 else Color("3f9a6b")
+		# Seen from above and from below.
+		mesh.quad(top - wide * 0.3, top + wide * 0.3, bend + wide, bend - wide, green)
+		mesh.quad(top + wide * 0.3, top - wide * 0.3, bend - wide, bend + wide, green.darkened(0.22))
+		mesh.triangle(bend - wide, bend + wide, tip, green)
+		mesh.triangle(bend + wide, bend - wide, tip, green.darkened(0.22))
+
+
+## A low bed of flowers or a trimmed shrub.
+static func bush(mesh: MeshBuilder, at: Vector3, size: float, shade: float) -> void:
+	var color: Color = [Color("f0508c"), Color("b8d63a"), Color("4fa85a"), Color("ff8ab8")][int(shade * 3.99)]
+	mesh.cylinder(at, at + Vector3(0, 0.55 * size, 0), 1.25 * size, 7, color, 0.95 * size, color, true)
 
 
 ## A cable that sags between two points.

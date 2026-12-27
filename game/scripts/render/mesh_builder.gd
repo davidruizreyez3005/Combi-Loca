@@ -171,6 +171,33 @@ func lathe(base: Vector3, profile: Array[Vector2], sides: int, color: Color, hul
 		hull_rings(points, normals)
 
 
+## A solid between two closed rings with the same number of corners, for leaning walls
+## and cut shapes. Rings are counterclockwise from above, starting front left.
+func prism(low: PackedVector3Array, high: PackedVector3Array, color: Color, hull := false, top_color := color) -> void:
+	var count := low.size()
+	var middle := Vector3.ZERO
+	for point in high:
+		middle += point / count
+	for i in count:
+		var j := (i + 1) % count
+		quad(low[i], low[j], high[j], high[i], color)
+		triangle(middle, high[i], high[j], top_color)
+	if hull:
+		var rows: Array[PackedVector3Array] = [low, high]
+		var normals: Array[PackedVector3Array] = []
+		var tip := PackedVector3Array()
+		tip.resize(count)
+		tip.fill(middle)
+		rows.append(tip)
+		for ring in 3:
+			var out := PackedVector3Array()
+			for i in count:
+				var away := (rows[ring][i] - middle) * Vector3(1, 0, 1)
+				out.append((away.normalized() + Vector3.UP * [-0.5, 0.7, 1.0][ring]).normalized())
+			normals.append(out)
+		hull_rings(rows, normals)
+
+
 ## An egg or ball: a lathe with a round profile.
 func ball(center: Vector3, size: Vector3, color: Color, sides := 10, rows := 6, hull := true) -> void:
 	var profile: Array[Vector2] = []

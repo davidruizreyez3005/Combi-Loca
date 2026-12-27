@@ -45,6 +45,8 @@ SUN = (-0.5, 0.74, 0.449)
 WALL_HEIGHT = 9.0
 FENCE_HEIGHT = 2.5
 # Height of each flat layer, in meters.
+# Kinds of plants, the last column of the "trees" layer.
+SMALL_TREE, BIG_TREE, PALM, BUSH = range(4)
 FLAT = {"walk": CURB, "grass": CURB, "path": CURB, "shadow_walk": CURB + 0.02, "shadow_road": 0.025}
 # Vertical strips: bottom, top.
 STRIPS = {"curb": (0.0, CURB), "fence": (CURB, FENCE_HEIGHT), "collision": (0.0, WALL_HEIGHT)}
@@ -158,9 +160,11 @@ class Baker:
                     e = self.direction(other["line"], other["line"].project(p))
                     if not 5.0 < gap < 40.0 or abs(d[0] * e[0] + d[1] * e[1]) < 0.95:
                         continue
+                    # A strip that the map also draws as a park gets its real, wider look.
+                    space = self.style["median_width"] if gap > 12 else 2.4
                     asphalt = (road["width"] + other["width"]) / 2
-                    if asphalt > gap - 2.4:
-                        width = max(road["width"] * (gap - 2.4) / asphalt, 5.4)
+                    if asphalt > gap - space:
+                        width = max(road["width"] * (gap - space) / asphalt, 5.4)
                         fitted[road["id"]] = min(width, fitted.get(road["id"], 99.0))
         for road in named:
             road["width"] = fitted.get(road["id"], road["width"])
@@ -218,7 +222,13 @@ class Baker:
         road = unary_union([r["line"].buffer(r["width"] / 2) for r in self.roads])
         # Rounded corners: grow and shrink the asphalt.
         radius = self.style["corner_radius"]
-        self.road = road.buffer(radius).buffer(-radius).buffer(0.01).simplify(0.06)
+        rounded = road.buffer(radius).buffer(-radius)
+        # Rounding also swallows narrow camellones, so give those back.
+        lost = [p for p in polygons(rounded.difference(road)) if p.area > 25]
+        self.road = rounded.difference(unary_union(lost)).buffer(0.01).simplify(0.06)
+        # Slivers too thin to be a real curb become asphalt.
+        slivers = [p for p in polygons(self.region.difference(self.road)) if p.buffer(-0.6).is_empty]
+        self.road = unary_union([self.road, *(p.buffer(0.02) for p in slivers)])
         blocks = polygons(self.region.difference(self.road))
         parks = unary_union([a["shape"] for a in self.areas if a["tags"].get("leisure") == "park"])
         self.paths_shape = unary_union([p["line"].buffer(p["width"] / 2) for p in self.paths])
@@ -272,8 +282,18 @@ class Baker:
         self.add_flat("grass", grass.difference(path))
         self.add_flat("path", path)
         self.add_outline("curb", block)
-        clear = unary_union([Point(0, 0).buffer(15), path.buffer(1.0)])
-        room = block.buffer(-1.6).difference(clear)
+        if any(block.contains(a["shape"].centroid) for a in self.areas if a["id"] in self.style["landmarks"]):
+            self.plant_shrubs(block)
+        elif self.half_thickness(block) < 5.0:
+            self.plant_camellon(block)
+        else:
+            self.plant_park(block, path)
+
+    def plant(self, x, z, size, kind):
+        self.add("trees", x, z, (x, z, size, self.rng.random(), kind))
+
+    def plant_park(self, block, path):
+        room = block.buffer(-1.6).difference(path.buffer(1.0))
         if room.is_empty:
             return
         spacing = self.style["tree_spacing"]
@@ -284,7 +304,40 @@ class Baker:
                 x = (i + self.rng.uniform(0.15, 0.85)) * spacing
                 z = (j + self.rng.uniform(0.15, 0.85)) * spacing
                 if inside.contains(Point(x, z)) and self.region.contains(Point(x, z)):
-                    self.add("trees", x, z, (x, z, self.rng.uniform(0.8, 1.25), self.rng.random()))
+                    kind = self.rng.choice((SMALL_TREE, BIG_TREE, BIG_TREE))
+                    self.plant(x, z, self.rng.uniform(0.85, 1.2), kind)
+
+    def plant_shrubs(self, block):
+        """The island of a sculpture: low plants along the edge, so it stays visible."""
+        edge = block.buffer(-2.2)
+        if edge.is_empty:
+            return
+        ring = max(polygons(edge), key=lambda p: p.area).exterior
+        for i in range(int(ring.length / 3.4)):
+            if i % 5 != 4:
+                p = ring.interpolate(i * 3.4)
+                self.plant(p.x, p.y, self.rng.uniform(0.7, 1.1), BUSH)
+
+    def plant_camellon(self, block):
+        """A row of large trees and palms in the middle of a strip, with flowers between them."""
+        ring = block.exterior.buffer(1.0)
+        road = max(self.roads, key=lambda r: r["line"].buffer(r["width"] / 2 + 0.6).intersection(ring).area
+                   if r["line"].distance(block) < 12 else 0.0)
+        step = self.style["camellon_spacing"] / 2
+        for i in range(int(road["line"].length / step)):
+            p, d = road["line"].interpolate(i * step), self.direction(road["line"], i * step)
+            across = LineString([(p.x - d[1] * 26, p.y + d[0] * 26), (p.x + d[1] * 26, p.y - d[0] * 26)])
+            cut = across.intersection(block)
+            if cut.is_empty or cut.geom_type != "LineString" or not 2.4 < cut.length < 14:
+                continue
+            middle = cut.interpolate(0.5, normalized=True)
+            # Stay clear of the ends, where cars cross and need to see.
+            if block.exterior.distance(middle) < cut.length * 0.4 or not self.region.contains(middle):
+                continue
+            if i % 2:
+                self.plant(middle.x, middle.y, self.rng.uniform(0.9, 1.2), BUSH)
+            else:
+                self.plant(middle.x, middle.y, self.rng.uniform(0.9, 1.25), PALM if i % 4 else BIG_TREE)
 
     def bake_block(self, block):
         path = self.paths_shape.intersection(block)
@@ -644,7 +697,7 @@ class Baker:
             f"- {count('signals')} traffic lights", "",
             "## Generated, not from the map", "",
             f"- {count('lots')} houses, along the real blocks",
-            f"- {count('trees')} trees, {count('poles')} poles, {count('topes')} topes, {count('potholes')} potholes",
+            f"- {count('trees')} trees, palms and bushes, {count('poles')} poles, {count('topes')} topes, {count('potholes')} potholes",
             f"- {self.prop_count} parked vehicles and things on the sidewalk", "",
             "## Please verify", "",
             "Widths of streets are estimates: OpenStreetMap has no `width` value here. "

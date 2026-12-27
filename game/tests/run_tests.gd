@@ -354,6 +354,33 @@ func _test_map_data() -> void:
 	_check(houses > 7000, "the blocks have houses")
 	var coyote: Dictionary = index.landmarks[0]
 	_check(Vector2(coyote.x, coyote.z).length() < 2.0, "the Coyote is where OpenStreetMap puts it")
+	_check(absf(LandmarkModels.coyote(coyote.height).build().get_aabb().end.y - 40.0) < 1.5, "the Coyote is 40 m tall")
+	_test_camellones()
+
+
+## Both camellones of López Mateos exist all the way, with openings only at crossings.
+func _test_camellones() -> void:
+	var trees := []
+	for i in range(-3, 3):
+		for j in range(-3, 3):
+			for row in ChunkData.load_file(CityMap.DATA_PATH + "chunk_%d_%d.bin" % [i, j]).rows("trees"):
+				trees.append(Vector2(row[0] + i * 250.0, row[1] + j * 250.0))
+	# Points on the central road, from OpenStreetMap way 620117611 to way 860864591.
+	for part: Array in [[Vector2(14, -23), Vector2(363, -655)], [Vector2(-25, 41), Vector2(-118, 209)]]:
+		var from: Vector2 = part[0]
+		var along: Vector2 = (part[1] - from).normalized()
+		for side: float in [-1.0, 1.0]:
+			var steps := []
+			for tree: Vector2 in trees:
+				var away := absf((tree - from).dot(along.orthogonal()) * side - 9.5)
+				var step := (tree - from).dot(along)
+				if away < 4.0 and step > 0.0 and step < from.distance_to(part[1]):
+					steps.append(step)
+			steps.sort()
+			var gap := 0.0
+			for i in range(1, steps.size()):
+				gap = maxf(gap, steps[i] - steps[i - 1])
+			_check(steps.size() > 15 and gap < 40.0, "a camellón of López Mateos is continuous (%d plants, widest opening %.0f m)" % [steps.size(), gap])
 
 
 func _test_city() -> void:

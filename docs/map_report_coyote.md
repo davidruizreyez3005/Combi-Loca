@@ -8,14 +8,14 @@ Data: © OpenStreetMap contributors, Open Database License 1.0.
 
 - 213 pieces of street, 102 different names
 - 49 mapped buildings
-- 20 camellones, parks and islands
+- 26 camellones, parks and islands
 - 25 traffic lights
 
 ## Generated, not from the map
 
-- 8764 houses, along the real blocks
-- 365 trees, 1491 poles, 42 topes, 100 potholes
-- 1274 parked vehicles and things on the sidewalk
+- 8760 houses, along the real blocks
+- 928 trees, palms and bushes, 1494 poles, 41 topes, 87 potholes
+- 1294 parked vehicles and things on the sidewalk
 
 ## Please verify
 
@@ -27,10 +27,10 @@ A normal block here is about 39 m wide. These are much wider, so a street, schoo
 
 | Center | Width | Streets around it |
 |---|---|---|
-| 19.40102, -99.02769 | 68 m | Avenida Adolfo López Mateos, Avenida Pantitlán, Calle Glorieta de Petróleos, Calle Monumento a la Revolución |
+| 19.40102, -99.02769 | 69 m | Avenida Adolfo López Mateos, Avenida Pantitlán, Calle Glorieta de Petróleos, Calle Monumento a la Revolución |
 | 19.40129, -99.02861 | 65 m | Avenida Adolfo López Mateos, Avenida Pantitlán, Calle Capuchinas, Calle Glorieta de Petróleos |
-| 19.39917, -99.02872 | 74 m | Avenida Adolfo López Mateos, Avenida Pantitlán, Calle Monumento a la Revolución |
-| 19.39830, -99.02921 | 76 m | Avenida Adolfo López Mateos, Calle Glorieta de Bucareli, Calle Monumento a la Revolución |
+| 19.39917, -99.02873 | 74 m | Avenida Adolfo López Mateos, Avenida Pantitlán, Calle Monumento a la Revolución |
+| 19.39830, -99.02921 | 77 m | Avenida Adolfo López Mateos, Calle Glorieta de Bucareli, Calle Monumento a la Revolución |
 | 19.39606, -99.03402 | 120 m | Calle Hombres Ilustres, Calle Plateros, Cerrada Portal de Mercaderes, Voladores |
 
 ### Streets without a name

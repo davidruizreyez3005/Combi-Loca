@@ -5,6 +5,8 @@
 	"path_width": {"pedestrian": 4.0, "footway": 2.0, "cycleway": 2.0},
 	"sidewalk": 2.0,
 	"median_max_width": 26.0,
+	"median_width": 5.4,
+	"camellon_spacing": 11.0,
 	"corner_radius": 2.5,
 	"lot_width": 8.5,
 	"lot_depth": 17.0,
@@ -19,6 +21,6 @@
 	"parked": ["sedan", "sedan", "sedan", "taxi", "taxi", "pickup", "mototaxi", "bicitaxi"],
 	"on_sidewalk": ["plants", "plants", "trash_bags", "tires", "gas_cylinder", "tamales_cart", "bench"],
 	"landmarks": {
-		"1029472870": {"id": "coyote", "height": 21.0, "stand_in": true}
+		"1029472870": {"id": "coyote", "height": 40.0, "stand_in": true}
 	}
 }
