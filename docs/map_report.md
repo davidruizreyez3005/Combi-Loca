@@ -15,7 +15,7 @@ Data: © OpenStreetMap contributors, Open Database License 1.0.
 
 - 204485 houses, along the real blocks
 - 22530 trees, palms and bushes, 42160 poles, 1326 topes, 2326 potholes
-- 28907 parked vehicles, stalls and things on the sidewalk, 32197 people
+- 28730 parked vehicles, stalls and things on the sidewalk, 31766 people
 
 These numbers include a strip of scenery 300 m wide outside the municipality.
 

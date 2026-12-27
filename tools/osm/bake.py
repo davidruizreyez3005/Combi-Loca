@@ -402,6 +402,11 @@ class Baker:
         point = Point(x, z)
         return any(shape.distance(point) < 0.15 for shape in self.near_asphalt.around(point, 0.2))
 
+    def in_building(self, x, z, distance=0.6):
+        """Some mapped buildings reach the curb. Nothing should stand inside them."""
+        point = Point(x, z)
+        return any(shape.distance(point) < distance for shape in self.near_buildings.around(point, distance + 0.1))
+
     def kind_of_block(self, block):
         if block.area < 6:
             return "green"
@@ -769,6 +774,8 @@ class Baker:
                     continue
                 out = ((near.x - corner.x) / away, (near.y - corner.y) / away)
                 corner = Point(near.x - out[0] * 0.6, near.y - out[1] * 0.6)
+                if self.in_building(corner.x - out[0] * 0.5, corner.y - out[1] * 0.5, 1.0):
+                    continue
                 self.put("bus_stop", corner.x - out[0] * 0.5, corner.y - out[1] * 0.5, math.atan2(*out), CURB)
         meeting = defaultdict(dict)
         for road in self.roads:
@@ -803,7 +810,7 @@ class Baker:
             if not self.busy[13].contains(p) and self.drivable.contains(p) and not self.marks.around(p, 12.0):
                 curb = road["width"] / 2
                 place = lambda offset: (p.x - d[1] * offset * side, p.y + d[0] * offset * side)
-                on_walk = lambda x, z: not self.on_asphalt(x, z) and self.inside.contains(Point(x, z))
+                on_walk = lambda x, z: not self.on_asphalt(x, z) and not self.in_building(x, z) and self.inside.contains(Point(x, z))
                 if quiet and roll < 0.34 and road["width"] > 6 and at - last > 9:
                     kind = self.rng.choice(self.style["parked"])
                     width = self.style["props"][kind][0]
