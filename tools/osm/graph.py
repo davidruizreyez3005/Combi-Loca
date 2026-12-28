@@ -133,7 +133,7 @@ class Graph:
                         todo.append(other)
             return seen
 
-        # The north of the municipality connects to the south only through streets outside of it.
+        # The north and the south join only through a real street outside the municipality, an annex in styles.json.
         self.part, tried = {}, set()
         for edge in sorted(self.edges, key=lambda e: (e["kind"] != 3, e["line"].distance(Point(0, 0)))):
             start = edge["a"]
@@ -304,7 +304,8 @@ class Graph:
         length = lambda test: sum(e["line"].length for e in self.edges if test(e)) / 1000
         parts = len(set(self.part.values()))
         lines = [MARK, "", "Written by `tools/osm/graph.py`. Traffic and routes use it.", "",
-                 f"- {parts} separate networks: the north connects to the south only through streets outside the municipality",
+                 "- One network: you can drive from any street to any other. The north and the south join on 1 km of Periférico, outside the municipality"
+                 if parts == 1 else f"- {parts} separate networks",
                  f"- {len(self.edges)} pieces of street, {length(lambda e: True):.0f} km, {len(self.nodes)} crossings and ends",
                  f"- {length(lambda e: e['back'] == 0):.0f} km are one-way in the map",
                  f"- {sum(1 for n in self.nodes if n[2])} crossings have traffic lights",

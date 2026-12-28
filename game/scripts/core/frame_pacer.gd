@@ -1,14 +1,19 @@
 class_name FramePacer
 extends Node
-## Measures where the time of a frame goes, and lowers the 3D resolution when drawing is too
-## slow for this phone. The interface always stays sharp.
+## Measures where the time of a frame goes. When the game is slow it tries a lower 3D resolution,
+## and keeps it only if that really makes this phone faster: when the processor is the slow part,
+## fewer pixels only make the picture ugly. The interface always stays sharp.
 
 const LOOK_EVERY := 2.0
 ## Below this many frames a second the picture gets a bit less sharp.
 const TOO_SLOW := 45.0
 const EASY := 58.0
 const STEP := 0.08
-const LEAST := 0.55
+const LEAST := 0.6
+## A lower resolution must save this part of the frame time.
+const WORTH := 0.06
+## After a useless try, wait this many looks (1 minute) before the next.
+const REST := 30
 
 ## Averages in milliseconds.
 var physics := 0.0
@@ -29,6 +34,9 @@ var _spent := 0.0
 var _count := 0
 var _sums := Vector3.ZERO
 var _calm := 0
+## Frame times of a try: sharp, less sharp, sharp again, less sharp again.
+var _tries := PackedFloat32Array()
+var _rest := 2
 
 
 func _ready() -> void:
@@ -47,6 +55,8 @@ func _ready() -> void:
 func apply_settings() -> void:
 	scale = GameSettings.resolution()
 	_calm = 0
+	_tries.clear()
+	_rest = 2
 
 
 func _on_process() -> void:
@@ -84,17 +94,41 @@ func _on_drawn() -> void:
 
 func _adapt() -> void:
 	var best := GameSettings.resolution()
-	var wanted := scale
-	# Fewer pixels only help when the scripts are not the slow part.
-	if fps < TOO_SLOW and physics + logic < 500.0 / fps:
+	var lower := maxf(scale - STEP, minf(LEAST, best))
+	if not _tries.is_empty():
+		_continue_try(lower)
+		return
+	_rest = maxi(_rest - 1, 0)
+	if fps < TOO_SLOW and _rest == 0 and lower < scale - 0.01:
 		_calm = 0
-		wanted = maxf(scale - STEP, minf(LEAST, best))
+		_tries.append(1.0 / fps)
+		_show(lower)
 	elif fps > EASY and scale < best:
 		# Sharp again, but only after a long quiet time, so it does not go up and down.
 		_calm += 1
 		if _calm >= 8:
 			_calm = 0
-			wanted = minf(scale + STEP, best)
-	if not is_equal_approx(wanted, scale):
-		scale = wanted
-		get_tree().root.scaling_3d_scale = scale
+			scale = minf(scale + STEP, best)
+			_show(scale)
+	else:
+		_calm = 0
+
+
+func _continue_try(lower: float) -> void:
+	_tries.append(1.0 / fps)
+	if _tries.size() < 4:
+		_show(lower if _tries.size() % 2 == 1 else scale)
+		return
+	var sharp := _tries[0] + _tries[2]
+	var saved := sharp - _tries[1] - _tries[3]
+	if saved > sharp * WORTH:
+		scale = lower
+		_rest = 2
+	else:
+		_rest = REST
+	_tries.clear()
+	_show(scale)
+
+
+func _show(resolution: float) -> void:
+	get_tree().root.scaling_3d_scale = resolution

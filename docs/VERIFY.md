@@ -64,8 +64,9 @@ The numbers and the list of doubtful places are in [map_report.md](map_report.md
 - **Bridges:** 41 pieces of street are bridges in the map. The game draws them on the ground for now, so big junctions are flat.
 - **One-way streets and traffic lights** come only from OpenStreetMap: 293 km of one-way streets and 127 crossings with lights.
   Forbidden turns are not used yet, so traffic may turn where it is not allowed. Tell me any street that runs the wrong way.
-- **North and south:** inside the map, the streets north and south of the Bordo de Xochiaca do not connect. The real connection
-  runs outside the municipality. Passengers only ask for places on their own side.
+- **North and south:** inside the municipality, the streets north and south of the Bordo de Xochiaca do not connect. The game now has
+  the real connection, about 1 km of Periférico just outside (ways 186260351, 394234002, 843711564, 1070470889, 1070470890 and 186448832).
+  Is that the way you would drive? The map calls this road "Calle Periférico" and "Calle 7".
 - **Calle names:** the arrow and the passengers use the street names of the map. Tell me when people call a street something else.
 - **Palms:** you asked for palms on the camellones, and street photos of López Mateos show them. On Pantitlán the photos from 2017 also show eucalyptus, casuarina and agave. The game has palms on both.
 - **Fences of the stadium and the Universidad Tecnológica:** they follow the real outlines in the map, and streets and paths are open. Their look and colors (blue and teal bars) are a guess, because no open photo shows them. What are they like?

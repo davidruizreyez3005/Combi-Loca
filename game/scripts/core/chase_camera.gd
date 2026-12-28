@@ -1,13 +1,21 @@
 class_name ChaseCamera
 extends Camera3D
-## Follows the vehicle smoothly, widens with speed and stays out of walls.
+## Follows the vehicle smoothly and stays out of walls. At speed it climbs and looks far ahead,
+## over the speakers on the roof, so the player always sees the road that comes.
 
 @export var distance := 7.6
-@export var height := 3.5
+@export var height := 3.9
 @export var look_height := 1.5
+## Added at full speed, in meters.
+@export var fast_distance := 1.7
+@export var fast_height := 1.9
+@export var fast_look := 10.0
 @export var base_fov := 58.0
-@export var speed_fov := 22.0
-@export var boost_fov := 14.0
+@export var speed_fov := 12.0
+@export var boost_fov := 7.0
+## The climb is complete at this speed in m/s. 22 is 80 km/h.
+@export var fast_from := 9.0
+@export var fast_at := 22.0
 
 var target: ArcadeVehicle
 
@@ -15,6 +23,7 @@ var _heading := 0.0
 var _focus := Vector3.ZERO
 var _shake := 0.0
 var _flight := 0.0
+var _climb := 0.0
 var _ray := PhysicsRayQueryParameters3D.new()
 
 
@@ -32,6 +41,7 @@ func follow(vehicle: ArcadeVehicle) -> void:
 func snap() -> void:
 	_heading = target.global_rotation.y
 	_focus = target.global_position
+	_climb = 0.0
 	_update(1.0)
 
 
@@ -55,18 +65,20 @@ func _update(delta: float) -> void:
 
 	var back := Vector3(sin(_heading), 0, cos(_heading))
 	var look := _focus + Vector3.UP * look_height
-	# Lower and closer when fast. In the air it drops down and looks up at the belly.
+	# In the air it drops down and looks up at the belly.
 	var fast := clampf(speed / 32.0, 0.0, 1.0)
+	_climb = lerpf(_climb, smoothstep(fast_from, fast_at, speed), 1.0 - exp(-2.6 * delta))
 	_flight = move_toward(_flight, clampf((target.air_time - 0.2) * 3.0, 0.0, 1.0), delta * 3.0)
-	var eye := _focus + back * (distance - 0.7 * fast + 1.6 * _flight) + Vector3.UP * (height - 0.75 * fast - 1.0 * _flight)
+	var eye := _focus + back * (distance + fast_distance * _climb + 1.2 * _flight) \
+			+ Vector3.UP * (height + fast_height * _climb - 1.6 * _flight)
 	_ray.from = look
 	_ray.to = eye
 	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
 	if not hit.is_empty():
 		eye = look.lerp(hit.position, 0.9)
 	_shake = move_toward(_shake, 0.0, delta)
-	var tremble := maxf(_shake, 0.05 if target.boost else 0.0)
+	var tremble := maxf(_shake, 0.03 if target.boost else 0.0)
 	if tremble > 0.0:
 		eye += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * tremble * 0.5
-	look_at_from_position(eye, look - back * 2.0)
+	look_at_from_position(eye, look - back * (2.0 + fast_look * _climb))
 	fov = lerpf(fov, base_fov + speed_fov * fast * fast + (boost_fov if target.boost else 0.0), 1.0 - exp(-5.0 * delta))

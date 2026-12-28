@@ -164,9 +164,9 @@ func _layout() -> void:
 	# Right side, under and beside the pause button.
 	var right := area.x - safe.z
 	_money.size = Vector2(300, 46)
-	_money.position = Vector2(right - 84 - 18 - 300, safe.y + 2)
+	_money.position = Vector2(right - 84 - 124 - 300, safe.y + 2)
 	_streak.size = Vector2(300, 28)
-	_streak.position = Vector2(right - 84 - 18 - 300, safe.y + 46)
+	_streak.position = Vector2(right - 84 - 124 - 300, safe.y + 46)
 	_combo.size = Vector2(420, 54)
 	_combo.position = Vector2(right - 420, safe.y + 88)
 	_trick.size = Vector2(420, 34)

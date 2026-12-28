@@ -8,6 +8,8 @@ signal restart_pressed
 signal map_pressed
 signal places_pressed
 signal models_pressed
+signal city_map_pressed
+signal test_pressed
 
 var _title: Label
 var _buttons := {}
@@ -28,7 +30,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 9)
 	center.add_child(column)
 	_title = UiStyle.label(56, UiStyle.YELLOW)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -39,9 +41,10 @@ func _ready() -> void:
 	var left := VBoxContainer.new()
 	var right := VBoxContainer.new()
 	for side: VBoxContainer in [left, right]:
-		side.add_theme_constant_override("separation", 10)
+		side.add_theme_constant_override("separation", 8)
 		row.add_child(side)
 	_add(left, "resume", UiStyle.PINK, resume_pressed.emit)
+	_add(left, "city_map", UiStyle.YELLOW.darkened(0.25), city_map_pressed.emit)
 	_add(left, "recover", UiStyle.TEAL, recover_pressed.emit)
 	_add(left, "restart", UiStyle.TEAL, restart_pressed.emit)
 	_add(left, "places", UiStyle.YELLOW.darkened(0.25), places_pressed.emit)
@@ -56,6 +59,7 @@ func _ready() -> void:
 	_add(right, "radio", UiStyle.TEAL, func() -> void: GameSettings.radio = not GameSettings.radio)
 	_add(right, "language", UiStyle.TEAL, func() -> void:
 		GameSettings.language = "en" if GameSettings.language == "es" else "es")
+	_add(right, "test", UiStyle.PINK, test_pressed.emit)
 	_record = UiStyle.label(22, UiStyle.YELLOW)
 	_record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_record)
@@ -86,6 +90,8 @@ func apply_settings() -> void:
 		"recover": tr("MENU_RECOVER"),
 		"restart": tr("MENU_RESTART"),
 		"places": tr("MENU_PLACES"),
+		"city_map": tr("MENU_CITY_MAP"),
+		"test": tr("MENU_TEST"),
 		"map": tr("MENU_TO_CITY" if GameSettings.practice else "MENU_TO_PRACTICE"),
 		"models": tr("MENU_MODELS"),
 		"stats": tr("MENU_STATS") % (on if GameSettings.show_stats else off),
@@ -98,14 +104,15 @@ func apply_settings() -> void:
 	for key: String in texts:
 		(_buttons[key] as Button).text = texts[key]
 	_record.text = tr("MENU_RECORD") % [SaveGame.trips, SaveGame.best_trip, SaveGame.best_streak, SaveGame.best_combo]
-	(_buttons.places as Button).visible = not GameSettings.practice
+	for key: String in ["places", "city_map", "test"]:
+		(_buttons[key] as Button).visible = not GameSettings.practice
 	if visible:
 		_info.text = DeviceReport.text().replace("\n", "   ")
 
 
 func _add(parent: Control, key: String, color: Color, action: Callable) -> void:
-	var button := UiStyle.button(28, color)
-	button.custom_minimum_size = Vector2(420, 50)
+	var button := UiStyle.button(26, color)
+	button.custom_minimum_size = Vector2(420, 48)
 	button.pressed.connect(func() -> void:
 		action.call()
 		if key in ["stats", "quality", "steering", "sound", "radio", "language"]:

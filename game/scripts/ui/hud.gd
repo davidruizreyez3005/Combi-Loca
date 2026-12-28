@@ -3,6 +3,7 @@ extends Control
 ## Speed, a status line with performance numbers, and the pause button.
 
 signal pause_pressed
+signal map_pressed
 
 const WINDOW_SECONDS := 5.0
 
@@ -16,6 +17,7 @@ var _speed: Label
 var _state: Label
 var _stats: Label
 var _pause: Button
+var _map: Button
 var _street: Label
 var _credit: Label
 var _revs := RevCounter.new()
@@ -38,13 +40,17 @@ func _ready() -> void:
 	_pause.text = "II"
 	_pause.focus_mode = Control.FOCUS_NONE
 	_pause.pressed.connect(pause_pressed.emit)
+	_map = UiStyle.button(20, UiStyle.INK)
+	_map.text = tr("HUD_MAP")
+	_map.focus_mode = Control.FOCUS_NONE
+	_map.pressed.connect(map_pressed.emit)
 	_street = UiStyle.label(30)
 	_street.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_credit = UiStyle.label(14)
 	_credit.text = "© OpenStreetMap contributors"
 	_credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_revs)
-	for node: Control in [_stats, _speed, _state, _pause, _street, _credit]:
+	for node: Control in [_stats, _speed, _state, _pause, _map, _street, _credit]:
 		add_child(node)
 	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -56,6 +62,8 @@ func _ready() -> void:
 func apply_settings() -> void:
 	_stats.visible = GameSettings.show_stats
 	_state.text = tr("HUD_DRIFT")
+	_map.text = tr("HUD_MAP")
+	_map.visible = not GameSettings.practice
 
 
 func _layout() -> void:
@@ -64,10 +72,13 @@ func _layout() -> void:
 	_stats.position = Vector2(safe.x, safe.y)
 	_pause.size = Vector2(84, 76)
 	_pause.position = Vector2(area.x - safe.z - 84, safe.y)
-	_speed.size = Vector2(400, 80)
-	_speed.position = Vector2(area.x * 0.5 - 200, area.y - safe.w - 100)
+	_map.size = Vector2(96, 76)
+	_map.position = Vector2(area.x - safe.z - 84 - 106, safe.y)
+	# Beside the vehicle, never in front of it.
+	_speed.size = Vector2(310, 80)
+	_speed.position = Vector2(area.x * 0.5 - 440, area.y - safe.w - 128)
 	_revs.size = Vector2(210, 40)
-	_revs.position = Vector2(area.x * 0.5 - 330, area.y - safe.w - 66)
+	_revs.position = Vector2(area.x * 0.5 - 390, area.y - safe.w - 48)
 	_credit.size = Vector2(400, 20)
 	_credit.position = Vector2(area.x * 0.5 - 200, area.y - safe.w - 18)
 	_street.size = Vector2(640, 40)

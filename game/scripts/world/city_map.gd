@@ -6,6 +6,13 @@ extends Node3D
 const DATA_PATH := "res://data/world/neza/"
 const LOAD_DISTANCE := 320.0
 const DROP_DISTANCE := 400.0
+## At high speed, streets up to this much farther ahead load too. Must fit inside DROP_DISTANCE.
+const LOOK_AHEAD := 60.0
+## Pieces that enter the scene each second. A slow phone puts in more per frame, up to PIECES_MOST,
+## or the streets would come too late for a fast vehicle.
+const PIECES_PER_SECOND := 60.0
+const PIECES_MOST := 3
+const PIECE_MILLISECONDS := 7
 ## Detail distance for low, medium and high graphics.
 const DETAIL := [0.75, 1.0, 1.45]
 ## Landmarks are seen from this many times their size.
@@ -37,7 +44,8 @@ var _builders := {}
 var _task := -1
 var _task_key := Vector2i.ZERO
 var _task_builder: ChunkBuilder
-var _queue: Array[Callable] = []
+## Pieces that wait to enter the scene, as [chunk node, what to do].
+var _queue: Array = []
 var _sign_labels: Array[Node3D] = []
 var _sign_timer := 0.0
 var _look := 0.0
@@ -80,7 +88,8 @@ func _process(delta: float) -> void:
 	_look -= delta
 	if not _queue.is_empty() or _look <= 0.0:
 		_look = 0.12
-		_update_chunks(at)
+		var ahead := focus.linear_velocity * Vector3(1, 0, 1) * 1.5
+		_update_chunks(at, false, at + ahead.limit_length(LOOK_AHEAD), clampi(ceili(delta * PIECES_PER_SECOND - 0.3), 1, PIECES_MOST))
 	crowd.update(delta, at, _people_near, focus)
 	_sign_timer -= delta
 	if _sign_timer <= 0.0:
@@ -127,6 +136,16 @@ func closest_source(at: Vector3, kind: String, reach: float) -> Variant:
 ## True when the streets at a position are in the scene.
 func is_loaded(at: Vector2) -> bool:
 	return _chunks.has(_key(Vector3(at.x, 0, at.y)))
+
+
+## Meters of street that are ready in the direction of travel, up to 300.
+func street_ahead(at: Vector3, velocity: Vector3) -> float:
+	var way := Vector2(velocity.x, velocity.z).normalized()
+	var here := Vector2(at.x, at.z)
+	var away := 0.0
+	while away < 300.0 and (is_loaded(here + way * away) or not _known.has(_key(at + Vector3(way.x, 0, way.y) * away))):
+		away += 10.0
+	return away
 
 
 ## The posts of the traffic lights around a place.
@@ -220,25 +239,28 @@ static func _distance(key: Vector2i, at: Vector3) -> float:
 	return nearest.distance_to(Vector2(at.x, at.z))
 
 
-## One step of streaming. Returns true when everything near is in the scene.
-func _update_chunks(at: Vector3, hurry := false) -> bool:
-	if not _queue.is_empty():
-		# While loading there is time for many pieces; while driving, one per frame.
-		var stop := Time.get_ticks_msec() + (12 if hurry else 0)
-		while not _queue.is_empty():
-			(_queue.pop_front() as Callable).call()
-			if Time.get_ticks_msec() >= stop:
-				break
-		return false
+## One step of streaming. "ahead" is where the vehicle will be soon, and "pieces" is how many can
+## enter the scene now. Returns true when everything near is in the scene.
+func _update_chunks(at: Vector3, hurry := false, ahead := at, pieces := 1) -> bool:
+	# While loading there is time for many pieces; while driving, for few.
+	var stop := Time.get_ticks_msec() + (12 if hurry else PIECE_MILLISECONDS)
+	while not _queue.is_empty() and (hurry or pieces > 0):
+		(_queue.pop_front()[1] as Callable).call()
+		pieces -= 1
+		if Time.get_ticks_msec() >= stop:
+			break
 	for key: Vector2i in _chunks.keys():
 		if _distance(key, at) > DROP_DISTANCE:
-			(_chunks[key] as Node3D).queue_free()
+			var gone: Node3D = _chunks[key]
+			_queue = _queue.filter(func(piece: Array) -> bool: return piece[0] != gone)
+			gone.queue_free()
 			_chunks.erase(key)
 			_builders.erase(key)
 			_collect_potholes()
 			return false
+	# The next chunk gets ready in its thread while the last one enters the scene.
 	if _task >= 0:
-		if WorkerThreadPool.is_task_completed(_task):
+		if _queue.is_empty() and WorkerThreadPool.is_task_completed(_task):
 			WorkerThreadPool.wait_for_task_completion(_task)
 			_task = -1
 			if _task_builder.data == null:
@@ -246,18 +268,21 @@ func _update_chunks(at: Vector3, hurry := false) -> bool:
 			else:
 				_insert(_task_key, _task_builder)
 			_task_builder = null
-		return false
+		if _task >= 0:
+			return false
 	var next := Vector2i.ZERO
 	var closest := LOAD_DISTANCE
 	var middle := _key(at)
 	for x in range(middle.x - 2, middle.x + 3):
 		for z in range(middle.y - 2, middle.y + 3):
 			var key := Vector2i(x, z)
-			if _known.has(key) and not _chunks.has(key) and _distance(key, at) < closest:
-				closest = _distance(key, at)
-				next = key
+			if _known.has(key) and not _chunks.has(key):
+				var away := minf(_distance(key, ahead), _distance(key, at) + LOOK_AHEAD * 0.5)
+				if away < closest:
+					closest = away
+					next = key
 	if closest == LOAD_DISTANCE:
-		return true
+		return _queue.is_empty()
 	_task_key = next
 	_task_builder = ChunkBuilder.new()
 	var path := DATA_PATH + "chunk_%d_%d.bin" % [next.x, next.y]
@@ -275,13 +300,13 @@ func _insert(key: Vector2i, builder: ChunkBuilder) -> void:
 	_chunks[key] = holder
 	_builders[key] = builder
 	_collect_potholes()
-	_queue.append(_add_floor.bind(holder))
+	_queue.append([holder, _add_floor.bind(holder)])
 	for solid: Array in [[ArcadeVehicle.LAYER_GROUND, builder.ground_faces],
 			[ArcadeVehicle.LAYER_WALL, builder.wall_faces], [ArcadeVehicle.LAYER_POST, builder.post_faces]]:
 		if not solid[1].is_empty():
-			_queue.append(_add_solid.bind(holder, solid[0], solid[1]))
+			_queue.append([holder, _add_solid.bind(holder, solid[0], solid[1])])
 	for part in builder.parts:
-		_queue.append(_add_part.bind(holder, part))
+		_queue.append([holder, _add_part.bind(holder, part)])
 	# The nodes own the data now.
 	builder.parts = []
 	builder.ground_faces = PackedVector3Array()

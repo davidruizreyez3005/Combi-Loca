@@ -21,6 +21,29 @@ MENU_TO_CITY,Ir a las calles de Neza,Go to the streets of Neza
 MENU_PLACES,Ir a un lugar,Go to a place
 PLACES_TITLE,¿A dónde vamos?,Where to?
 PLACES_BACK,Regresar,Back
+MENU_CITY_MAP,Mapa de Neza,Map of Neza
+MENU_TEST,Probar este celular,Test this phone
+HUD_MAP,MAPA,MAP
+MAP_TITLE,Neza completa,All of Neza
+MAP_WAIT,Desdoblando el mapa…,Unfolding the map…
+MAP_BACK,Regresar,Back
+MAP_ME,¿Dónde ando?,Where am I?
+MAP_ALL,Ver todo Neza,See all of Neza
+MAP_GO,Ir ahí,Go there
+TEST_RUNNING,Prueba del celular: %d de %d. Toca la pantalla para parar.,Phone test: %d of %d. Tap the screen to stop.
+TEST_TITLE,Prueba del celular,Phone test
+TEST_PLACE,Lugar,Place
+TEST_FPS,FPS,FPS
+TEST_SLOW,Lentos,Slow
+TEST_MS,Física / Lógica / Dibujo ms,Physics / Logic / Drawing ms
+TEST_DRAWS,Dibujos,Draws
+TEST_TRIANGLES,Triángulos,Triangles
+TEST_THOUSAND,%d mil,%d k
+TEST_TURBO,con El Sonido,with El Sonido
+TEST_MEMORY,Memoria,Memory
+TEST_LOAD,Carga,Loading
+TEST_STREET,Calle lista,Street ready
+TEST_PLEASE,Toma una captura de esta tabla y mándamela.,Please take a screenshot of this table and send it to me.
 MENU_MODELS,Ver los modelos,See the models
 CREDIT_MAP,"Mapa: © OpenStreetMap contributors, licencia ODbL. openstreetmap.org/copyright","Map: © OpenStreetMap contributors, ODbL license. openstreetmap.org/copyright"
 VIEWER_BACK,Volver,Back

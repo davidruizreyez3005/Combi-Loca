@@ -21,6 +21,7 @@ static func register_actions() -> void:
 	_action("sonido", [KEY_SHIFT, KEY_E], [JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER])
 	_action("recover", [KEY_R], [JOY_BUTTON_Y])
 	_action("radio", [KEY_T], [JOY_BUTTON_DPAD_UP])
+	_action("map", [KEY_M], [JOY_BUTTON_BACK])
 	_action("pause", [KEY_ESCAPE], [JOY_BUTTON_START])
 
 

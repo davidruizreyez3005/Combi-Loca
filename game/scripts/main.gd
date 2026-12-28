@@ -10,6 +10,10 @@ extends Node3D
 
 var ready_to_play := false
 var _places: PlacesMenu
+var _map: MapScreen
+var _test: PhoneTest
+var _test_label: Label
+var _results: TestResults
 ## A CityMap or a TestBlock. Both have build, spawn, potholes and pothole_depth.
 var _world: Node3D
 var _viewer: ModelViewer
@@ -23,6 +27,8 @@ var ramps: Ramps
 var radio: Radio
 var _visual: VehicleVisual
 var _pacer: FramePacer
+## Only the automatic checks change this, to make the phone test shorter.
+var test_seconds := -1.0
 
 
 func _ready() -> void:
@@ -89,6 +95,9 @@ func _ready() -> void:
 	_menu.places_pressed.connect(_open_places)
 	_menu.map_pressed.connect(_change_map)
 	_menu.models_pressed.connect(_open_viewer)
+	_menu.city_map_pressed.connect(_open_map)
+	_menu.test_pressed.connect(_start_test)
+	_hud.map_pressed.connect(_open_map)
 	GameSettings.apply(get_tree())
 	_loading.close()
 	_hud.show()
@@ -148,6 +157,8 @@ func _physics_process(_delta: float) -> void:
 	# On a roof, or on its side: no wheel on the street and no way out.
 	if _vehicle.air_time > 2.2 and _vehicle.linear_velocity.length() < 3.0:
 		_recover()
+	if _test != null:
+		return
 	_vehicle.steer = Controls.steer()
 	_vehicle.throttle = Controls.strength("gas")
 	_vehicle.brake = Controls.strength("brake")
@@ -158,9 +169,18 @@ func _physics_process(_delta: float) -> void:
 		_sound.honk()
 
 
+func _input(event: InputEvent) -> void:
+	# Any touch or button ends the phone test.
+	if _test != null and _test.running and event.is_pressed() and not event is InputEventMouseMotion:
+		_test.stop()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if ready_to_play and event.is_action_pressed("pause"):
 		_set_paused(true)
+	elif ready_to_play and event.is_action_pressed("map"):
+		_open_map()
 	elif ready_to_play and event.is_action_pressed("recover"):
 		_recover()
 	elif ready_to_play and event.is_action_pressed("radio"):
@@ -177,6 +197,10 @@ func _notification(what: int) -> void:
 			_close_viewer()
 		elif _places != null:
 			_close_places()
+		elif _map != null:
+			_close_map()
+		elif _results != null:
+			_close_results()
 		else:
 			_set_paused(not get_tree().paused)
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
@@ -184,8 +208,11 @@ func _notification(what: int) -> void:
 
 
 func _set_paused(paused: bool) -> void:
-	if _viewer != null or _places != null:
+	if _viewer != null or _places != null or _map != null or _results != null:
 		return
+	# The phone went to sleep, or someone called: the numbers would be wrong.
+	if paused and _test != null:
+		_test.stop()
 	_touch.release_all()
 	_touch.visible = not paused
 	_hud.visible = not paused
@@ -239,6 +266,72 @@ func _close_places() -> void:
 	_menu.open()
 
 
+## The map of the whole city. The game stays paused behind it.
+func _open_map() -> void:
+	if not _world is CityMap or _map != null or _test != null:
+		return
+	if not get_tree().paused:
+		_set_paused(true)
+	_menu.hide()
+	_map = MapScreen.new()
+	$UI.add_child(_map)
+	_map.setup(_world.places(), fares.graph, _vehicle, fares)
+	_map.chosen.connect(func(place: Dictionary) -> void:
+		_map.queue_free()
+		_map = null
+		await move_to(CityMap.stop_of(place))
+		_set_paused(false))
+	_map.closed.connect(_close_map)
+
+
+func _close_map() -> void:
+	_map.queue_free()
+	_map = null
+	_set_paused(false)
+
+
+## The game drives by itself through the heaviest places and shows how this phone does.
+func _start_test() -> void:
+	if not _world is CityMap or _test != null:
+		return
+	_set_paused(false)
+	_touch.hide()
+	fare_hud.hide()
+	# The sharpness of the settings, also when the game lowered it before.
+	_pacer.may_change = false
+	GameSettings.apply(get_tree())
+	_test_label = UiStyle.label(26, UiStyle.YELLOW)
+	_test_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_test_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_test_label.offset_top = 70
+	$UI.add_child(_test_label)
+	_test = PhoneTest.new()
+	add_child(_test)
+	_test.setup(self)
+	_test.progressed.connect(func(number: int, total: int) -> void:
+		_test_label.text = tr("TEST_RUNNING") % [number, total])
+	_test.finished.connect(_show_results)
+	_test.run(test_seconds)
+
+
+func _show_results(results: Array) -> void:
+	_test.queue_free()
+	_test = null
+	_test_label.queue_free()
+	_set_paused(true)
+	_menu.hide()
+	_results = TestResults.new()
+	$UI.add_child(_results)
+	_results.setup(results)
+	_results.closed.connect(_close_results)
+
+
+func _close_results() -> void:
+	_results.queue_free()
+	_results = null
+	_menu.open()
+
+
 ## Jump to a landmark: load the streets there first, then put the vehicle down.
 func _travel(place: Dictionary) -> void:
 	_places.queue_free()
@@ -264,7 +357,7 @@ func move_to(where: Transform3D) -> void:
 		clutter.reset()
 	_loading.close()
 	ready_to_play = true
-	_pacer.may_change = true
+	_pacer.may_change = _test == null
 
 
 ## Look at every model. The game stays paused behind it.

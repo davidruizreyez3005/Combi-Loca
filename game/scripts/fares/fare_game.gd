@@ -699,10 +699,12 @@ func _turn_arrow(delta: float) -> void:
 	_arrow_turn = lerp_angle(_arrow_turn, wanted, 1.0 - exp(-9.0 * delta))
 	# The same place on the screen, whatever the camera lens does.
 	var high := tan(deg_to_rad(_camera.fov * 0.5)) * 1.5
-	var size := high * 0.34 * (1.0 + 0.05 * sin(_time * 6.0)) * (1.0 if ride != null else 0.72)
+	# Smaller and higher at speed, because it stands in front of the road.
+	var fast := smoothstep(9.0, 22.0, _vehicle.linear_velocity.length())
+	var size := high * lerpf(0.34, 0.22, fast) * (1.0 + 0.05 * sin(_time * 6.0)) * (1.0 if ride != null else 0.72)
 	# The arrow is drawn standing up. Lay it back, so that it points into the picture.
 	var pose := Basis(Vector3.RIGHT, deg_to_rad(46.0)) * Basis(Vector3.UP, _arrow_turn) * Basis(Vector3.RIGHT, deg_to_rad(-90.0))
-	_arrow.global_transform = view.orthonormalized() * Transform3D(pose * Basis.from_scale(Vector3.ONE * size), Vector3(0, high * 0.42, -1.5))
+	_arrow.global_transform = view.orthonormalized() * Transform3D(pose * Basis.from_scale(Vector3.ONE * size), Vector3(0, high * lerpf(0.42, 0.47, fast), -1.5))
 
 
 func _animate(delta: float) -> void:

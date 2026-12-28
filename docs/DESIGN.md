@@ -24,8 +24,8 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 ## Technical approach
 
 - **World:** a Python tool turns OpenStreetMap data into 250 m chunks in local meters. The baked files are committed.
-  The game loads chunks around the player on a background thread. The city is 62.7 km², in 1,361 chunks with a strip of scenery around it
-  and one real street outside, which leads to the Cabeza de Juárez.
+  The game loads chunks around the player on a background thread. The city is 62.7 km², in 1,362 chunks with a strip of scenery around it
+  and two real streets outside: one leads to the Cabeza de Juárez, and 1 km of Periférico joins the north and the south.
 - **Walls:** the map says if a building is a school, a shop, a factory, a church or homes, and `wall_kit.gd` draws a facade for each kind.
 - **Start:** Android shows its own short screen with our icon, then Godot shows the cover, then the loading screen shows the same cover with a progress bar.
 - **Sound:** `city_sound.gd` plays far traffic, birds where there are trees, carts and speaker walls where they stand, and the bells of the Cathedral.
@@ -42,6 +42,12 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
   lanes and traffic lights. Traffic, the arrow, the distances and the passengers all use it.
 - **Traffic:** 7, 11 or 16 cars around the player, by graphics quality. They follow lanes, lights and each other without
   a physics body, so they are cheap. On a PC all of them take 0.1 ms per frame.
+- **Streaming:** chunks up to 320 m away are loaded. A slow phone puts more pieces into each frame, so even at 158 km/h and 20 FPS
+  the streets are ready 200 m ahead or more. A test checks this in the heaviest part of the city.
+- **Camera:** from 30 km/h on it climbs, and from 80 km/h it looks over the speakers, so the road ahead is always visible.
+- **Resolution:** when the game is slow it tries fewer 3D pixels twice, and keeps them only if the phone really gets faster.
+- **Map screen:** all the streets of `roads.bin` as four meshes, and outlines from `overview.json`.
+- **Phone test:** `phone_test.gd` drives through the heaviest places, found with `tools/build/map_audit.gd`, and shows a table.
 - **Clock:** the time comes from the legal driving distance, so a shortcut always saves time. A test driver with the
   same controls as you has to deliver a passenger in every build.
 - **Passengers** talk in Spanish. In English there are subtitles below.
@@ -67,7 +73,7 @@ tools/osm/           map download and baking tool
 
 | Risk | Plan |
 |---|---|
-| The test phone is entry-level, below the mid-range target, and the whole city at 1:1 is unproven on it. | Tight budgets for triangles, draw calls and shadows. The whole map now loads in pieces, with the same amount of detail on screen as before. Your phone decides. |
+| The test phone is entry-level, below the mid-range target. It ran 0.7.0 at 46 FPS near the Coyote; the rest of the city is not measured yet. | Tight budgets for triangles, draw calls and shadows. The whole map now loads in pieces, with the same amount of detail on screen as before. The phone test in the pause menu measures the heaviest places. |
 | APK size grows with the baked map. The empty APK is 27 MB. | Compact binary chunks: the whole city takes about 24 MB. |
 | Public map servers can be overloaded. Overpass returned errors on 27 December 2026. | Several servers, small requests, a local cache, and committed baked data. |
 | OpenStreetMap may lack building footprints, heights or street names. | Fill with procedural houses, never with invented streets. List every gap in `VERIFY.md`. |

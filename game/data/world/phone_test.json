@@ -1,0 +1,15 @@
+{
+	"about": "Places of the phone test, chosen with tools/build/map_audit.gd: the start, the heaviest ones, a landmark, and the fastest street. Positions are x and z in map meters. The test drives from there on real streets.",
+	"seconds": 11,
+	"settle": 1.5,
+	"trip": [600, 1300],
+	"places": [
+		{"at": [-110, -3]},
+		{"at": [3625, 1375]},
+		{"at": [5375, 2875]},
+		{"at": [-2375, -9875]},
+		{"at": [-3375, -10375]},
+		{"at": [990, -850]},
+		{"at": [-2100, -4150], "turbo": true}
+	]
+}

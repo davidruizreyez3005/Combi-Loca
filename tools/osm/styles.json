@@ -16,7 +16,8 @@
 	"props": {"sedan": [1.7, 3.9], "taxi": [1.6, 3.7], "pickup": [1.8, 4.6], "mototaxi": [1.3, 2.7], "bicitaxi": [1.2, 2.6], "combi": [2.1, 4.7], "combi_ruta": [2.1, 4.8], "microbus": [2.4, 6.3], "gas_truck": [2.0, 6.0], "plants": [1.2, 0.5], "trash_bags": [1.2, 0.9], "tires": [0.8, 0.8], "gas_cylinder": [0.5, 0.5], "tamales_cart": [1.9, 1.0], "bench": [1.7, 0.6], "taco_stand": [2.4, 1.2], "stall_fruit": [2.9, 1.4], "stall_clothes": [2.9, 1.4], "bus_stop": [3.8, 0.5], "street_lamp": [0.4, 0.4], "totem": [0.9, 0.9], "gas_station": [14, 10], "paletas_cart": [1.5, 0.9], "kiosk": [6.6, 6.6], "sound_wall": [8.2, 2.8], "cake": [1.0, 1.0], "pozole": [0.9, 0.9], "mexibus": [4.7, 48.0]},
 	"parked": ["sedan", "sedan", "sedan", "sedan", "sedan", "sedan", "taxi", "taxi", "taxi", "taxi", "pickup", "pickup", "pickup", "mototaxi", "mototaxi", "bicitaxi", "bicitaxi", "combi", "combi_ruta", "combi_ruta", "microbus", "gas_truck", "taco_stand", "taco_stand"],
 	"on_sidewalk": ["plants", "plants", "trash_bags", "tires", "gas_cylinder", "tamales_cart", "paletas_cart", "bench"],
-	"annexes": [{"street": "Calle Juan Cristomo Bonilla", "side": 42, "at": [-1077.9, 1922.6], "radius": 170}],
+	"annexes": [{"street": "Calle Juan Cristomo Bonilla", "side": 42, "at": [-1077.9, 1922.6], "radius": 170},
+		{"ways": [186448832, 1070470889, 186260351, 843711564, 1070470890, 394234002], "side": 42}],
 	"landmarks": [
 		{"id": "coyote", "pad": 10.2, "way": 1029472870, "face": 295, "clear": 13, "view": 34, "stop": [-110.1, -3.4, -115.3]},
 		{"id": "estatua_neza", "pad": 4.0, "way": 1029472871, "face": 209, "clear": 9, "view": 15},

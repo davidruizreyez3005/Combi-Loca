@@ -21,6 +21,7 @@ stand where the map has them, with parody names such as Banco Maya, Xoox and Pem
 | Rev the engine and launch | FRENO and PÍSALE together, then let go of FRENO | Both triggers, then let go of the left one | S and W, then let go of S |
 | Horn | PITO | X or left stick click | H |
 | Radio on or off | Pause menu | D-pad up | T |
+| Map of Neza | MAPA | Back / Select | M |
 | Pause | II or the Back button | Start | Esc |
 
 A thumb between PÍSALE and DERRAPE presses both. The pause menu can change the steering

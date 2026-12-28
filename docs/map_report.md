@@ -7,8 +7,8 @@ Data: © OpenStreetMap contributors, Open Database License 1.0.
 ## From OpenStreetMap
 
 - The municipality: 62.7 km²
-- 1509 km of streets, 1693 different names
-- 19886 mapped buildings, 936 camellones, parks and islands
+- 1511 km of streets, 1693 different names
+- 19892 mapped buildings, 937 camellones, parks and islands
 - 133 traffic lights
 
 ## Businesses and public places
@@ -84,17 +84,17 @@ The positions are from OpenStreetMap. The names are parodies from `tools/osm/pla
 
 ## Generated, not from the map
 
-- 205970 houses, along the real blocks
-- 22598 trees, palms and bushes, 42400 poles, 1363 topes, 2320 potholes
-- 31973 parked vehicles, stalls and things on the sidewalk, 29961 people
+- 205861 houses, along the real blocks
+- 22817 trees, palms and bushes, 42403 poles, 1331 topes, 2275 potholes
+- 31983 parked vehicles, stalls and things on the sidewalk, 29849 people
 
 These numbers include a strip of scenery 300 m wide outside the municipality.
 
 ## Please verify
 
-Widths of streets are estimates. 2 of 5969 pieces of street have a width in OpenStreetMap. The others use 7.0 m of asphalt for residential streets, and 2.0 m sidewalks.
+Widths of streets are estimates. 2 of 5982 pieces of street have a width in OpenStreetMap. The others use 7.0 m of asphalt for residential streets, and 2.0 m sidewalks.
 
-43 pieces of street are bridges. The game draws them on the ground for now.
+44 pieces of street are bridges. The game draws them on the ground for now.
 
 ### Blocks that are too wide
 
@@ -179,8 +179,8 @@ A normal block is about 40 m wide. These are much wider and the map has nothing 
 
 Written by `tools/osm/graph.py`. Traffic and routes use it.
 
-- 2 separate networks: the north connects to the south only through streets outside the municipality
-- 14543 pieces of street, 1338 km, 9184 crossings and ends
+- One network: you can drive from any street to any other. The north and the south join on 1 km of Periférico, outside the municipality
+- 14540 pieces of street, 1339 km, 9182 crossings and ends
 - 293 km are one-way in the map
 - 127 crossings have traffic lights
 - 17 km are left out, because in the map you cannot get there and back. Private streets, alleys and bus lanes are left out too. You can drive on all of them, but there is no traffic.

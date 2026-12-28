@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test runner. Groups: basics, driving, city, models, fares. Without a group it
+## Headless test runner. Groups: basics, driving, city, models, whole, fares. Without a group it
 ## runs all of them. Run it with tools/build/run_tests.sh, which also fails
 ## the build on script errors that would not change the exit code.
 
@@ -31,6 +31,8 @@ func _run() -> void:
 		await _test_game()
 	if runs.call("city"):
 		await _test_city()
+	if runs.call("whole"):
+		await _test_whole_city()
 	if runs.call("fares"):
 		_test_style()
 		_test_save()
@@ -38,6 +40,7 @@ func _run() -> void:
 		_test_road_graph()
 		_test_gearbox()
 		_test_voices()
+		_test_pacer()
 		await _test_fares()
 	_check(_checks > 0, "some tests ran")
 	if _failures == 0:
@@ -938,5 +941,141 @@ func _test_fares() -> void:
 			await physics_frame
 		_check(fares.ride == null and fares.streak == 0, "too late: the passenger gets off and the streak ends")
 	await _test_madness(main)
+	main.queue_free()
+	await process_frame
+
+
+## The 3D resolution only goes down when that makes the phone faster.
+func _test_pacer() -> void:
+	var pacer := FramePacer.new()
+	root.add_child(pacer)
+	var best := GameSettings.resolution()
+	for saves: float in [0.0, 0.2]:
+		pacer.apply_settings()
+		pacer.fps = 40.0
+		for look in 12:
+			var sharp := root.scaling_3d_scale > best - 0.01
+			pacer.fps = 40.0 if sharp else 40.0 / (1.0 - saves)
+			pacer._adapt()
+			if look > 5 and pacer._tries.is_empty():
+				break
+		if saves == 0.0:
+			_check(is_equal_approx(pacer.scale, best), "the picture stays sharp when fewer pixels do not help")
+			_check(is_equal_approx(root.scaling_3d_scale, best), "a useless try goes back to the sharp picture")
+		else:
+			_check(pacer.scale < best, "fewer pixels when they help")
+	GameSettings.apply(self)
+	pacer.queue_free()
+
+
+## Milestone 4: one connected city, streets that are always ready, the map and the phone test.
+func _test_whole_city() -> void:
+	GameSettings.practice = false
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	while not main.ready_to_play:
+		await process_frame
+	main.set_physics_process(false)
+	var graph: RoadGraph = main.fares.graph
+	var city: CityMap = main._world
+	var car: ArcadeVehicle = main._vehicle
+	var parts := {}
+	for number in graph.part:
+		parts[number] = true
+	_check(parts.size() == 1, "every street of Neza connects to every other (%d networks)" % parts.size())
+	# From the Coyote to the far north and back, by the rules of the road.
+	for ends: Array in [[Vector2(-110, -3), Vector2(-2375, -9875)], [Vector2(-2375, -9875), Vector2(-110, -3)]]:
+		var trip := graph.trip_to(ends[1])
+		var meters := graph.remaining(trip, graph.nearest(ends[0]))
+		_check(meters > 9000.0 and meters < 22000.0, "a legal route joins north and south (%.1f km)" % (meters / 1000.0))
+		var route := graph.route_points(trip, graph.nearest(ends[0]), 40000.0)
+		_check(route[route.size() - 1].distance_to(ends[1]) < 90.0, "the route arrives")
+		var missing := 0
+		for point in route:
+			missing += int(not city._known.has(CityMap._key(Vector3(point.x, 0, point.y))))
+		_check(missing == 0, "the whole route is inside the map (%d points outside)" % missing)
+
+	# A slow phone at full turbo speed through the heaviest part of the city.
+	var from := Vector2(3625, 1375)
+	var way := Vector2(-0.43, -0.9).normalized()
+	await main.move_to(Transform3D(Basis.IDENTITY, Vector3(from.x, 0.5, from.y)))
+	car.freeze = true
+	car.process_mode = Node.PROCESS_MODE_DISABLED
+	city.set_process(false)
+	main.traffic.process_mode = Node.PROCESS_MODE_DISABLED
+	var speed := 44.0
+	var least := 999.0
+	for i in 20 * 14:
+		var at := from + way * speed * i / 20.0
+		car.global_position = Vector3(at.x, 0.5, at.y)
+		car.linear_velocity = Vector3(way.x, 0, way.y) * speed
+		var ahead := car.global_position + Vector3(way.x, 0, way.y) * CityMap.LOOK_AHEAD
+		city._update_chunks(car.global_position, false, ahead, CityMap.PIECES_MOST)
+		least = minf(least, city.street_ahead(car.global_position, Vector3(way.x, 0, way.y)))
+		OS.delay_msec(50)
+	_check(least >= 200.0, "at 158 km/h and 20 FPS the streets are ready (%d m ahead)" % roundi(least))
+	city.set_process(true)
+	car.process_mode = Node.PROCESS_MODE_INHERIT
+	car.freeze = false
+	main.traffic.process_mode = Node.PROCESS_MODE_INHERIT
+
+	# From 80 km/h on, the camera sees the street over the speakers.
+	var camera: ChaseCamera = main._camera
+	await main.move_to(city.spawn)
+	var facing := -car.global_basis.z
+	for i in 150:
+		await physics_frame
+		car.linear_velocity = facing * 23.0
+	var eye := camera.global_position - car.global_position
+	var back := Vector2(eye.x, eye.z).length()
+	# The speakers end 2.95 m over the street.
+	var hidden := back * 2.95 / maxf(eye.y - 2.95, 0.01)
+	_check(hidden < 14.0, "the speakers hide only the first %.0f m of the street" % hidden)
+	var horizon := camera.unproject_position(car.global_position + facing * 900.0).y / camera.get_viewport().get_visible_rect().size.y
+	_check(horizon > 0.25 and horizon < 0.45, "the horizon is on the upper half of the screen (%.2f)" % horizon)
+
+	# The map screen.
+	main._open_map()
+	var map: MapScreen = main._map
+	_check(map != null and paused, "the map opens and the game waits")
+	while map._task >= 0:
+		await process_frame
+	_check(map._streets.size() == MapScreen.LAYERS.size(), "the map draws the streets")
+	var segments := 0
+	for mesh in MapScreen._meshes:
+		segments += (mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 6
+	var wanted := 0
+	for many in graph.count:
+		wanted += many - 1
+	_check(segments == wanted, "every street is on the map (%d of %d)" % [segments, wanted])
+	map.size = Vector2(1600, 720)
+	var place: Dictionary = city.places()[3]
+	map.zoom = 0.4
+	map.middle = Vector2(place.x, place.z)
+	map._update_view()
+	var fixed := map.to_map(Vector2(300, 200))
+	map._zoom_at(Vector2(300, 200), 1.5)
+	_check(map.to_map(Vector2(300, 200)).distance_to(fixed) < 0.5, "the map zooms around the finger")
+	map._tap(map.to_screen(Vector2(place.x, place.z)))
+	_check(map.picked.get("id", "") == place.id, "a tap picks a landmark")
+	map.show_everything()
+	_check(Rect2(Vector2.ZERO, map.size).encloses(Rect2(map.to_screen(map._land_low), (map._land_high - map._land_low) * map.zoom)), "all of Neza fits on the screen")
+	main._close_map()
+	_check(not paused, "the game goes on after the map")
+
+	# The phone test, only a second for each place.
+	main.set_physics_process(true)
+	main.test_seconds = 1.0
+	main._start_test()
+	while main._results == null:
+		await process_frame
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PhoneTest.PATH))
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(PhoneTest.SAVED))
+	_check(saved is Dictionary and saved.results.size() == plan.places.size(), "the phone test visits every place")
+	for result: Dictionary in saved.results:
+		_check(result.place != "" and result.memory > 0, "numbers for %s" % result.place)
+	main._close_results()
+	main._set_paused(false)
+	_check(main._test == null and not paused, "the game goes on after the phone test")
 	main.queue_free()
 	await process_frame

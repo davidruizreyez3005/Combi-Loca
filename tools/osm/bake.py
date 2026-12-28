@@ -162,7 +162,7 @@ def run_batch(batch):
     work, jobs = batch
     CITY.layers, CITY.lots, CITY.prop_count = defaultdict(lambda: defaultdict(list)), [], 0
     for index in jobs:
-        CITY.rng = random.Random(f"{work} {index}")
+        CITY.rng = random.Random(f"{work} {CITY.dice(work, index)}")
         getattr(CITY, work)(index)
     return {key: dict(found) for key, found in CITY.layers.items()}, CITY.lots, CITY.prop_count
 
@@ -277,11 +277,15 @@ class Baker:
         self.border = max(polygonize(unary_union(lines)), key=lambda p: p.area)
         # Streets on the border belong to both sides, so all of them can be driven.
         self.area = self.border.buffer(18)
-        # Real streets outside that lead to a landmark next door.
+        # Real streets outside that lead to a landmark next door, or join the north and the south.
         for extra in self.style["annexes"]:
+            ids = {str(way) for way in extra.get("ways", ())}
             lines = [LineString([self.nodes[n.get("ref")] for n in way.findall("nd")]) for way in root.findall("way")
-                     if any(t.get("k") == "name" and t.get("v") == extra["street"] for t in way.findall("tag"))]
-            more = [Point(extra["at"]).buffer(extra["radius"]), *[line.buffer(extra["side"]) for line in lines]]
+                     if way.get("id") in ids
+                     or any(t.get("k") == "name" and t.get("v") == extra.get("street") for t in way.findall("tag"))]
+            more = [line.buffer(extra["side"]) for line in lines]
+            if "at" in extra:
+                more.append(Point(extra["at"]).buffer(extra["radius"]))
             self.area = max(polygons(unary_union([self.area, *more]).buffer(8).buffer(-8)), key=lambda p: p.area)
         self.area = self.area.simplify(3)
         self.region = Polygon(self.area.buffer(MARGIN).simplify(5).exterior)
@@ -403,6 +407,17 @@ class Baker:
         global CITY
         CITY = self
         return multiprocessing.get_context("fork").Pool(os.cpu_count())
+
+    def dice(self, work, index):
+        """Where or what an item is, not its number, because a new street changes the numbers of all the others."""
+        if work == "bake_any_block":
+            spot = self.blocks[index].representative_point()
+            return round(spot.x), round(spot.y)
+        if work == "bake_building":
+            return self.buildings[index]["id"]
+        if work == "bake_road":
+            return self.roads[index]["id"]
+        return self.loose_keys[index] if work == "tidy" else self.keys[index]
 
     def spread(self, work, jobs):
         """Do the same work for many items on all processors, and join the results."""
@@ -1396,7 +1411,27 @@ class Baker:
             "landmarks": [{k: mark[k] for k in ("id", "x", "z", "turn", "stop")} for mark in self.landmarks], "chunks": chunks,
         }
         (out / "index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n")
+        self.write_overview()
         print(f"{len(chunks)} chunks, {total / 1024:.0f} KB")
+
+    def write_overview(self):
+        """Simple outlines for the map screen: the municipality, the big green areas and the water."""
+        def outlines(shapes, smallest):
+            out = []
+            for shape in polygons(unary_union([s.buffer(0) for s in shapes]).intersection(self.border)):
+                line = Polygon(shape.exterior).buffer(6).buffer(-6).simplify(6)
+                for part in polygons(line):
+                    if part.area > smallest:
+                        out.append([round(v) for point in list(part.exterior.coords)[:-1] for v in point])
+            return out
+        areas = [a for a in self.areas if "building" not in a["tags"]]
+        data = {
+            "attribution": "© OpenStreetMap contributors, Open Database License (ODbL) 1.0",
+            "border": outlines([self.border], 0),
+            "green": outlines([a["shape"] for a in areas if tagged(a, GREEN)], 2500),
+            "water": outlines([a["shape"] for a in areas if a["tags"].get("natural") == "water"], 800),
+        }
+        (self.args.out / "overview.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
 
     def write_report(self):
         count = lambda layer: sum(len(c[layer]) for c in self.layers.values() if layer in c)
