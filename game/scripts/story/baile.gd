@@ -29,6 +29,7 @@ const DANCERS := [18, 28, 50]
 const KINDS := ["chava", "chavo", "senora", "luchador", "quinceanera", "taquero", "estudiante", "abuelito", "enfermera", "skater"]
 ## Who stands on the stage: figure, x and z.
 const CAST := [["sonidero", -1.45, -0.8], ["abuelita", 1.45, -0.8], ["mecanica", -2.55, -1.3], ["don", 2.55, -1.3], ["rotulista", -3.6, -0.8], ["rockero", 3.6, -0.8]]
+const LINES_FROM := 9.0
 const LANES := "PSD"
 ## Seconds around the beat. A phone plays the sound a bit late, so there is a lot of room.
 const PERFECT := 0.11
@@ -437,8 +438,13 @@ func _build_crowd(part: Node3D) -> void:
 		var gap := minf((FENCE - 5.0) / ceilf(many / 6.0), 2.4)
 		var at := Vector3(-3.35 + (i % 6) * 1.34 + random.randf_range(-0.16, 0.16), 0.0, 3.4 + (row + (i % 2) * 0.5) * gap)
 		(_dancers[((i % 6) * 3 + row) % KINDS.size()] as Array).append([at, random.randf() * 0.12, random.randf_range(0.8, 1.2), 1.0 if (i + row) % 2 else -1.0])
+	for group: Array in _dancers:
+		group.sort_custom(func(a: Array, b: Array) -> bool: return a[0].z > b[0].z)
 	for i in KINDS.size():
-		var meshes := _city.crowd.meshes_of(_city.people_kinds().find(KINDS[i]))
+		var meshes := _city.crowd.meshes_of(_city.people_kinds().find(KINDS[i])).duplicate()
+		if GameSettings.quality != GameSettings.Quality.HIGH:
+			# So many at the same time: rounder shapes would cost more than they show.
+			meshes[0] = PersonModels.build(KINDS[i], true).build()
 		for k in 2:
 			var node := MultiMeshInstance3D.new()
 			var group := MultiMesh.new()
@@ -446,6 +452,9 @@ func _build_crowd(part: Node3D) -> void:
 			group.mesh = meshes[k]
 			group.instance_count = (_dancers[i] as Array).size()
 			node.multimesh = group
+			if k == 1 and GameSettings.quality != GameSettings.Quality.HIGH:
+				# In the rows far from the camera nobody sees the lines around the people.
+				group.visible_instance_count = (_dancers[i] as Array).filter(func(who: Array) -> bool: return who[0].z > LINES_FROM).size()
 			node.material_override = Toon.party() if k == 0 else Toon.outline()
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.custom_aabb = AABB(Vector3(-6, -1, 0), Vector3(12, 5, FENCE + 1.0))

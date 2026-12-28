@@ -4,6 +4,7 @@ extends Control
 
 const TALK_TIME := 4.6
 const RESULT_TIME := 2.8
+const WISH_TIME := 7.0
 const PANEL_WIDTH := 430.0
 
 var fares: FareGame
@@ -33,6 +34,10 @@ var _won: Label
 var _won_left := 0.0
 var _refresh := 0.0
 var _hurry := false
+var _wish_step := ""
+var _wish_left := 0.0
+## Where the line with the goal begins: the middle and the top.
+var _line_at := Vector2.ZERO
 var _shown_combo := ""
 
 
@@ -58,6 +63,8 @@ func _ready() -> void:
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for node: Control in [_clock, _goal, _money, _streak, _combo, _trick, _bar, _result, _wish, _won]:
 		add_child(node)
+	UiStyle.strip(_goal)
+	UiStyle.strip(_wish)
 	_make_talk()
 	for sound: String in ["cash", "door", "trick", "lost", "tick", "late"]:
 		var player := AudioStreamPlayer.new()
@@ -170,10 +177,7 @@ func _layout() -> void:
 	var middle := area.x * 0.5
 	_clock.size = Vector2(300, 70)
 	_clock.position = Vector2(middle - 150, safe.y + 30)
-	_goal.size = Vector2(660, 34)
-	_goal.position = Vector2(middle - 330, safe.y + 96)
-	_wish.size = Vector2(660, 30)
-	_wish.position = Vector2(middle - 330, safe.y + 128)
+	_line_at = Vector2(middle, safe.y + 96)
 	_won.size = Vector2(160, 50)
 	_won.position = Vector2(middle + 78, safe.y + 42)
 	_result.size = Vector2(760, 120)
@@ -232,14 +236,21 @@ func _update(ride: FareGame.Ride) -> void:
 		_talk.hide()
 	# The first trips need an explanation. When the arrow points to the story, the story explains.
 	_goal.visible = ride != null or (SaveGame.trips < 2 and _result_left <= 0.0 and not fares.waiting.is_empty() and fares.beacon == Vector3.INF)
-	if ride == null:
-		_goal.text = tr("FARE_HINT")
-	else:
-		_goal.text = "%s · %s" % [place_name(ride), distance_text(fares.meters_left)]
-	_wish.visible = ride != null and ride.wish != ""
+	if _goal.visible:
+		# Without a clock there is room right under the name of the street.
+		UiStyle.write(_goal, tr("FARE_HINT") if ride == null else "%s · %s" % [place_name(ride), distance_text(fares.meters_left)],
+				_line_at.x, _line_at.y - (52.0 if ride == null else 0.0))
+	# The dare is told at the beginning and after every step of it. In between, the road is free.
+	var step := "" if ride == null else "%s%d%s" % [ride.wish, ride.wish_done, ride.goal]
+	if step != _wish_step:
+		_wish_step = step
+		_wish_left = WISH_TIME
+	_wish_left -= 0.1
+	_wish.visible = ride != null and ride.wish != "" and _wish_left > 0.0
 	if _wish.visible:
 		var wish := tr("WISH_" + ride.wish.trim_prefix("STYLE_"))
-		_wish.text = "%s  %s" % [wish, tr("WISH_OK") if ride.wish_done >= ride.wish_count else "%d/%d" % [ride.wish_done, ride.wish_count]]
+		UiStyle.write(_wish, "%s  %s" % [wish, tr("WISH_OK") if ride.wish_done >= ride.wish_count else "%d/%d" % [ride.wish_done, ride.wish_count]],
+				_line_at.x, _line_at.y + 36.0)
 	# The money counts up.
 	if roundi(_shown_money) != SaveGame.money or _money.text == "":
 		_shown_money = move_toward(_shown_money, SaveGame.money, 0.1 * maxf(absf(SaveGame.money - _shown_money) * 3.0, 20.0))

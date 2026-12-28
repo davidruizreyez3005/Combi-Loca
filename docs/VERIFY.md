@@ -95,6 +95,16 @@ The bands, songs and stations are invented. The kinds of music come from these s
 | Estrobo 92, high energy | [La Jornada](https://www.jornada.com.mx/2019/07/27/espectaculos/a10n1esp), [Récord](https://www.record.com.mx/contra/sonideros-del-high-energy-buscan-su-propio-festival-como-el-edc) | They write about the whole city. Was it big in Neza too? |
 | Radio Comadre 1210, boleros | My own guess about kitchens on a Sunday | Does it belong, or is another music missing? |
 
+## Flood zones
+
+The 14 zones come from tables 31 to 44 of the city's risk atlas of 2023. The full list is in [floods.md](floods.md).
+
+- Do these zones match what you know? Is a corner missing that floods every year?
+- Six zones have a side that is not clear: Valle de Aragón 2a Sección, Plazas de Aragón, Las Armas y Prados de Aragón,
+  El Sol, Evolución, and Ampliación Las Águilas with Constitución de 1857 and Manantiales. What is unclear in each is at the end of that list.
+- Evolución is drawn twice as large as the atlas says, because the four streets it names enclose that much.
+- Do the lines about the rain sound like neighbors who help each other?
+
 ## Tianguis
 
 60 of the 62 tianguis in the published list are on their streets. [tianguis.md](tianguis.md) has the table and the 14 stretches that were not found.

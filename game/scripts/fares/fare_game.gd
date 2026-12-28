@@ -71,6 +71,8 @@ var _arrow: MeshInstance3D
 var _arrow_turn := 0.0
 ## The arrow rests while the pay is on the screen.
 var _arrow_rest := 0.0
+## Returns true while news stand where the arrow is.
+var is_covered := func() -> bool: return false
 var _aim := Vector3.ZERO
 var _goal_marker: Node3D
 var _best_left := INF
@@ -884,7 +886,7 @@ func _turn_arrow(delta: float) -> void:
 	var there := _goal_marker.position if course() != null else to
 	var near := Vector2(there.x - _vehicle.global_position.x, there.z - _vehicle.global_position.z)
 	var ahead := near.normalized().dot(Vector2(-view.basis.z.x, -view.basis.z.z).normalized())
-	_arrow.visible = not (near.length() < 42.0 and ahead > 0.6) and _time > _arrow_rest
+	_arrow.visible = not (near.length() < 42.0 and ahead > 0.6) and _time > _arrow_rest and not (course() == null and is_covered.call())
 	var way := to - _vehicle.global_position
 	var wanted := atan2(-way.x, -way.z) - view.basis.get_euler().y
 	_arrow_turn = lerp_angle(_arrow_turn, wanted, 1.0 - exp(-9.0 * delta))
@@ -895,7 +897,7 @@ func _turn_arrow(delta: float) -> void:
 	var size := high * lerpf(0.34, 0.22, fast) * (1.0 + 0.05 * sin(_time * 6.0)) * (1.0 if course() != null else 0.72)
 	# The arrow is drawn standing up. Lay it back, so that it points into the picture.
 	var pose := Basis(Vector3.RIGHT, deg_to_rad(46.0)) * Basis(Vector3.UP, _arrow_turn) * Basis(Vector3.RIGHT, deg_to_rad(-90.0))
-	_arrow.global_transform = view.orthonormalized() * Transform3D(pose * Basis.from_scale(Vector3.ONE * size), Vector3(0, high * lerpf(0.42, 0.47, fast), -1.5))
+	_arrow.global_transform = view.orthonormalized() * Transform3D(pose * Basis.from_scale(Vector3.ONE * size), Vector3(0, high * lerpf(0.37, 0.45, fast), -1.5))
 
 
 func _animate(delta: float) -> void:

@@ -162,6 +162,8 @@ static func _light(key: String) -> void:
 	if key == "sky":
 		material.set_shader_parameter("night", night)
 		material.set_shader_parameter("clouds", rain)
+	elif key == "world":
+		material.set_shader_parameter("night", night)
 	elif key == "ground":
 		material.set_shader_parameter("wet", rain)
 

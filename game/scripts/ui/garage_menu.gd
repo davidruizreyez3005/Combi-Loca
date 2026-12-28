@@ -119,8 +119,10 @@ func _stage() -> Control:
 	view.msaa_3d = Viewport.MSAA_2X
 	frame.add_child(view)
 	var camera := Camera3D.new()
-	camera.fov = 30
-	camera.look_at_from_position(Vector3(0, 2.6, 8.4), Vector3(0, 0.95, 0))
+	camera.fov = 26
+	# First from the front and the side.
+	_table.rotation.y = 2.5
+	camera.look_at_from_position(Vector3(0, 2.6, 8.4), Vector3(0, 1.15, 0))
 	view.add_child(camera)
 	view.add_child(_table)
 	return frame

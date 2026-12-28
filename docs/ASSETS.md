@@ -22,6 +22,7 @@ Every asset added to the game gets a row here. Audio files also get a license fi
 | `game/data/world/neza/*`, `tools/osm/extracts/*` | © OpenStreetMap contributors, downloaded 27 December 2026 and baked by `tools/osm/` | Open Database License 1.0 |
 | `game/data/world/neza/colonias.json`, `tools/osm/extracts/denue_colonias.csv.gz` | Our own calculation with addresses from INEGI, DENUE 11/2026. INEGI did not make or approve it. | [Términos de Libre Uso de INEGI](https://www.inegi.org.mx/inegi/terminos.html), credit required |
 | `game/data/world/neza/tianguis.json`, `tools/osm/tianguis.json` | Days and streets published by the Ayuntamiento de Nezahualcóyotl (SAIMEX 00389/NEZA/IP/2026), read at [Hoy toca tianguis](https://hoytocatianguis.com) | Public facts |
+| `game/data/world/neza/floods.json`, `tools/osm/floods.json` | Zones, streets and depths of the [Atlas de Riesgo de Nezahualcóyotl 2023](https://www.neza.gob.mx/docs/ATLAS%20DE%20RIESGO%202023.pdf), section 5.1.2.3.3. The outlines are our own, on OpenStreetMap streets | Public facts, and Open Database License 1.0 for the outlines |
 
 All names on the signs are invented or parodies of businesses in the map. The emblems, colors and
 lettering are our own, and no real logo was copied. Every parody is one line in
@@ -53,6 +54,9 @@ The sound effects in the game today are placeholders, and the voices are compute
 | Bump | A hand hitting a car door or a sheet of metal, 5 times | `placeholder_thump.wav` |
 
 | City hum | 1 minute at a calm corner, with traffic far away | `placeholder_city_loop.wav` |
+| Rain | 1 minute from a window, and 1 minute under a tin roof | `placeholder_rain_loop.wav` |
+| Thunder | One, from inside the house | `placeholder_thunder.wav` |
+| Water | A bucket thrown on the street, and wheels rolling slowly through a puddle | `placeholder_splash.wav`, `placeholder_wade_loop.wav` |
 | Birds | 1 minute early in the morning under the trees of a camellón | `placeholder_birds_loop.wav` |
 | Dogs | A few barks from a roof, from across the street | `placeholder_dog.wav` |
 | Camotes | The steam whistle of the cart. Ask the seller first. | `placeholder_camotes.wav` |

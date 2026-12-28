@@ -13,14 +13,14 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 | El Sonido | The combo fills a boost meter through your sound system. A big combo triggers a *saludo* to your passenger and crew. |
 | Respeto | One reputation value per colonia. It changes prices, the charge of El Sonido and which vehicles you can buy. Some missions need stars. |
 | Missions | Seven in act 1: take someone, keep a cake whole, chase the gas truck, keep the party alive, win passengers from a rival, collect the family, run for papers. Seven in act 2: collect parts, paint signs faster than they turn gray, shake off tow trucks, collect a band, race El Veloz, bring the neighbors to work, and all of it at once. Seven in act 3: build the stage, announce the baile with a loudspeaker, save the generator, carry pozole, push sleeping trucks away, fetch the flags of your colonias, and play the baile. |
-| Living city | Tianguis close real streets on set days, rain floods intersections, topes and potholes reward knowing the route. |
+| Living city | Tianguis close real streets on set days, rain floods 14 real zones, topes and potholes reward knowing the route. |
 | Vehicles | Bicitaxi, mototaxi, old compact taxi, combi, microbús. Each is a data file with its own handling. |
 
 ## Story
 
 1. **La concesión** (in the game). Doña Cuca's permit is about to be lost, and a company called Movibién wants the street. The story starts on a borrowed bicitaxi, but your combi is free to use from the first minute.
 2. **La banda** (in the game). You build a crew: a mechanic, a sign painter, a rock host and the sonidero. Movibién pushes back with gray paint and tow trucks, and El Veloz changes sides.
-3. **El baile.** Every colonia you helped takes part in the biggest baile in Neza, with your sound system on stage.
+3. **El baile** (in the game). Every colonia you helped takes part in the biggest baile in Neza, with your sound system on stage.
 
 ## Technical approach
 
@@ -49,6 +49,9 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
   vote on each square of 25 m. The result covers 83 % of the municipality.
 - **Tianguis:** `tianguis.py` matches the published list with the streets. `tianguis.gd` builds only the stalls near the player,
   with details up to 33 m, and closes their streets for the routes of the traffic. On a PC this takes 0.02 ms per frame.
+- **Rain:** `floods.py` finds the four streets around each flood zone of the city's risk atlas and checks the area.
+  `rain.gd` draws one flat water surface per zone, only when it is near, and tells the street network which streets are deep, so
+  traffic and the arrow would rather go around. Clouds and wet streets are only colors of the shared materials.
 - **Vehicles:** one JSON file each, with 60 or so numbers. The same physics body changes its shape, weight, wheels, sound and camera.
 - **Camera:** from 30 km/h on it climbs, and from 80 km/h it looks over the speakers, so the road ahead is always visible.
 - **Resolution:** when the game is slow it tries fewer 3D pixels twice, and keeps them only if the phone really gets faster.
@@ -62,7 +65,7 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
   The clock comes from the driving distance, like for passengers. The rival and the gas truck are cars of the normal traffic with a route of their own.
   In every build a test driver with the controls of a player has to finish all 21 missions, and to lose some.
 - **The baile:** `baile.gd` closes one street and builds the stage, the crowd and the lights there. Routes go around the stage.
-  The crowd is one draw call for each kind of person. Night only changes the light colors of the shared materials, so it costs nothing.
+  The crowd is one draw call for each kind of person. Night only changes the light colors of the shared materials and lights some windows, so it costs almost nothing.
   The notes follow the position of the song, not the frames, and the game learns how late the sound of a phone is.
 - **Radio:** `radio.gd` plays six stations from `game/data/radio/stations.json`. The songs are played by code from notes, so nothing is borrowed.
 - **Data files:** vehicles, fares, missions and text live in `game/data/`, so tuning does not need code changes.

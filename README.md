@@ -6,7 +6,7 @@ Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 **Now:** pick up passengers, beat the clock and earn tips with style, in the traffic of the whole
 municipality, with six radio stations of our own. Play the whole story: 21 missions in three acts. Drive five vehicles
 on every mapped street of Neza, earn the respeto of 60 real colonias, cross 60 real tianguis on their real day,
-and collect the postcards of 32 landmarks. The pause menu also has the practice block and a viewer with every model. About 600 real businesses and public places
+and collect the postcards of 32 landmarks. Now and then it rains, and the streets that flood in real life flood here. The pause menu also has the practice block and a viewer with every model. About 600 real businesses and public places
 stand where the map has them, with parody names such as Banco Maya, Xoox and Pemás.
 
 ## Controls
@@ -25,7 +25,8 @@ stand where the map has them, with parody names such as Banco Maya, Xoox and Pem
 | Pause | II or the Back button | Start | Esc |
 
 A thumb between PÍSALE and DERRAPE presses both. The pause menu can change the steering
-to arrows or tilt, and lower the graphics if the game is slow.
+to arrows or tilt, turn off the vibration, and lower the graphics if the game is slow.
+New drivers get a few tips on the way, each one only once.
 
 ## How to earn money
 
@@ -94,6 +95,20 @@ The stations and their songs are in [game/data/radio/stations.json](game/data/ra
 - **Tianguis:** they start on the day your phone says. **Hoy es** in the pause menu changes the day. The traffic goes
   around, and you can drive through the middle. The list and what is missing: [docs/tianguis.md](docs/tianguis.md).
 - **Postales** (pause menu, **Lugares y postales**): drive to a landmark to earn its postcard and a true fact. Jumping there does not count.
+
+## Rain and floods
+
+Every few minutes it can rain for two or three minutes. The streets get slippery, people open their umbrellas, and
+14 real zones fill with 20 to 50 cm of water, as in the city's own risk atlas. **Lluvia** in the pause menu
+chooses between now and then, always and never. The story missions are always dry.
+
+- Passengers pay 25 % more in the rain, and the clock is a little kinder.
+- Water slows you down: the microbús least, the bicitaxi, mototaxi and taxi most. The map shows the flooded streets in blue.
+  If a flood appears on your route, the arrow finds a way around and you get the time for it.
+- Going fast through the water makes a splash, which is style. Next to people it costs respeto.
+
+The weather is in [game/data/weather/rain.json](game/data/weather/rain.json), and how well a vehicle crosses water is
+`wade` in its own file. The zones and what is not sure about them: [docs/floods.md](docs/floods.md).
 
 ## The gearbox
 
@@ -167,6 +182,7 @@ python3 tools/osm/bake.py --extract tools/osm/extracts/neza.osm.gz --relation 56
 python3 tools/osm/graph.py   # the street network for traffic and passengers, always after baking
 python3 tools/osm/tianguis.py   # the street markets, always after graph.py
 python3 tools/osm/colonias.py   # the colonias, only when their data changes
+python3 tools/osm/floods.py   # the flood zones, always after graph.py
 ```
 
 Baking takes about 2 minutes on 4 processors. Street widths, sidewalks, lot sizes, landmark

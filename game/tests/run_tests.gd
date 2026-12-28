@@ -146,11 +146,20 @@ func _test_settings() -> void:
 	GameSettings.quality = GameSettings.Quality.HIGH
 	GameSettings.steering = GameSettings.Steering.ARROWS
 	GameSettings.sound = false
+	GameSettings.vibration = false
+	GameSettings.weather = Rain.Weather.POURING
 	GameSettings.save_file(path)
 	GameSettings.quality = GameSettings.Quality.LOW
 	GameSettings.steering = GameSettings.Steering.PAD
 	GameSettings.sound = true
+	GameSettings.vibration = true
+	GameSettings.weather = Rain.Weather.DRY
 	GameSettings.load_file(path)
+	_check(not GameSettings.vibration and GameSettings.weather == Rain.Weather.POURING, "rain and vibration survive a restart")
+	_check(not Buzz.now(20, 0.5), "without vibration the phone stays still")
+	GameSettings.vibration = true
+	GameSettings.weather = Rain.Weather.DRY
+	_check(Buzz.now(20, 0.5) and not Buzz.now(20, 0.5), "two hits at once are one vibration")
 	_check(GameSettings.quality == GameSettings.Quality.HIGH and not GameSettings.sound
 			and GameSettings.steering == GameSettings.Steering.ARROWS, "settings survive a restart")
 	DirAccess.remove_absolute(path)
@@ -193,6 +202,10 @@ func _start_game(practice: bool) -> Node:
 	while not main.ready_to_play and Time.get_ticks_msec() < stop:
 		await process_frame
 	_check(main.ready_to_play, "the world finishes loading")
+	for i in 3:
+		await process_frame
+	var eye: Vector3 = main._camera.global_position - main._vehicle.global_position
+	_check(eye.y > 1.0 and eye.length() < 14.0, "the first picture is behind the vehicle, not under the street: %s" % eye)
 	return main if main.ready_to_play else null
 
 
@@ -1032,6 +1045,8 @@ func _test_fares() -> void:
 			await physics_frame
 		_check(fares.ride == null and fares.streak == 0, "too late: the passenger gets off and the streak ends")
 	await _test_madness(main)
+	_test_tips(main)
+	_test_menu_fits(main)
 	main.queue_free()
 	await process_frame
 
@@ -1912,3 +1927,38 @@ func _test_rain_pay(main: Node) -> void:
 			prices.append([person.price, person.time])
 	_check(prices.size() == 2 and prices[1][0] > prices[0][0] * 1.15 and prices[1][1] > prices[0][1], "in the rain they pay more and wait longer: %s" % [prices])
 	fares.reset()
+
+
+func _test_tips(main: Node) -> void:
+	var tips: Tips = main.find_children("*", "Tips", true, false)[0]
+	for tip in Tips.ALL:
+		_check(Speech.spanish("TIP_" + tip.to_upper()) != "TIP_" + tip.to_upper(), "there is a text for the tip " + tip)
+	main.fares.reset()
+	main.fares.sonido.stop()
+	main.fares.sonido.charge = 0.0
+	SaveGame.tips = []
+	SaveGame.trips = 3
+	SaveGame.story = []
+	SaveGame.money = 0
+	main.fare_hud.be_quiet()
+	tips._wait = 0.0
+	tips._process(0.1)
+	_check(SaveGame.tips == ["story"] and main.fare_hud.talking(), "a new driver hears about the story: %s" % [SaveGame.tips])
+	tips._process(5.0)
+	_check(SaveGame.tips.size() == 1, "the next advice waits")
+	main.fare_hud.be_quiet()
+	tips._process(100.0)
+	_check(SaveGame.tips.size() == 1, "nothing is said twice")
+	SaveGame.trips = 0
+
+
+func _test_menu_fits(main: Node) -> void:
+	for language: String in ["es", "en"]:
+		TranslationServer.set_locale(language)
+		main._set_paused(true)
+		var menu: PauseMenu = main._menu
+		var column := menu._title.get_parent() as Control
+		_check(column.get_combined_minimum_size().y <= 700.0 and column.get_combined_minimum_size().x < 1300.0,
+				"the pause menu fits on the screen in %s: %s" % [language, column.get_combined_minimum_size()])
+		main._set_paused(false)
+	TranslationServer.set_locale("es")

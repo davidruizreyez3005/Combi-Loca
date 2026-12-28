@@ -12,6 +12,9 @@ var _places: Array = []
 var _vehicle: Node3D
 var _respeto: Respeto
 var _look := 0.0
+## Meters since the game began. The first postcard waits until the player drives.
+var _driven := 0.0
+const FIRST_AFTER := 25.0
 ## Places where the player landed with a jump.
 var _skipped := {}
 
@@ -46,6 +49,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_look = 0.4
 	var here := _vehicle.global_position
+	if _driven < FIRST_AFTER:
+		_driven += (_vehicle as RigidBody3D).linear_velocity.length() * 0.4
+		return
 	for place: Dictionary in _places:
 		if place.id in SaveGame.postcards:
 			continue

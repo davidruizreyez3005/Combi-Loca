@@ -50,16 +50,17 @@ func snap() -> void:
 	_heading = target.global_rotation.y
 	_focus = target.global_position
 	_climb = 0.0
-	_update(1.0)
+	_flight = 0.0
+	# The smooth pose still knows the old place, so this takes the real one.
+	_update(1.0, target.global_transform)
 
 
 func _process(delta: float) -> void:
 	if target != null:
-		_update(delta)
+		_update(delta, target.get_global_transform_interpolated())
 
 
-func _update(delta: float) -> void:
-	var pose := target.get_global_transform_interpolated()
+func _update(delta: float, pose: Transform3D) -> void:
 	var speed := target.linear_velocity.length()
 	var wanted := pose.basis.get_euler().y
 	# In a drift, look partly toward where the vehicle is really going.

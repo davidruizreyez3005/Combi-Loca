@@ -8,6 +8,9 @@ const BANNER_TIME := 2.6
 ## Returns true while something else is in the middle of the screen.
 var is_busy := func() -> bool: return false
 
+## Returns true while the player follows the arrow. Then the banner stays out of the middle.
+var is_aside := func() -> bool: return false
+
 var _respeto: Respeto
 var _tag: Label
 var _stars := StarRow.new()
@@ -20,6 +23,7 @@ var _big: Label
 var _small: Label
 var _banner_stars := StarRow.new()
 var _banner_left := 0.0
+var _aside := false
 ## News that wait for the banner: [big, small, stars or -1, color].
 var _news: Array = []
 var _fanfare := AudioStreamPlayer.new()
@@ -105,8 +109,24 @@ func _layout() -> void:
 	_bar_back.size = Vector2(96, 10)
 	_bar.position = _bar_back.position
 	_change.position = corner + Vector2(210, 30)
+	_place_banner()
+
+
+func _place_banner() -> void:
+	var area := get_viewport_rect().size
+	var safe := UiStyle.safe_margins(get_viewport())
+	_aside = is_aside.call()
 	_banner.size = Vector2(900, 10)
-	_banner.position = Vector2(area.x * 0.5 - 450, area.y * 0.2)
+	_banner.scale = Vector2.ONE * (0.66 if _aside else 1.0)
+	_banner.position = Vector2(safe.x, area.y * 0.35) if _aside else Vector2(area.x * 0.5 - 450, area.y * 0.23)
+	for label: Label in [_big, _small]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if _aside else HORIZONTAL_ALIGNMENT_CENTER
+	_banner_stars.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if _aside else Control.SIZE_SHRINK_CENTER
+
+
+## The arrow makes room for it.
+func is_in_middle() -> bool:
+	return _banner_left > 0.0 and not _aside
 
 
 func _update() -> void:
@@ -143,5 +163,6 @@ func _process(delta: float) -> void:
 		_banner_stars.filled = maxi(item[2], 0)
 		_big.add_theme_color_override("font_color", item[3])
 		_banner_left = BANNER_TIME
+		_place_banner()
 		_banner.modulate.a = 0.0
 		_banner.show()

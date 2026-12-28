@@ -16,6 +16,7 @@ static var radio := true
 ## The id of a station of data/radio/stations.json.
 static var station := "polvareda"
 static var show_stats := true
+static var vibration := true
 ## Rain.Weather: it rains now and then, all the time, or never.
 static var weather := 0
 ## The practice block instead of the real streets.
@@ -34,6 +35,7 @@ static func load_file(path := PATH) -> void:
 	station = str(file.get_value("audio", "station", station))
 	weather = clampi(int(file.get_value("game", "weather", weather)), 0, 2)
 	practice = bool(file.get_value("game", "practice", practice))
+	vibration = bool(file.get_value("input", "vibration", vibration))
 	show_stats = bool(file.get_value("video", "show_stats", show_stats))
 
 
@@ -42,6 +44,7 @@ static func save_file(path := PATH) -> void:
 	file.set_value("video", "quality", int(quality))
 	file.set_value("video", "show_stats", show_stats)
 	file.set_value("input", "steering", int(steering))
+	file.set_value("input", "vibration", vibration)
 	file.set_value("game", "language", language)
 	file.set_value("game", "practice", practice)
 	file.set_value("game", "weather", weather)

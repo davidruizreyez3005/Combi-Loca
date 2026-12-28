@@ -33,6 +33,8 @@ func _ready() -> void:
 	_hint = UiStyle.label(27, UiStyle.PINK.lightened(0.35))
 	for label: Label in [_clock, _goal, _meter_name, _news, _hint]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiStyle.strip(_goal)
+	UiStyle.strip(_hint)
 	_back.color = Color(UiStyle.INK, 0.8)
 	for box: ColorRect in [_back, _bar]:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,8 +65,6 @@ func _layout() -> void:
 	var middle := area.x * 0.5
 	_clock.size = Vector2(300, 70)
 	_clock.position = Vector2(middle - 150, safe.y + 30)
-	_goal.size = Vector2(700, 36)
-	_goal.position = Vector2(middle - 350, safe.y + 96)
 	_back.size = BAR + Vector2(8, 8)
 	_back.position = Vector2(middle - BAR.x * 0.5 - 4, safe.y + 136)
 	_bar.position = _back.position + Vector2(4, 4)
@@ -72,8 +72,6 @@ func _layout() -> void:
 	_meter_name.position = Vector2(middle - BAR.x * 0.5, safe.y + 134)
 	_news.size = Vector2(760, 50)
 	_news.position = Vector2(middle - 380, area.y * 0.3)
-	_hint.size = Vector2(700, 36)
-	_hint.position = Vector2(middle - 350, safe.y + 44)
 
 
 func _process(delta: float) -> void:
@@ -103,14 +101,14 @@ func _process(delta: float) -> void:
 	# Only until the first notes: then the stage needs the space.
 	_goal.visible = running and not (dancing and story.baile.time > 4.5)
 	var top := UiStyle.safe_margins(get_viewport()).y
-	_goal.position.y = top + (40.0 if dancing else 96.0)
-	_back.position.y = top + (8.0 if dancing else 136.0)
+	var middle := get_viewport_rect().size.x * 0.5
+	_back.position.y = top + (8.0 if dancing else 140.0)
 	_bar.position.y = _back.position.y + 4.0
 	_meter_name.position.y = _back.position.y - 2.0
 	_news.visible = _news_left > 0.0
 	_hint.visible = story._fares.beacon != Vector3.INF and not story.is_active() and story._fares.ride == null
 	if _hint.visible:
-		_hint.text = tr("STORY_HINT") % tr("STORY_WHO_" + (story.next.giver as String).to_upper())
+		UiStyle.write(_hint, tr("STORY_HINT") % tr("STORY_WHO_" + (story.next.giver as String).to_upper()), middle, top + 44.0)
 	var metered := not gauge.is_empty()
 	_back.visible = metered
 	_bar.visible = metered
@@ -119,7 +117,7 @@ func _process(delta: float) -> void:
 		_meter_name.text = tr(gauge[1])
 		_bar.color = UiStyle.TEAL if gauge[2] else UiStyle.PINK
 	if running:
-		_goal.text = goal_text()
+		UiStyle.write(_goal, goal_text(), middle, top + (40.0 if dancing else 96.0))
 
 
 func goal_text() -> String:

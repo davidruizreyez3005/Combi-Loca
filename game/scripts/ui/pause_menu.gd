@@ -19,6 +19,7 @@ var story_text := func() -> String: return ""
 
 var _title: Label
 var _buttons := {}
+var _heads := {}
 var _record: Label
 var _info: Label
 var _credit: Label
@@ -36,9 +37,9 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.add_theme_constant_override("separation", 5)
 	center.add_child(column)
-	_title = UiStyle.label(48, UiStyle.YELLOW)
+	_title = UiStyle.label(42, UiStyle.YELLOW)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
 	var row := HBoxContainer.new()
@@ -48,31 +49,44 @@ func _ready() -> void:
 	var middle := VBoxContainer.new()
 	var right := VBoxContainer.new()
 	for side: VBoxContainer in [left, middle, right]:
-		side.add_theme_constant_override("separation", 10)
+		side.add_theme_constant_override("separation", 8)
 		row.add_child(side)
+	for side: Array in [[left, "play"], [middle, "street"], [right, "settings"]]:
+		var head := UiStyle.label(23, UiStyle.CREAM)
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		side[0].add_child(head)
+		_heads[side[1]] = head
+	var gold := UiStyle.YELLOW.darkened(0.25)
 	_add(left, "resume", UiStyle.PINK, resume_pressed.emit)
 	_add(left, "story", UiStyle.PINK, story_pressed.emit)
-	_add(left, "city_map", UiStyle.YELLOW.darkened(0.25), city_map_pressed.emit)
-	_add(left, "garage", UiStyle.YELLOW.darkened(0.25), garage_pressed.emit)
-	_add(middle, "recover", UiStyle.TEAL, recover_pressed.emit)
-	_add(middle, "restart", UiStyle.TEAL, restart_pressed.emit)
-	_add(left, "places", UiStyle.YELLOW.darkened(0.25), places_pressed.emit)
-	_add(middle, "map", UiStyle.PINK, map_pressed.emit)
-	_add(middle, "models", UiStyle.PINK, models_pressed.emit)
-	_add(left, "day", UiStyle.YELLOW.darkened(0.25), func() -> void:
+	_add(left, "city_map", gold, city_map_pressed.emit)
+	_add(left, "garage", gold, garage_pressed.emit)
+	_add(left, "places", gold, places_pressed.emit)
+	_add(left, "radio", UiStyle.TEAL, Radio.turn_dial)
+	_add(middle, "recover", UiStyle.PINK, recover_pressed.emit)
+	_add(middle, "restart", UiStyle.PINK, restart_pressed.emit)
+	_add(middle, "day", gold, func() -> void:
 		day_pressed.emit()
 		apply_settings())
-	_add(middle, "stats", UiStyle.TEAL, func() -> void: GameSettings.show_stats = not GameSettings.show_stats)
-	_add(right, "quality", UiStyle.TEAL, func() -> void:
-		GameSettings.quality = (GameSettings.quality + 1) % 3 as GameSettings.Quality)
+	_add(middle, "weather", gold, func() -> void: GameSettings.weather = (GameSettings.weather + 1) % 3)
+	_add(middle, "map", gold, map_pressed.emit)
+	_add(middle, "models", gold, models_pressed.emit)
+	_add(right, "language", UiStyle.TEAL, func() -> void:
+		GameSettings.language = "en" if GameSettings.language == "es" else "es")
 	_add(right, "steering", UiStyle.TEAL, func() -> void:
 		GameSettings.steering = (GameSettings.steering + 1) % 3 as GameSettings.Steering)
 	_add(right, "sound", UiStyle.TEAL, func() -> void: GameSettings.sound = not GameSettings.sound)
-	_add(right, "radio", UiStyle.TEAL, Radio.turn_dial)
-	_add(right, "weather", UiStyle.YELLOW.darkened(0.25), func() -> void: GameSettings.weather = (GameSettings.weather + 1) % 3)
-	_add(right, "language", UiStyle.TEAL, func() -> void:
-		GameSettings.language = "en" if GameSettings.language == "es" else "es")
-	_add(middle, "test", UiStyle.PINK, test_pressed.emit)
+	_add(right, "vibration", UiStyle.TEAL, func() -> void:
+		GameSettings.vibration = not GameSettings.vibration
+		Buzz.now(80, 0.6))
+	_add(right, "quality", UiStyle.TEAL, func() -> void:
+		GameSettings.quality = (GameSettings.quality + 1) % 3 as GameSettings.Quality)
+	_add(right, "stats", UiStyle.TEAL, func() -> void: GameSettings.show_stats = not GameSettings.show_stats)
+	# Not for every day, so they are small and under the rest.
+	var last := HBoxContainer.new()
+	last.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(last)
+	_add(last, "test", UiStyle.INK.lightened(0.15), test_pressed.emit)
 	_record = UiStyle.label(22, UiStyle.YELLOW)
 	_record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_record)
@@ -97,6 +111,8 @@ func open() -> void:
 
 func apply_settings() -> void:
 	_title.text = tr("MENU_TITLE")
+	for head: String in _heads:
+		(_heads[head] as Label).text = tr("MENU_HEAD_" + head.to_upper())
 	_credit.text = tr("CREDIT_MAP")
 	var on := tr("ON")
 	var off := tr("OFF")
@@ -117,6 +133,7 @@ func apply_settings() -> void:
 		"quality": tr("MENU_QUALITY") % tr(["QUALITY_LOW", "QUALITY_MEDIUM", "QUALITY_HIGH"][GameSettings.quality]),
 		"steering": tr("MENU_STEERING") % tr(["STEER_PAD", "STEER_ARROWS", "STEER_TILT"][GameSettings.steering]),
 		"sound": tr("MENU_SOUND") % (on if GameSettings.sound else off),
+		"vibration": tr("MENU_VIBRATION") % (on if GameSettings.vibration else off),
 		"radio": tr("MENU_RADIO") % (tr(Radio.name_key(GameSettings.station)).get_slice(" · ", 0) if GameSettings.radio else off),
 		"language": tr("MENU_LANGUAGE"),
 	}
@@ -131,10 +148,10 @@ func apply_settings() -> void:
 
 func _add(parent: Control, key: String, color: Color, action: Callable) -> void:
 	var button := UiStyle.button(23, color)
-	button.custom_minimum_size = Vector2(372, 56)
+	button.custom_minimum_size = Vector2(372, 52)
 	button.pressed.connect(func() -> void:
 		action.call()
-		if key in ["stats", "quality", "steering", "sound", "radio", "language", "weather"]:
+		if key in ["stats", "quality", "steering", "sound", "radio", "language", "weather", "vibration"]:
 			GameSettings.apply(get_tree())
 			GameSettings.save_file())
 	parent.add_child(button)

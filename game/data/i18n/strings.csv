@@ -835,3 +835,15 @@ LINE_FLOOD_3,"Oiga, ¿y los salvavidas dónde vienen?","Say, where do you keep t
 LINE_FLOOD_4,"Péguele al centro, que ahí está más bajito.","Stay in the middle, it's shallower there."
 LINE_SPLASH_1,¡Ándele! ¡Como en Acapulco!,There we go! Just like Acapulco!
 LINE_SPLASH_2,¡Esa ola sí estuvo buena!,Now that was a good wave!
+MENU_VIBRATION,Vibración: %s,Vibration: %s
+MENU_HEAD_PLAY,A jugar,Play
+MENU_HEAD_STREET,La calle,The street
+MENU_HEAD_SETTINGS,Ajustes,Settings
+TIP_WHO,Tip del barrio,Barrio tip
+TIP_DRIFT,"En la vuelta, deja picado DERRAPE. Derrapar da estilo, y el estilo da propina.","Hold DRIFT in a turn. Drifting is style, and style means tips."
+TIP_SONIDO,"Ya cargó El Sonido. Tócale: la calle se abre y la combi vuela.","El Sonido is charged. Tap it: the street opens up and the combi flies."
+TIP_NEAR,"Pásales rozando a los carros, sin pegarles. Cada susto suma al combo.","Pass close to the cars without hitting them. Every scare adds to the combo."
+TIP_STORY,"La estrella rosa del mapa es la historia. Don Chema te espera en Pantitlán.","The pink star on the map is the story. Don Chema is waiting for you on Pantitlán."
+TIP_GARAGE,"Ya te alcanza para otro vehículo. Échale un ojo al Garaje, en la pausa.","You can afford another vehicle. Take a look at the Garage, in the pause menu."
+TIP_MAP,"En el mapa están los tianguis de hoy y las postales que te faltan.","The map shows today's street markets and the postcards you still need."
+TIP_WATER,"Las calles azules del mapa están inundadas. Rodéalas, o písale y salpica.","The blue streets on the map are flooded. Go around them, or step on it and make a splash."

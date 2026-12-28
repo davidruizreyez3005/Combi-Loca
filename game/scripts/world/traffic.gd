@@ -27,6 +27,7 @@ class Model:
 	var mesh: ArrayMesh
 	var hull: ArrayMesh
 	var half := Vector2.ZERO
+	var height := 2.0
 	var share := 1.0
 	var weight := 1000.0
 	var speed := 1.0
@@ -133,6 +134,7 @@ func setup(city: CityMap, roads: RoadGraph, player: ArcadeVehicle) -> void:
 		var size := model.mesh.get_aabb().size
 		# Without the mirrors.
 		model.half = Vector2(size.x * 0.46, size.z * 0.49)
+		model.height = model.mesh.get_aabb().end.y
 		model.share = info.share
 		model.weight = info.weight
 		model.speed = info.speed
@@ -710,6 +712,12 @@ func _show(car: Car) -> void:
 		turned = turned * Basis(Vector3.FORWARD, tilt) * Basis(Vector3.RIGHT, clampf(car.lift * 0.05, -0.4, 0.4))
 	elif car.hop > 0.0 or car.lift != 0.0:
 		turned = turned * Basis(Vector3.RIGHT, clampf(car.lift * 0.045, -0.3, 0.3))
+	# Nobody wants to see a car from the inside.
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		var away := _flat(camera.global_position) - car.at
+		car.node.visible = car.dazed > 0.0 or camera.global_position.y > car.model.height + 1.2 \
+				or absf(away.dot(car.facing)) > car.model.half.y + 1.1 or absf(away.cross(car.facing)) > car.model.half.x + 0.7
 	car.node.global_transform = Transform3D(turned.scaled_local(Vector3(1.0 - wobble, 1.0 + wobble, 1.0)), Vector3(car.at.x, car.hop, car.at.y))
 
 

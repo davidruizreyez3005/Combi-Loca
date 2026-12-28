@@ -39,6 +39,27 @@ static func label(size: int, color := CREAM) -> Label:
 	return node
 
 
+## A dark strip behind a line of text, so it can be read in front of the sky and the signs.
+static func strip(node: Label) -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(INK, 0.6)
+	box.set_corner_radius_all(12)
+	box.content_margin_left = 16
+	box.content_margin_right = 16
+	box.content_margin_top = 1
+	box.content_margin_bottom = 2
+	node.add_theme_stylebox_override("normal", box)
+
+
+## Write on a label and keep it around the middle, as wide as the text.
+static func write(node: Label, text: String, middle: float, top: float) -> void:
+	if node.text == text and node.position.y == top:
+		return
+	node.text = text
+	node.reset_size()
+	node.position = Vector2(roundf(middle - node.size.x * 0.5), top)
+
+
 static func button(size: int, color := TEAL) -> Button:
 	var node := Button.new()
 	node.focus_mode = Control.FOCUS_ALL

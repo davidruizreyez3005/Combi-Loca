@@ -57,6 +57,8 @@ func _ready() -> void:
 	_menu.hide()
 	_touch.hide()
 	_hud.hide()
+	# There is no street under it yet.
+	_vehicle.freeze = true
 	GameSettings.apply(get_tree())
 	var started := Time.get_ticks_msec()
 	await get_tree().process_frame
@@ -77,10 +79,12 @@ func _ready() -> void:
 	_vehicle.setup(VehicleSpec.load_id("combi" if GameSettings.practice else SaveGame.vehicle))
 	_vehicle.potholes = _world.potholes
 	_vehicle.pothole_depth = _world.pothole_depth
+	_vehicle.freeze = false
 	_vehicle.place(_world.spawn)
 	_visual = VehicleVisual.new()
 	_vehicle.add_child(_visual)
 	_visual.setup(_vehicle)
+	Buzz.follow(_vehicle)
 	add_child(_sound)
 	_sound.setup(_vehicle)
 	_camera.follow(_vehicle)
@@ -175,6 +179,10 @@ func _start_fares(roads: RoadGraph) -> void:
 	$UI.move_child(barrio_hud, fare_hud.get_index())
 	barrio_hud.setup(respeto, tianguis, postcards)
 	barrio_hud.is_busy = fare_hud.showing_result
+	barrio_hud.is_aside = func() -> bool: return fares.course() != null
+	fares.is_covered = barrio_hud.is_in_middle
+	fares.delivered.connect(func(_ride: FareGame.Ride, _pay: Dictionary) -> void: Buzz.now(60, 0.5))
+	fares.sonido.started.connect(func() -> void: Buzz.now(220, 0.7))
 	barrio_hud.hide()
 	postcards.won.connect(func(id: String, _pay: int) -> void: fare_hud.say("MODEL_" + id.to_upper(), "POSTCARD_" + id.to_upper(), "", 3))
 	var shouts := MarketVoice.new()
@@ -193,6 +201,9 @@ func _start_fares(roads: RoadGraph) -> void:
 			var name := tr(Radio.name_key(id))
 			barrio_hud.tell(name.get_slice(" · ", 0), tr(Radio.name_key(id) + "_KIND"), -1, UiStyle.TEAL.lightened(0.45), true))
 	radio.spoke.connect(func(who: String, key: String) -> void: fare_hud.say(who, key))
+	var tips := Tips.new()
+	add_child(tips)
+	tips.setup(fares, story, respeto, fare_hud)
 
 
 func _start_rain() -> void:
