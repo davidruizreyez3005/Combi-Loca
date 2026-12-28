@@ -15,6 +15,7 @@
 	"trip_first": [300.0, 650.0],
 	"trip_later": [450.0, 1700.0],
 	"trip_growth": 0.12,
+	"to_tianguis": 0.14,
 	"to_landmark": 0.2,
 	"to_business": 0.35,
 	"fast_bonus": 0.5,

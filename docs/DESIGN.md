@@ -11,7 +11,7 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 | Gearbox | Shifts by itself with a pause, a clunk and a kick. It coughs at careless starts and rewards a good launch. |
 | Chaos | Plank ramps on wide avenues, things to smash at the curb, and cars that tumble away. Nobody is ever hurt. |
 | El Sonido | The combo fills a boost meter through your sound system. A big combo triggers a *saludo* to your passenger and crew. |
-| Respeto | One reputation value per colonia. It changes prices, shortcuts and available missions. |
+| Respeto | One reputation value per colonia. It changes prices, the charge of El Sonido and which vehicles you can buy. Missions will need it too. |
 | Living city | Tianguis close real streets on set days, rain floods intersections, topes and potholes reward knowing the route. |
 | Vehicles | Bicitaxi, mototaxi, old compact taxi, combi, microbús. Each is a data file with its own handling. |
 
@@ -44,6 +44,11 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
   a physics body, so they are cheap. On a PC all of them take 0.1 ms per frame.
 - **Streaming:** chunks up to 320 m away are loaded. A slow phone puts more pieces into each frame, so even at 158 km/h and 20 FPS
   the streets are ready 200 m ahead or more. A test checks this in the heaviest part of the city.
+- **Colonias:** OpenStreetMap has no borders for them. `colonias.py` lets the 11 closest addresses of INEGI's business directory
+  vote on each square of 25 m. The result covers 83 % of the municipality.
+- **Tianguis:** `tianguis.py` matches the published list with the streets. `tianguis.gd` builds only the stalls near the player,
+  with details up to 33 m, and closes their streets for the routes of the traffic. On a PC this takes 0.02 ms per frame.
+- **Vehicles:** one JSON file each, with 60 or so numbers. The same physics body changes its shape, weight, wheels, sound and camera.
 - **Camera:** from 30 km/h on it climbs, and from 80 km/h it looks over the speakers, so the road ahead is always visible.
 - **Resolution:** when the game is slow it tries fewer 3D pixels twice, and keeps them only if the phone really gets faster.
 - **Map screen:** all the streets of `roads.bin` as four meshes, and outlines from `overview.json`.

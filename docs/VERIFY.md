@@ -50,9 +50,42 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 - **Wikimedia Commons:** 267 photos with a position in or around Neza, some from 2026. The best open source so far.
 - **News sites:** good photos of single places from 2021 to 2024.
 - **KartaView:** only 111 photos, from 2016 and 2017. **Panoramax:** none.
-- **INEGI:** its business directory (DENUE) has about 56,000 businesses of the municipality with their positions. The game does not use it yet.
+- **INEGI:** its business directory (DENUE) has about 56,000 businesses of the municipality with their positions. The game uses their colonias, not the businesses.
 - **Mapillary:** not checked yet. It needs a free access token.
 - **Google Street View:** not used, because its terms do not allow it.
+
+## Colonias
+
+The 60 names come from the addresses in INEGI's business directory. The borders are calculated from them, so they can be off by a block or two.
+
+- **Left out** because they have too few addresses: Ampliación Evolución and San Lorenzo.
+- **Joined:** CTM Ciudad Lago is part of Ciudad Lago in the game. Do people see them as two?
+- **No colonia:** 17 % of the municipality, mostly the Bordo de Xochiaca, water and empty land.
+- Is there a colonia that you miss on the map, or a border that is clearly wrong?
+
+## Tianguis
+
+60 of the 62 tianguis in the published list are on their streets. [tianguis.md](tianguis.md) has the table and the 14 stretches that were not found.
+
+- The stalls and people are generic. Which tianguis is known for something special?
+- The ones on avenues use the whole street in the game. Do any of them leave some lanes open?
+
+## Facts on the postcards
+
+| Postcard | Source |
+|---|---|
+| Coyote, Parque del Pueblo, statues | See "Landmark sources" and "Smaller monuments" |
+| Municipality born on 23 April 1963 | [Wikipedia](https://en.wikipedia.org/wiki/Ciudad_Nezahualc%C3%B3yotl) |
+| Estadio Neza 86: three matches, Denmark 6, Uruguay 1 | [TUDN](https://www.tudn.com/mundial-2026/estadio-neza-86-inicia-rehabilitacion-previo-al-mundial-fifa-2026-para-recordar-viejas-glorias), [Sopitas](https://www.sopitas.com/deportes/neza-sede-mundial-mexico-86-fifa/amp/) |
+| Universidad Tecnológica: 1991, one of the first | [Law that created it](https://legislacion.edomex.gob.mx/sites/legislacion.edomex.gob.mx/files/files/pdf/ley/vig/leyvig030.pdf), [SciELO](https://scielo.org.mx/pdf/resu/v36n144/v36n144a7.pdf) |
+| Ciudad Jardín: more than 30 years as a dump | [Expansión](https://expansion.mx/empresas/2026/11/13/ciudad-jardin-basurero-plaza-comercial-carlos-slim) |
+| Parque del Pueblo: zoo, lake and little train | [Chilango](https://www.chilango.com/noticias/zoologico-de-neza-renovado-animales-parque-del-pueblo/) |
+| El Barquito: about 40 years old in 2014, abandoned, then a water park | [La Jornada](https://www.jornada.com.mx/2014/05/11/capital/030a1cap) |
+| El Pulpo and El Castillito | [Chilango](https://www.chilango.com/ocio/lugares-para-salir-en-neza/) |
+| Cabeza de Juárez: opened on 21 March 1976 | [Chilango](https://www.chilango.com/agenda/otros/como-llego-la-cabeza-de-juarez-a-iztapalapa-y-que-esconde-dentro/) |
+| Cuauhtémoc, Cuitláhuac, Hidalgo, Morelos, Sor Juana, Zarco | Common history |
+
+The text of the Centro Pluricultural ("a place for the peoples who made Neza") is my own reading of its name. What happens there?
 
 ## The map of the municipality
 

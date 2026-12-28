@@ -34,6 +34,8 @@ var progress := 0.0
 ## What the player drives. Chunks follow it.
 var focus: ArcadeVehicle
 var crowd := Crowd.new()
+## The people of the tianguis, in the same form.
+var more_people := Callable()
 
 var _index := {}
 var _stock := ModelStock.new()
@@ -138,6 +140,26 @@ func is_loaded(at: Vector2) -> bool:
 	return _chunks.has(_key(Vector3(at.x, 0, at.y)))
 
 
+## Also its walls and posts are in the scene.
+func is_settled(at: Vector2) -> bool:
+	var chunk: Node3D = _chunks.get(_key(Vector3(at.x, 0, at.y)))
+	return chunk != null and not _queue.any(func(piece: Array) -> bool: return piece[0] == chunk)
+
+
+## Take everything away, to build it again: another day has other streets with a tianguis.
+func forget_everything() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_task_builder = null
+	_queue.clear()
+	for key: Vector2i in _chunks:
+		(_chunks[key] as Node3D).queue_free()
+	_chunks.clear()
+	_builders.clear()
+	_collect_potholes()
+
+
 ## Meters of street that are ready in the direction of travel, up to 300.
 func street_ahead(at: Vector3, velocity: Vector3) -> float:
 	var way := Vector2(velocity.x, velocity.z).normalized()
@@ -190,6 +212,10 @@ func _people_near() -> Dictionary:
 			for i in people.size():
 				# Chunk coordinates stay below 1000.
 				out[Vector2i(key.x * 1000 + key.y, i)] = people[i]
+	if more_people.is_valid():
+		var more: Dictionary = more_people.call()
+		crowd.crowded = not more.is_empty()
+		out.merge(more)
 	return out
 
 

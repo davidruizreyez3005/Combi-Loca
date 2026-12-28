@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 run_godot --import
 logs="$(mktemp -d)"
 trap 'rm -rf "${logs:?}"' EXIT
-groups=(basics models driving city whole fares)
+groups=(basics models driving city whole fares barrio)
 for group in "${groups[@]}"; do
 	# A fixed frame time makes the driving tests repeatable and faster than real time.
 	run_godot --fixed-fps 60 --script res://tests/run_tests.gd -- "$group" > "$logs/$group" 2>&1 &

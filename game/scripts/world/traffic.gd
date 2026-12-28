@@ -238,7 +238,7 @@ func _spawn(near: float, far: float, hide_it: bool) -> void:
 	if edges.is_empty():
 		return
 	var edge: int = edges[_rng.randi() % edges.size()]
-	if graph.length[edge] < 22.0 or _rng.randf() > float(_data.busy_by_street[graph.kind[edge]]):
+	if graph.length[edge] < 22.0 or graph.closed[edge] == 1 or _rng.randf() > float(_data.busy_by_street[graph.kind[edge]]):
 		return
 	var way := edge * 2 + (_rng.randi() % 2)
 	if graph.lanes(way) == 0:
@@ -379,6 +379,8 @@ func _choose_next(car: Car) -> int:
 			value -= 3.0
 		if graph.is_shared(way / 2) and _someone_on(way ^ 1):
 			value -= 6.0
+		if graph.closed[way / 2] == 1:
+			value -= 9.0
 		if value > score:
 			score = value
 			best = way

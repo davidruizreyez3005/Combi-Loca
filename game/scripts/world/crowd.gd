@@ -5,6 +5,8 @@ extends Node3D
 ## nobody can be hit, because they have no collision and keep a distance.
 
 const COUNT := [7, 12, 18]
+## More people at a tianguis.
+const CROWDED := 1.5
 const SEE := 62.0
 const FORGET := 75.0
 const OUTLINE_DISTANCE := 28.0
@@ -38,6 +40,7 @@ class Figure:
 
 var figures: Array[Figure] = []
 var jumps := 0
+var crowded := false
 
 var _meshes: Array = []
 var _timer := 0.0
@@ -85,7 +88,7 @@ func update(delta: float, at: Vector3, people: Callable, vehicle: ArcadeVehicle)
 
 
 func _choose(at: Vector3, people: Dictionary) -> void:
-	var limit: int = COUNT[GameSettings.quality]
+	var limit := int(COUNT[GameSettings.quality] * (CROWDED if crowded else 1.0))
 	while figures.size() < limit:
 		figures.append(_new_figure())
 	var taken := {}

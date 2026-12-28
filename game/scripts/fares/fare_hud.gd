@@ -117,6 +117,10 @@ func talking() -> bool:
 	return _talk_left > 0.0
 
 
+func showing_result() -> bool:
+	return _result_left > 0.0
+
+
 func _make_talk() -> void:
 	_talk = PanelContainer.new()
 	_talk.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -21,6 +21,7 @@ static func build(id: String, simple := false) -> MeshBuilder:
 	match id:
 		"stall_fruit": _stall_fruit(mesh)
 		"stall_clothes": _stall_clothes(mesh)
+		"stall_stuff": _stall_stuff(mesh)
 		"taco_stand": _taco_stand(mesh)
 		"tamales_cart": _tamales_cart(mesh)
 		"sound_wall": _sound_wall(mesh)
@@ -193,6 +194,41 @@ static func _stall_clothes(mesh: MeshBuilder) -> void:
 		else:
 			for side: float in [-1.0, 1.0]:
 				mesh.box(Vector3(x + side * 0.085, 1.2, -0.75), Vector3(0.13, 0.4, 0.05), color.darkened(0.2))
+
+
+## A bit of everything: radios, toys, balls and tools, on a blue sheet.
+static func _stall_stuff(mesh: MeshBuilder) -> void:
+	_tarp(mesh, Vector2(3.2, 2.0), Color("4aa3ff"))
+	mesh.box(Vector3(0, 0.36, 0.2), Vector3(3.0, 0.72, 1.3), YELLOW, true, Color("3d6fd6"))
+	var colors := [RED, TEAL, VIOLET, PINK, Color("7ac943"), Color("ff7f3f")]
+	for i in 6:
+		var at := Vector3(-1.2 + i * 0.48, 0.72, 0.5 - (i % 2) * 0.55)
+		if i % 3 == 0:
+			mesh.ball(at + Vector3(0, 0.17, 0), Vector3.ONE * 0.34, colors[i], 7, 5)
+		elif i % 3 == 1:
+			mesh.box(at + Vector3(0, 0.14, 0), Vector3(0.44, 0.28, 0.2), DARK, true)
+			mesh.box(at + Vector3(0.09, 0.15, 0.105), Vector3(0.16, 0.16, 0.02), colors[i])
+		else:
+			mesh.box(at + Vector3(0, 0.2, 0), Vector3(0.28, 0.4, 0.26), colors[i], true)
+	# Bags and masks that hang from the pole.
+	mesh.cylinder(Vector3(-1.6, 2.02, -0.75), Vector3(1.6, 2.02, -0.75), 0.02, 4, STEEL)
+	for i in 5:
+		mesh.box(Vector3(-1.2 + i * 0.6, 1.7, -0.75), Vector3(0.36, 0.42, 0.12), colors[(i * 5 + 2) % 6], true)
+
+
+## What is left of a stall from far away: the cloth and the table.
+static func far_stall(id: String) -> MeshBuilder:
+	var mesh := MeshBuilder.new()
+	var color: Color = {"stall_fruit": PINK, "stall_clothes": Color("ffb347"), "stall_stuff": Color("4aa3ff")}.get(id, RED)
+	var a := Vector3(-1.95, 2.52, 1.35)
+	var b := Vector3(1.95, 2.52, 1.35)
+	var c := Vector3(1.95, 2.18, -1.35)
+	var d := Vector3(-1.95, 2.18, -1.35)
+	mesh.quad(a, b, c, d, color)
+	mesh.quad(d, c, b, a, color.darkened(0.3))
+	mesh.ribbon(a - Vector3(0, 0.1, 0), b - Vector3(0, 0.1, 0), Vector3(0, 0.2, 0), color.lightened(0.2))
+	mesh.box(Vector3(0, 0.55, 0.2), Vector3(3.0, 1.1, 1.2), CREAM)
+	return mesh
 
 
 static func _taco_stand(mesh: MeshBuilder) -> void:

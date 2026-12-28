@@ -47,6 +47,7 @@ static func button(size: int, color := TEAL) -> Button:
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		node.add_theme_color_override(state, CREAM)
 	node.add_theme_stylebox_override("normal", _box(color))
+	node.add_theme_stylebox_override("disabled", _box(color.darkened(0.45)))
 	node.add_theme_stylebox_override("hover", _box(color))
 	node.add_theme_stylebox_override("pressed", _box(color.darkened(0.25)))
 	var focus := _box(Color.TRANSPARENT)

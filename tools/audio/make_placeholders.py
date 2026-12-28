@@ -298,6 +298,40 @@ def late():
     return out
 
 
+def pedals():
+    """One second of a tricycle: the chain over the sprocket, and a dry bearing twice a turn."""
+    out = np.zeros(RATE)
+    for i in range(20):
+        t = seconds(0.03)
+        tick_ = (np.sin(2 * np.pi * (2900 + 260 * (i % 3)) * t) + 0.7 * RNG.standard_normal(len(t))) * np.exp(-190 * t)
+        loop_at(out, i / 20, (0.5 + 0.25 * (i % 2)) * tick_)
+    for start in (0.0, 0.5):
+        t = seconds(0.22)
+        squeak = np.sin(2 * np.pi * np.cumsum(760 + 240 * np.sin(np.pi * t / 0.22)) / RATE) * np.sin(np.pi * t / 0.22) ** 2
+        loop_at(out, start, 0.16 * squeak)
+    return out
+
+
+def bell():
+    """The bell of a bicycle: ring, ring."""
+    out = np.zeros(int(RATE * 0.75))
+    for start in (0.0, 0.05, 0.1, 0.27, 0.32, 0.37):
+        loop_at(out, start, ringing(((2350, 1, 9), (2411, 0.8, 9), (5120, 0.4, 16), (7300, 0.15, 25)), 0.36))
+    return out
+
+
+def fanfare():
+    """A new star of respeto: three notes and a splash."""
+    out = np.zeros(int(RATE * 1.0))
+    for start, f, long in ((0.0, 523, 0.13), (0.13, 659, 0.13), (0.26, 784, 0.6)):
+        t = seconds(long)
+        tone = sum(np.sin(2 * np.pi * f * k * t) / k ** 1.2 for k in range(1, 8)) + 0.5 * sum(np.sin(2 * np.pi * f * 0.75 * k * t) / k ** 1.3 for k in range(1, 7))
+        loop_at(out, start, fade(tone, 0.008, 0.06))
+    t = seconds(0.6)
+    loop_at(out, 0.26, 0.5 * looped_noise(0.6, 4000, 9500) * np.exp(-7 * t))
+    return out
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for name, rate in (("low", 40), ("mid", 88), ("high", 168)):
@@ -325,3 +359,7 @@ if __name__ == "__main__":
     save("lost", lost(), 0.6)
     save("tick", tick(), 0.5)
     save("late", late(), 0.6)
+    # Later sounds go last, so the random numbers of the others stay the same.
+    save("pedals_loop", pedals(), 0.5)
+    save("bell", bell(), 0.6)
+    save("fanfare", fanfare(), 0.6)

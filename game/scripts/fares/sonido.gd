@@ -93,4 +93,4 @@ func _process(delta: float) -> void:
 		var age := fposmod(_time * 1.64 + float(i) / RINGS, 1.0)
 		var size := 0.5 + age * 2.6
 		_rings[i].visible = age < 0.9
-		_rings[i].global_transform = Transform3D(pose.basis.scaled_local(Vector3(size, size, 1.0)), pose * Vector3(0, 2.0, 0.6 + age * 2.4))
+		_rings[i].global_transform = Transform3D(pose.basis.scaled_local(Vector3(size, size, 1.0)), pose * Vector3(0, _vehicle.spec.rings_height, 0.6 + age * 2.4))

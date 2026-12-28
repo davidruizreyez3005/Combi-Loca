@@ -228,6 +228,9 @@ func _houses(stock: ModelStock, corner: Vector2) -> void:
 		_middle_cell(row[0], row[1]).append(pair[3], place)
 	_add("world", far.arrays())
 	for row in data.rows("props"):
+		# No parked cars and no carts where the tianguis is today.
+		if Tianguis.is_covered(Vector2(row[0] + corner.x, row[1] + corner.y)):
+			continue
 		var place := Transform3D(Basis(Vector3.UP, row[2]), Vector3(row[0], row[4], row[1]))
 		_near_cell(row[0], row[1]).append(stock.props[int(row[3])], place)
 		if stock.loud.has(int(row[3])):

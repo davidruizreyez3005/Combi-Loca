@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test runner. Groups: basics, driving, city, models, whole, fares. Without a group it
+## Headless test runner. Groups: basics, driving, city, models, whole, fares, barrio. Without a group it
 ## runs all of them. Run it with tools/build/run_tests.sh, which also fails
 ## the build on script errors that would not change the exit code.
 
@@ -15,6 +15,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# Mondays have tianguis too, and the result must not depend on the real day.
+	Calendar.set_day(1)
 	var asked := OS.get_cmdline_user_args()
 	var runs := func(group: String) -> bool: return asked.is_empty() or group in asked
 	if runs.call("basics"):
@@ -42,6 +44,13 @@ func _run() -> void:
 		_test_voices()
 		_test_pacer()
 		await _test_fares()
+	if runs.call("barrio"):
+		_test_calendar()
+		_test_vehicles()
+		_test_colonias()
+		_test_postcard_texts()
+		_test_markets()
+		await _test_barrio()
 	_check(_checks > 0, "some tests ran")
 	if _failures == 0:
 		print("ALL TESTS PASSED (%d checks)" % _checks)
@@ -677,6 +686,24 @@ func _test_save() -> void:
 	broken.close()
 	SaveGame.load_file(path)
 	_check(SaveGame.money == 1234 and SaveGame.trips == 0, "a damaged save does no harm")
+	SaveGame.respeto = {"evolucion": 130}
+	SaveGame.garage = ["bicitaxi", "combi", "taxi"]
+	SaveGame.vehicle = "taxi"
+	SaveGame.postcards = ["coyote"]
+	SaveGame.save_file(path)
+	SaveGame.respeto = {}
+	SaveGame.garage = []
+	SaveGame.vehicle = ""
+	SaveGame.postcards = []
+	SaveGame.load_file(path)
+	_check(SaveGame.respeto == {"evolucion": 130} and SaveGame.garage == ["bicitaxi", "combi", "taxi"]
+			and SaveGame.vehicle == "taxi" and SaveGame.postcards == ["coyote"], "respeto, vehicles and postcards are saved")
+	broken = FileAccess.open(path, FileAccess.WRITE)
+	broken.store_string("[barrio]\nrespeto=[1, 2]\ngarage={\"a\": 4}\nvehicle=\"cohete\"\npostcards=7\n")
+	broken.close()
+	SaveGame.load_file(path)
+	_check(SaveGame.respeto.is_empty() and SaveGame.garage == ["bicitaxi", "combi"] and SaveGame.vehicle == "combi"
+			and SaveGame.postcards.is_empty(), "a damaged save of the barrio does no harm")
 	DirAccess.remove_absolute(path)
 	SaveGame.money = before[0]
 	SaveGame.trips = before[1]
@@ -1040,7 +1067,8 @@ func _test_whole_city() -> void:
 	_check(map != null and paused, "the map opens and the game waits")
 	while map._task >= 0:
 		await process_frame
-	_check(map._streets.size() == MapScreen.LAYERS.size(), "the map draws the streets")
+	_check(map._streets.size() == MapScreen.LAYERS.size() + 1, "the map draws the streets and the tianguis")
+	_check(map._colonias.texture != null, "the map paints the colonias")
 	var segments := 0
 	for mesh in MapScreen._meshes:
 		segments += (mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 6
@@ -1077,5 +1105,250 @@ func _test_whole_city() -> void:
 	main._close_results()
 	main._set_paused(false)
 	_check(main._test == null and not paused, "the game goes on after the phone test")
+	main.queue_free()
+	await process_frame
+
+
+func _test_calendar() -> void:
+	var day := Calendar.today()
+	for i in 7:
+		Calendar.set_day(i)
+		_check(tr(Calendar.name_key()) != Calendar.name_key(), "day %d has a name" % i)
+	Calendar.set_day(7)
+	_check(Calendar.today() == 0, "Sunday comes after Saturday")
+	Calendar.set_day(day)
+
+
+func _test_vehicles() -> void:
+	var price := -1
+	for id: String in VehicleSpec.IDS:
+		var spec := VehicleSpec.load_id(id)
+		_check(spec.id == id and tr(spec.name_key) != spec.name_key, id + " has a name")
+		_check(tr("GARAGE_" + id.to_upper()) != "GARAGE_" + id.to_upper(), id + " has a description")
+		_check(VehicleModels.WHEELS.has(spec.model), id + " has wheels")
+		_check(spec.gears.size() == spec.gear_pull.size() and is_equal_approx(spec.gears[-1], spec.max_speed), id + " reaches its top speed")
+		var size := VehicleModels.player_body(spec.model).build().get_aabb().size
+		_check(absf(size.x - spec.collision_size.x) < 0.75 and absf(size.z - spec.collision_size.z) < 0.9,
+				"%s is as big as it looks (%s, %s)" % [id, size, spec.collision_size])
+		var row: Array = VehicleModels.WHEELS[spec.model][0]
+		_check(is_equal_approx(row[2], spec.wheel_radius), id + " rolls on wheels of the right size")
+		if id in ["bicitaxi", "combi"]:
+			_check(spec.price == 0 and spec.stars == 0, id + " is there from the start")
+		else:
+			_check(spec.price > price and spec.stars > 0, id + " has to be earned")
+			price = spec.price
+
+
+func _test_colonias() -> void:
+	var colonias := Colonias.load_file()
+	_check(colonias.all.size() == 60, "60 colonias")
+	var ids := {}
+	var strange := 0
+	for i in colonias.all.size():
+		ids[colonias.all[i].id] = true
+		strange += int(colonias.at(colonias.all[i].middle) != i)
+	_check(ids.size() == colonias.all.size(), "every colonia has its own id")
+	_check(strange <= 3, "names stand inside their colonia (%d do not)" % strange)
+	_check(colonias.at(Vector2(90000, 0)) == -1 and colonias.at(Vector2(-90000, -90000)) == -1, "far away there is no colonia")
+	_check(colonias.at(Vector2(0, 0)) >= 0, "the Coyote is in a colonia")
+	_check(colonias.find("nowhere") == -1, "an unknown colonia is not found")
+	# Points and stars.
+	var before := SaveGame.respeto
+	SaveGame.respeto = {}
+	var respeto := Respeto.new()
+	var up := []
+	respeto.ranked.connect(func(_colonia: int, rank: int) -> void: up.append(rank))
+	respeto.gain(2, -50)
+	_check(respeto.points(2) == 0, "respeto does not go below zero")
+	respeto.gain(2, 39)
+	_check(respeto.rank(2) == 0 and respeto.pay_share(2) == 0.0, "39 points are not a star yet")
+	respeto.gain(2, 100)
+	_check(respeto.rank(2) == 2 and up == [2] and respeto.stars() == 2, "139 points are two stars")
+	respeto.gain(2, -500)
+	_check(respeto.points(2) == 120 and respeto.rank(2) == 2, "a star is never lost")
+	_check(respeto.progress(2) == 0.0 and respeto.pay_share(2) > 0.1, "stars pay")
+	respeto.gain(2, 5000)
+	_check(respeto.rank(2) == 4 and respeto.progress(2) == 1.0, "four stars are the most")
+	respeto.gain(-1, 50)
+	_check(respeto.stars() == 4, "outside the colonias there is nothing to earn")
+	respeto.free()
+	SaveGame.respeto = before
+
+
+func _test_postcard_texts() -> void:
+	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CityMap.DATA_PATH + "index.json"))
+	for place: Dictionary in index.landmarks:
+		var key := "POSTCARD_" + str(place.id).to_upper()
+		_check(tr(key) != key, "%s has a fact" % place.id)
+	for key in Speech.keys("LINE_TIANGUIS"):
+		for voice: String in ["f", "m"]:
+			_check(ResourceLoader.exists(MarketVoice.PATH % [key.to_lower(), voice]), "%s is recorded (%s)" % [key, voice])
+
+
+func _test_markets() -> void:
+	var graph := RoadGraph.load_file()
+	var markets := Tianguis.load_markets()
+	_check(markets.size() == 60, "60 tianguis")
+	var days := {}
+	for market in markets:
+		days[market.day] = days.get(market.day, 0) + 1
+		_check(not market.edges.is_empty(), market.name + " has a street")
+		var far := 0.0
+		for edge in market.edges:
+			_check(edge >= 0 and edge < graph.kind.size(), "%s: street %d exists" % [market.name, edge])
+			far = maxf(far, graph.nodes[graph.from[edge]].distance_to(market.at))
+		_check(far < 2400.0, "%s is in one place" % market.name)
+	_check(days.size() == 7, "there is a tianguis every day")
+	# Routes go around, but only when it is not much longer.
+	var market := markets[0]
+	var edge := market.edges[market.edges.size() / 2]
+	var trip := graph.trip_to(graph.nodes[graph.from[edge]])
+	var spot := graph.nearest(graph.nodes[graph.to[edge]])
+	var open := graph.remaining(trip, spot)
+	graph.set_closed(Array(market.edges))
+	var around := graph.remaining(graph.trip_to(graph.nodes[graph.from[edge]]), spot)
+	_check(around > open and around <= open * RoadGraph.CLOSED_EFFORT + 1.0, "a tianguis makes the way longer (%d to %d m)" % [open, around])
+	graph.set_closed([])
+	_check(is_equal_approx(graph.remaining(graph.trip_to(graph.nodes[graph.from[edge]]), spot), open), "the next day the street is open again")
+
+
+func _pose_on(graph: RoadGraph, edge: int, part: float) -> Transform3D:
+	var pose := Clutter._along(graph.line_of(edge * 2), graph.length[edge] * part)
+	return Transform3D(Basis(Vector3.UP, atan2(-pose[1].x, -pose[1].y)), Vector3(pose[0].x, 0.4, pose[0].y))
+
+
+func _longest(graph: RoadGraph, market: Tianguis.Market) -> int:
+	var best := market.edges[0]
+	for edge in market.edges:
+		if graph.length[edge] > graph.length[best] and graph.width[edge] > 6.0:
+			best = edge
+	return best
+
+
+func _test_barrio() -> void:
+	GameSettings.practice = false
+	seed(4)
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	while not main.ready_to_play:
+		await process_frame
+	main.set_physics_process(false)
+	var car: ArcadeVehicle = main._vehicle
+	var fares: FareGame = main.fares
+	var tianguis: Tianguis = main.tianguis
+	var graph := fares.graph
+	SaveGame.respeto = {}
+	SaveGame.garage = ["bicitaxi", "combi"]
+	SaveGame.vehicle = "combi"
+	SaveGame.money = 0
+	SaveGame.postcards = []
+	# A market of today: stalls, people, nobody else drives there, and there is room in the middle.
+	var market := tianguis.today()[2]
+	var edge := _longest(graph, market)
+	await main.move_to(_pose_on(graph, edge, 0.12))
+	for i in 70:
+		await physics_frame
+	_check(tianguis.here == market.name, "the player is in the tianguis (%s)" % tianguis.here)
+	_check(tianguis._close.size() >= 8, "there are stalls (%d)" % tianguis._close.size())
+	_check(main._world.crowd.crowded, "there are more people")
+	var wrecked := [0]
+	tianguis.wrecked.connect(func(_at: Vector3) -> void: wrecked[0] += 1)
+	var start := car.global_position
+	car.throttle = 0.5
+	var goal := _pose_on(graph, edge, 0.9).origin
+	for i in 60 * 20:
+		await physics_frame
+		var local := car.global_transform.affine_inverse() * _pose_on(graph, edge, clampf(0.12 + (car.global_position.distance_to(start) + 9.0) / graph.length[edge], 0.0, 0.98)).origin
+		car.steer = clampf(local.x * 0.25, -1.0, 1.0)
+		if car.global_position.distance_to(goal) < 8.0:
+			break
+	_check(car.global_position.distance_to(goal) < 8.0, "one can drive through the middle (%d m left)" % car.global_position.distance_to(goal))
+	_check(wrecked[0] == 0, "without touching a stall (%d)" % wrecked[0])
+	var inside := 0
+	for other in main.traffic.cars:
+		inside += graph.closed[other.way / 2]
+	_check(inside <= 1, "the traffic goes around (%d cars inside)" % inside)
+	car.throttle = 0.0
+	# Into a stall: it flies, and people remember.
+	main.respeto.here = main.respeto.at(car.global_position)
+	main.respeto.gain(main.respeto.here, 30)
+	var points: int = main.respeto.points(main.respeto.here)
+	var target: Tianguis.Stall = null
+	for stall in tianguis._close:
+		if not stall.hit and (target == null or stall.at.distance_to(car.global_position) < target.at.distance_to(car.global_position)):
+			target = stall
+	_check(target != null, "a stall to hit")
+	if target != null:
+		car.global_position = target.at + Vector3(0, 0.4, 0) - target.basis * Vector3(0, 0, -2.6)
+		car.linear_velocity = target.basis * Vector3(0, 0, -6)
+		for i in 20:
+			await physics_frame
+		_check(wrecked[0] > 0 and target.hit, "a stall flies away")
+		_check(main.respeto.points(main.respeto.here) < points, "and that costs respeto")
+	# Another day: the stalls are gone and the street is open.
+	Calendar.set_day(2)
+	main._set_paused(true)
+	await main._set_paused(false)
+	for i in 60:
+		await physics_frame
+	_check(graph.closed[edge] == int(tianguis._today.has(edge)) and tianguis.today().all(func(m: Tianguis.Market) -> bool: return m.day == 2), "Tuesday has other tianguis")
+	_check(tianguis.here != market.name, "the stalls of Monday are gone")
+	_check(main._world.is_settled(Vector2(car.global_position.x, car.global_position.z)) and car.grounded_wheels == 4, "the city is there again")
+	Calendar.set_day(1)
+	# All the vehicles, in the same place.
+	for id: String in VehicleSpec.IDS:
+		main._drive(id)
+		await main.move_to(main._world.spawn)
+		for i in 60:
+			await physics_frame
+		_check(car.spec.id == id and car.grounded_wheels == 4 and car.global_basis.y.y > 0.97, id + " stands on its wheels")
+		var visual: VehicleVisual = main._visual
+		var lowest := INF
+		for i in visual._wheels.size():
+			lowest = minf(lowest, visual._wheels[i].global_position.y - visual._rows[i][2])
+		_check(absf(lowest) < 0.12, "%s: the wheels touch the street (%.2f)" % [id, lowest])
+		car.throttle = 1.0
+		var top := 0.0
+		for i in 60 * 5:
+			await physics_frame
+			top = maxf(top, car.forward_speed)
+		_check(top > minf(car.spec.max_speed * 0.55, 13.0), "%s gets going (%.1f m/s)" % [id, top])
+		car.throttle = 0.0
+	# A borrowed vehicle goes back.
+	main._drive("microbus")
+	main.trial = 0.05
+	main.set_physics_process(true)
+	for i in 20:
+		await physics_frame
+	_check(car.spec.id == "combi", "a borrowed vehicle goes back")
+	main.set_physics_process(false)
+	# The garage: too expensive first, then not.
+	main._set_paused(true)
+	main._open_garage()
+	var garage: GarageMenu = main._garage
+	garage.pick("mototaxi")
+	garage._act()
+	_check(not "mototaxi" in SaveGame.garage and main._garage != null, "without money there is no mototaxi")
+	SaveGame.money = 5000
+	SaveGame.respeto = {"evolucion": 150}
+	garage.pick("mototaxi")
+	garage._act()
+	await process_frame
+	_check("mototaxi" in SaveGame.garage and SaveGame.money == 5000 - VehicleSpec.load_id("mototaxi").price and car.spec.id == "mototaxi", "a mototaxi is bought")
+	# Postcards.
+	var place: Dictionary = main._world.places()[12]
+	await main.move_to(CityMap.stop_of(place), true)
+	for i in 60:
+		await physics_frame
+	_check(not place.id in SaveGame.postcards, "a jump does not earn a postcard")
+	await main.move_to(main._world.spawn)
+	for i in 60:
+		await physics_frame
+	var money := SaveGame.money
+	await main.move_to(CityMap.stop_of(place))
+	for i in 60:
+		await physics_frame
+	_check(place.id in SaveGame.postcards and SaveGame.money >= money, "a visit does")
+	Calendar.set_day(1)
 	main.queue_free()
 	await process_frame

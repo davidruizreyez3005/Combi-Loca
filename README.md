@@ -4,8 +4,8 @@ An arcade driving game set in the real streets of Ciudad Nezahualcóyotl.
 Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
 **Now:** pick up passengers, beat the clock and earn tips with style, in the traffic of the whole
-municipality, with a radio station of our own. Drive a combi on every mapped street of Neza, with 13 landmarks
-in their real places. In the pause menu, **Ir a un lugar** jumps to a landmark. It also has the
+municipality, with a radio station of our own. Drive five vehicles on every mapped street of Neza, earn the respeto of 60 real colonias, cross 60 real
+tianguis on their real day, and collect the postcards of 24 landmarks. The pause menu also has the
 practice block and a viewer with every model. About 600 real businesses and public places
 stand where the map has them, with parody names such as Banco Maya, Xoox and Pemás.
 
@@ -44,6 +44,17 @@ cars are in [game/data/traffic/traffic.json](game/data/traffic/traffic.json).
 The plank ramps on the wide avenues are listed by one rule in
 [game/data/traffic/ramps.json](game/data/traffic/ramps.json). They are part of the game, not of the real map.
 
+## Respeto, garage, tianguis and postcards
+
+- **Respeto:** every colonia has four stars. Trips, dares, speed and good combos earn points where you pick up and
+  where you deliver. Late passengers and wrecked stalls cost points, but a star is never lost. Stars pay 8 % more
+  per ride each, charge El Sonido faster, and all the stars together open vehicles.
+  The numbers are in [game/data/respeto/respeto.json](game/data/respeto/respeto.json).
+- **Garaje** (pause menu): bicitaxi, mototaxi, taxi, combi and microbús. **Probar gratis** lends you any of them for 2 minutes.
+- **Tianguis:** they start on the day your phone says. **Hoy es** in the pause menu changes the day. The traffic goes
+  around, and you can drive through the middle. The list and what is missing: [docs/tianguis.md](docs/tianguis.md).
+- **Postales** (pause menu, **Lugares y postales**): drive to a landmark to earn its postcard and a true fact. Jumping there does not count.
+
 ## The gearbox
 
 The combi shifts by itself, but it feels like an old manual one. Flooring it from a stop makes the engine
@@ -57,8 +68,8 @@ other way to swing into the opposite drift. Let go to grip again.
 
 ## Tune the driving
 
-Speed, gears (`gears`, `shift_...`, `stall_time`), turbo (`boost_...`), grip, drift (`drift_...`) and bounce of the combi are numbers in
-[game/data/vehicles/combi.json](game/data/vehicles/combi.json).
+Price, pay, speed, gears (`gears`, `shift_...`, `stall_time`), turbo (`boost_...`), grip, drift (`drift_...`) and bounce of each vehicle
+are numbers in its own file in [game/data/vehicles](game/data/vehicles).
 
 ## Put the game on your phone
 
@@ -114,6 +125,8 @@ python3 tools/osm/fetch.py --relation 5606086 --out tools/osm/extracts/neza.osm.
 python3 tools/osm/bake.py --extract tools/osm/extracts/neza.osm.gz --relation 5606086 \
     --lat 19.400065 --lon -99.028793 --out game/data/world/neza --report docs/map_report.md
 python3 tools/osm/graph.py   # the street network for traffic and passengers, always after baking
+python3 tools/osm/tianguis.py   # the street markets, always after graph.py
+python3 tools/osm/colonias.py   # the colonias, only when their data changes
 ```
 
 Baking takes about 2 minutes on 4 processors. Street widths, sidewalks, lot sizes, landmark

@@ -55,7 +55,7 @@ SHOUTS = {
 }
 # Loudness of every line, in LUFS.
 LOUD = -15.0
-REACTIONS = ("LINE_NEAR", "LINE_DRIFT", "LINE_CRASH", "LINE_SHORTCUT", "LINE_HURRY", "LINE_LATE", "LINE_FAST", "LINE_BYE", "LINE_FLY", "LINE_HIT", "LINE_WISH_DONE")
+REACTIONS = ("LINE_NEAR", "LINE_DRIFT", "LINE_CRASH", "LINE_SHORTCUT", "LINE_HURRY", "LINE_LATE", "LINE_FAST", "LINE_BYE", "LINE_FLY", "LINE_HIT", "LINE_WISH_DONE", "LINE_TIANGUIS")
 
 # A microphone, a bit of saturation, and a steady level.
 CLEAN = "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse"

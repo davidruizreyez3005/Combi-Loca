@@ -18,6 +18,8 @@ const GEAR: AudioStreamWAV = preload("res://assets/audio/placeholder_gear.wav")
 const POP: AudioStreamWAV = preload("res://assets/audio/placeholder_pop.wav")
 const BANG: AudioStreamWAV = preload("res://assets/audio/placeholder_bang.wav")
 const SMASH: AudioStreamWAV = preload("res://assets/audio/placeholder_smash.wav")
+const PEDALS: AudioStreamWAV = preload("res://assets/audio/placeholder_pedals_loop.wav")
+const BELL: AudioStreamWAV = preload("res://assets/audio/placeholder_bell.wav")
 const DROP: AudioStreamWAV = preload("res://assets/audio/placeholder_drop.wav")
 
 ## Explosions per second in each recording.
@@ -39,6 +41,7 @@ var _pop: AudioStreamPlayer
 var _bang: AudioStreamPlayer
 var _smash: AudioStreamPlayer
 var _drop: AudioStreamPlayer
+var _pedals: AudioStreamPlayer
 var _effort := 0.0
 
 
@@ -46,6 +49,7 @@ func setup(vehicle: ArcadeVehicle) -> void:
 	_vehicle = vehicle
 	for loop: AudioStreamWAV in [LOW, LOW_LOAD, MID, MID_LOAD, HIGH, HIGH_LOAD]:
 		_bands.append(_loop(loop))
+	_pedals = _loop(PEDALS)
 	_skid = _loop(SKID)
 	_horn = _player(HORN, -5.0)
 	_thump = _player(THUMP, -4.0)
@@ -59,8 +63,23 @@ func setup(vehicle: ArcadeVehicle) -> void:
 	vehicle.landed.connect(func(air: float) -> void: _once(_thump, clampf(1.1 - air * 0.3, 0.7, 1.1)))
 	vehicle.gearbox.shifted.connect(func(_up: bool) -> void: _once(_gear, randf_range(0.92, 1.1)))
 	vehicle.gearbox.stalled.connect(func() -> void: _once(_starve, randf_range(0.95, 1.05)))
-	vehicle.gearbox.popped.connect(func() -> void: _once(_pop, randf_range(0.9, 1.15)))
+	vehicle.gearbox.popped.connect(func() -> void:
+		if not _by_foot():
+			_once(_pop, randf_range(0.9, 1.15)))
 	vehicle.gearbox.launched.connect(func(_quality: float) -> void: _once(_pop, 0.8))
+	vehicle.changed.connect(_fit)
+	_fit()
+
+
+## Every vehicle has its own horn, and one has no engine.
+func _fit() -> void:
+	_horn.stop()
+	_horn.stream = BELL if _by_foot() else HORN
+	_horn.pitch_scale = _vehicle.spec.horn_pitch
+
+
+func _by_foot() -> bool:
+	return _vehicle.spec.engine == "pedals"
 
 
 func honk() -> void:
@@ -92,7 +111,14 @@ func _process(delta: float) -> void:
 	var up := clampf(inverse_lerp(44.0, 74.0, rate), 0.0, 1.0)
 	var top := clampf(inverse_lerp(104.0, 146.0, rate), 0.0, 1.0)
 	var parts := [1.0 - up, up * (1.0 - top), top]
-	var loud := ENGINE_VOLUME * (0.55 + 0.45 * clampf(box.rpm, 0.0, 1.0))
+	var loud := ENGINE_VOLUME * (0.55 + 0.45 * clampf(box.rpm, 0.0, 1.0)) * (0.0 if _by_foot() else 1.0)
+	var pace := absf(_vehicle.forward_speed) / 6.0
+	var turning := _by_foot() and pace > 0.12
+	if _pedals.stream_paused == turning:
+		_pedals.stream_paused = not turning
+	if turning:
+		_pedals.pitch_scale = clampf(pace, 0.35, 2.6)
+		set_volume(_pedals, linear_to_db(0.12 + 0.2 * _effort))
 	for band in 3:
 		for hard in 2:
 			var level: float = sqrt(float(parts[band]) * (_effort if hard == 1 else 1.0 - _effort)) * loud * (1.0 if hard == 1 else 0.7)
@@ -102,7 +128,7 @@ func _process(delta: float) -> void:
 			if player.stream_paused != silent:
 				player.stream_paused = silent
 			if not silent:
-				player.pitch_scale = rate / float(RATES[band])
+				player.pitch_scale = rate / float(RATES[band]) * _vehicle.spec.engine_pitch
 				set_volume(player, linear_to_db(level))
 	var slide := 0.0
 	if _vehicle.grounded_wheels >= 2 and absf(_vehicle.forward_speed) > 3.0:

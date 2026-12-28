@@ -1,0 +1,17 @@
+{
+	"note": "Respeto of every colonia. A rank is a star. The points are lost down to the last star, never more.",
+	"ranks": [40, 120, 300, 700],
+	"fare_from": 14,
+	"fare_to": 14,
+	"wish": 8,
+	"fast": 6,
+	"combo_share": 0.12,
+	"combo_most": 12,
+	"late": -8,
+	"stall": -3,
+	"postcard": 25,
+	"postcard_pay": 150,
+	"postcard_near": 42.0,
+	"pay_per_rank": 0.08,
+	"charge_per_rank": 0.12
+}

@@ -14,6 +14,10 @@ const CLOSEST := 1.6
 const STREETS_FROM := 0.055
 const NAMES_FROM := 0.42
 const FINGER := 46.0
+const TIANGUIS := Color("ff6f91")
+## What a colonia looks like with 0 to 4 stars.
+const RESPETO := [Color("5a4168"), Color("6b4a63"), Color("86544f"), Color("a7653f"), Color("c98a2c")]
+const BORDER := Color("33203f")
 const LAND := Color("4b3458")
 const GREEN := Color("3f8f5f")
 const WATER := Color("4fb3cf")
@@ -36,6 +40,8 @@ static var _names: Array = []
 
 var _task := -1
 var _made: Array = []
+var _painted: Image
+var _colonias: Sprite2D
 var _graph: RoadGraph
 var _vehicle: ArcadeVehicle
 var _fares: FareGame
@@ -74,46 +80,67 @@ func setup(places: Array, graph: RoadGraph, vehicle: ArcadeVehicle, fares: FareG
 	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
+	_add_colonias()
 	_add_buttons()
 	if _fares != null and _fares.ride != null and _fares.ride.trip != null:
 		var spot := graph.nearest(_here())
 		if spot.edge >= 0:
 			_route = graph.route_points(_fares.ride.trip, spot, 40000.0)
 	center_on_player()
-	if _meshes.is_empty():
+	var first := _meshes.is_empty()
+	if first:
 		_wait.show()
-		_task = WorkerThreadPool.add_task(func() -> void: _made = make_lines(graph), false, "Map lines")
 	else:
 		_add_streets()
+	var colors: Array[Color] = []
+	var grid: Colonias = fares.respeto.colonias if fares != null and fares.respeto != null else null
+	if grid != null:
+		for i in grid.all.size():
+			# Neighbors with the same stars still look a bit different.
+			colors.append((RESPETO[fares.respeto.rank(i)] as Color).lightened(0.025 * (i * 7 % 5)))
+	_task = WorkerThreadPool.add_task(func() -> void:
+		if grid != null:
+			_painted = grid.picture(colors, BORDER)
+		if first:
+			_made = make_lines(graph), false, "Map lines")
 
 
 ## Vertex arrays for every layer of streets, and the places for the names. Runs in a thread.
 static func make_lines(graph: RoadGraph) -> Array:
 	var layers := []
 	for look: Array in LAYERS:
-		var points := PackedVector2Array()
-		var sides := PackedVector2Array()
-		var indices := PackedInt32Array()
-		for edge in graph.kind.size():
-			if graph.kind[edge] < look[0] or graph.kind[edge] > look[1]:
-				continue
-			var start := graph.first[edge]
-			for i in range(start, start + graph.count[edge] - 1):
-				var a := graph.points[i]
-				var b := graph.points[i + 1]
-				var along := a.direction_to(b) * float(look[2]) * 0.6
-				var side := along.orthogonal() / 0.6
-				var base := points.size()
-				points.append_array([a, a, b, b])
-				sides.append_array([side - along, -side - along, side + along, -side + along])
-				indices.append_array([base, base + 1, base + 2, base + 1, base + 3, base + 2])
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = points
-		arrays[Mesh.ARRAY_TEX_UV] = sides
-		arrays[Mesh.ARRAY_INDEX] = indices
-		layers.append(arrays)
+		layers.append(_line_arrays(graph, range(graph.kind.size()).filter(func(edge: int) -> bool:
+			return graph.kind[edge] >= look[0] and graph.kind[edge] <= look[1]), look[2]))
 	return [layers, _place_names(graph)]
+
+
+static func _line_arrays(graph: RoadGraph, edges: Array, half: float) -> Array:
+	var points := PackedVector2Array()
+	var sides := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for edge: int in edges:
+		var start := graph.first[edge]
+		for i in range(start, start + graph.count[edge] - 1):
+			var a := graph.points[i]
+			var b := graph.points[i + 1]
+			var along := a.direction_to(b) * half * 0.6
+			var side := along.orthogonal() / 0.6
+			var base := points.size()
+			points.append_array([a, a, b, b])
+			sides.append_array([side - along, -side - along, side + along, -side + along])
+			indices.append_array([base, base + 1, base + 2, base + 1, base + 3, base + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = sides
+	arrays[Mesh.ARRAY_INDEX] = indices
+	return arrays
+
+
+static func _to_mesh(arrays: Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	return mesh
 
 
 ## Rows of [position, angle, name, kind]. The same name comes again every 900 m or so.
@@ -153,6 +180,8 @@ func show_everything() -> void:
 	_update_view()
 
 
+## How many shapes are the ground.
+var _lands := 0
 var _land_low := Vector2.INF
 var _land_high := -Vector2.INF
 
@@ -181,6 +210,7 @@ func _add_land() -> void:
 			shape.color = layer[1]
 			_world.add_child(shape)
 			if layer[0] == "border":
+				_lands += 1
 				for point in line:
 					_land_low = _land_low.min(point)
 					_land_high = _land_high.max(point)
@@ -189,17 +219,35 @@ func _add_land() -> void:
 func _add_streets() -> void:
 	_wait.hide()
 	for i in LAYERS.size():
-		var look: Array = LAYERS[i]
-		var node := MeshInstance2D.new()
-		node.mesh = _meshes[i]
-		node.modulate = look[4]
-		var paint := ShaderMaterial.new()
-		paint.shader = LINE_SHADER
-		paint.set_shader_parameter("thinnest", look[3])
-		node.material = paint
-		_world.add_child(node)
-		_streets.append(node)
+		_add_layer(_meshes[i], LAYERS[i][3], LAYERS[i][4])
+	if _fares != null and _fares.tianguis != null:
+		var edges := []
+		for market in _fares.tianguis.today():
+			edges.append_array(Array(market.edges))
+		if not edges.is_empty():
+			_add_layer(_to_mesh(_line_arrays(_graph, edges, 11.0)), 2.6, TIANGUIS)
 	_update_view()
+
+
+func _add_layer(mesh: ArrayMesh, thinnest: float, color: Color) -> void:
+	var node := MeshInstance2D.new()
+	node.mesh = mesh
+	node.modulate = color
+	var paint := ShaderMaterial.new()
+	paint.shader = LINE_SHADER
+	paint.set_shader_parameter("thinnest", thinnest)
+	node.material = paint
+	_world.add_child(node)
+	_streets.append(node)
+
+
+## The colonias lie between the ground and the parks.
+func _add_colonias() -> void:
+	_colonias = Sprite2D.new()
+	_colonias.centered = false
+	_colonias.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_world.add_child(_colonias)
+	_world.move_child(_colonias, _lands)
 
 
 func _add_buttons() -> void:
@@ -265,13 +313,17 @@ func _process(delta: float) -> void:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-		_names = _made[1]
-		for arrays: Array in _made[0]:
-			var mesh := ArrayMesh.new()
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-			_meshes.append(mesh)
-		_made = []
-		_add_streets()
+		if _painted != null:
+			var grid := _fares.respeto.colonias
+			_colonias.texture = ImageTexture.create_from_image(_painted)
+			_colonias.position = grid.corner
+			_colonias.scale = Vector2(grid.cell, grid.cell)
+		if not _made.is_empty():
+			_names = _made[1]
+			for arrays: Array in _made[0]:
+				_meshes.append(_to_mesh(arrays))
+			_made = []
+			_add_streets()
 	# Gamepad and keyboard: the driving controls move the map.
 	var push := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
 	if push.length() > 0.25:
@@ -367,6 +419,11 @@ func _update_view() -> void:
 func _draw_marks() -> void:
 	var view := Rect2(Vector2.ZERO, size)
 	var taken: Array[Vector3] = []
+	# No names behind the title and the buttons.
+	for corner: Control in [_title, _zoom_button.get_parent()]:
+		var box := corner.get_global_rect()
+		for i in 7:
+			taken.append(Vector3(box.position.x + box.size.x * i / 6.0, box.get_center().y, box.size.y * 0.5 + 6.0))
 	if _route.size() > 1:
 		var line := PackedVector2Array()
 		for point in _route:
@@ -377,7 +434,7 @@ func _draw_marks() -> void:
 		var at := to_screen(Vector2(place.x, place.z))
 		if view.has_point(at):
 			var chosen_one: bool = picked.get("id", "") == place.id
-			_dot(at, 13.0 if chosen_one else 9.0, UiStyle.YELLOW if chosen_one else UiStyle.TEAL)
+			_dot(at, 13.0 if chosen_one else 9.0, UiStyle.YELLOW if chosen_one else (UiStyle.TEAL if place.id in SaveGame.postcards else UiStyle.CREAM))
 			taken.append(Vector3(at.x, at.y, 14))
 	if _fares != null:
 		if _fares.ride != null:
@@ -391,6 +448,17 @@ func _draw_marks() -> void:
 			var at := to_screen(Vector2(place.x, place.z))
 			if view.grow(100).has_point(at):
 				_text(font, at + Vector2(0, -20), 0.0, tr("MODEL_" + str(place.id).to_upper()), 17, UiStyle.YELLOW, taken)
+	if _fares != null and _fares.tianguis != null and zoom > 0.1:
+		for market in _fares.tianguis.today():
+			var at := to_screen(market.at)
+			if view.grow(100).has_point(at):
+				_text(font, at + Vector2(0, -16), 0.0, "Tianguis " + market.name, 17, TIANGUIS.lightened(0.3), taken)
+	if _fares != null and _fares.respeto != null and zoom < 0.7:
+		for i in _fares.respeto.colonias.all.size():
+			var colonia := _fares.respeto.colonias.all[i]
+			var at := to_screen(colonia.middle)
+			if view.has_point(at) and _text(font, at, 0.0, colonia.name, 15 if zoom < 0.13 else 20, Color("ffb5d2"), taken) and zoom > 0.1:
+				StarRow.draw_on(_marks, at + Vector2(0, 22), 7.0, _fares.respeto.rank(i))
 	for row: Array in _names:
 		if row[3] > (RoadGraph.Kind.LANE if zoom > NAMES_FROM else RoadGraph.Kind.TERTIARY if zoom > 0.12 else RoadGraph.Kind.SECONDARY):
 			break
@@ -414,7 +482,7 @@ func _dot(at: Vector2, radius: float, color: Color) -> void:
 
 
 ## Write a name when nothing else is there. "taken" has circles: x, y, radius.
-func _text(font: Font, at: Vector2, angle: float, text: String, letters: int, color: Color, taken: Array[Vector3]) -> void:
+func _text(font: Font, at: Vector2, angle: float, text: String, letters: int, color: Color, taken: Array[Vector3]) -> bool:
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 	var along := Vector2.from_angle(angle)
 	var circles: Array[Vector3] = []
@@ -424,7 +492,7 @@ func _text(font: Font, at: Vector2, angle: float, text: String, letters: int, co
 		var point := at + along * (float(i) / many - 0.5) * width
 		for other in taken:
 			if Vector2(other.x, other.y).distance_to(point) < other.z + letters * 0.75:
-				return
+				return false
 		circles.append(Vector3(point.x, point.y, letters * 0.75))
 	taken.append_array(circles)
 	_marks.draw_set_transform(at, angle)
@@ -432,3 +500,4 @@ func _text(font: Font, at: Vector2, angle: float, text: String, letters: int, co
 	_marks.draw_string_outline(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, 6, UiStyle.INK)
 	_marks.draw_string(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, color)
 	_marks.draw_set_transform(Vector2.ZERO)
+	return true

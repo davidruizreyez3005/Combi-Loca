@@ -18,8 +18,8 @@ MENU_RECOVER,Enderezar la combi,Flip the van upright
 MENU_RESTART,Volver a la salida,Back to the start
 MENU_TO_PRACTICE,Ir a la zona de práctica,Go to the practice block
 MENU_TO_CITY,Ir a las calles de Neza,Go to the streets of Neza
-MENU_PLACES,Ir a un lugar,Go to a place
-PLACES_TITLE,¿A dónde vamos?,Where to?
+MENU_PLACES,Lugares y postales,Places and postcards
+PLACES_TITLE,Postales de Neza: %d de %d,Postcards of Neza: %d of %d
 PLACES_BACK,Regresar,Back
 MENU_CITY_MAP,Mapa de Neza,Map of Neza
 MENU_TEST,Probar este celular,Test this phone
@@ -45,7 +45,7 @@ TEST_LOAD,Carga,Loading
 TEST_STREET,Calle lista,Street ready
 TEST_PLEASE,Toma una captura de esta tabla y mándamela.,Please take a screenshot of this table and send it to me.
 MENU_MODELS,Ver los modelos,See the models
-CREDIT_MAP,"Mapa: © OpenStreetMap contributors, licencia ODbL. openstreetmap.org/copyright","Map: © OpenStreetMap contributors, ODbL license. openstreetmap.org/copyright"
+CREDIT_MAP,"Mapa: © OpenStreetMap contributors, licencia ODbL. openstreetmap.org/copyright · Colonias: elaboración propia con datos de INEGI, DENUE 11/2026","Map: © OpenStreetMap contributors, ODbL license. openstreetmap.org/copyright · Colonias: our own work with data from INEGI, DENUE 11/2026"
 VIEWER_BACK,Volver,Back
 VIEWER_COUNT,%d de %d,%d of %d
 VIEWER_DRAFT,Borrador: faltan fotos de una parte,Draft: photos of one part are missing
@@ -283,3 +283,77 @@ LINE_HIT_2,¡Ese ni lo vio venir!,He never saw it coming!
 LINE_HIT_3,¡Luego le pagamos la salpicadera!,We'll pay for the fender later!
 LINE_HIT_4,¡Strike! ¿Hay premio?,Strike! Do I get a prize?
 RADIO_POLVAREDA_SONG_4,"Suena ""Súbale, Hay Lugares"", con la Sonora Sin Frenos.","Now playing ""Súbale, Hay Lugares"" by Sonora Sin Frenos."
+DAY_SUNDAY,Domingo,Sunday
+DAY_MONDAY,Lunes,Monday
+DAY_TUESDAY,Martes,Tuesday
+DAY_WEDNESDAY,Miércoles,Wednesday
+DAY_THURSDAY,Jueves,Thursday
+DAY_FRIDAY,Viernes,Friday
+DAY_SATURDAY,Sábado,Saturday
+MENU_DAY,Hoy es: %s,Today is: %s
+MENU_GARAGE,Garaje,Garage
+RESPETO_0,Aquí nadie te conoce,Nobody knows you here
+RESPETO_1,Ya te ubican,They know your face
+RESPETO_2,Eres valedor,You're one of the good ones
+RESPETO_3,Eres del barrio,You belong to the barrio
+RESPETO_4,Leyenda de la colonia,Legend of the colonia
+RESPETO_UP,¡Más respeto en %s!,More respect in %s!
+TIANGUIS_NAME,Tianguis %s,%s street market
+TIANGUIS_HINT,Hay paso por en medio. Cuidado con los puestos.,There's a way through the middle. Mind the stalls.
+POSTCARD_WON,¡Postal nueva! %d de %d,New postcard! %d of %d
+POP_STALL_1,¡Mi puesto!,My stall!
+POP_STALL_2,¡Me la vas a pagar!,You'll pay for that!
+POP_STALL_3,¡Los aguacates no!,Not the avocados!
+POP_STALL_4,¡Ámonos con todo!,There it all goes!
+GARAGE_TITLE,El garaje,The garage
+GARAGE_MONEY,$ %s   ·   Estrellas: %d,$ %s   ·   Stars: %d
+GARAGE_SPEED,Velocidad,Top speed
+GARAGE_START,Arrancón,Acceleration
+GARAGE_TURN,Vuelta cerrada,Tight turns
+GARAGE_PAY,Pasaje,Fares
+GARAGE_NOW,la traes,driving
+GARAGE_MINE,Es tuya. La gasolina va por tu cuenta.,It's yours. The gas is on you.
+GARAGE_NEED,Cuesta $%s y %d estrellas de respeto,Costs $%s and %d stars of respect
+GARAGE_DRIVE,Manejar,Drive it
+GARAGE_BUY,Comprar,Buy
+GARAGE_TRY,Probar gratis,Try it for free
+GARAGE_TRIAL,Prueba: %d:%02d,Trial: %d:%02d
+GARAGE_BICITAXI,Sin motor y sin prisa. Da vuelta en un azulejo y cabe donde nadie cabe. Los trucos valen el doble.,"No engine, no hurry. It turns on a tile and fits where nobody fits. Tricks are worth double."
+GARAGE_MOTOTAXI,"Zumba como mosco y se mete por donde sea. Viajes cortos, trucos al uno y medio.","Buzzes like a mosquito and squeezes in anywhere. Short trips, and tricks are worth half again as much."
+GARAGE_TAXI,"Viejito pero aferrado: el más rápido de todos. El pasajero paga más, y también espera que corras.","Old but stubborn: the fastest of them all. Passengers pay more, and expect you to hurry."
+GARAGE_COMBI,"La de siempre. Derrapa sabroso, cabe media cuadra y nunca dice que no.","The good old one. Drifts sweetly, fits half the block and never says no."
+GARAGE_MICROBUS,"El rey de la avenida. Pesa cinco toneladas y cobra más del doble, pero para frenar hay que avisar con tiempo.","King of the avenue. It weighs five tons and earns more than double, but tell the brakes well in advance."
+PLACES_HINT,Llega manejando a cada lugar para ganar su postal. Toca una para leerla.,Drive to each place to earn its postcard. Tap one to read it.
+PLACES_LOCKED,Todavía no tienes esta postal. Llega manejando para ganarla.,You don't have this postcard yet. Drive there to earn it.
+LINE_TIANGUIS_1,"¡Pásele, pásele! ¿Qué va a llevar?","Come in, come in! What will it be?"
+LINE_TIANGUIS_2,"¡Bara, bara, bara! ¡Todo barato!","Cheap, cheap, cheap! Everything's cheap!"
+LINE_TIANGUIS_3,"¡Llévele, llévele! ¡De a diez, de a diez!","Take it home! Ten pesos, ten pesos!"
+LINE_TIANGUIS_4,"¡Pruébela sin compromiso, está bien dulce!","Try it for free, it's really sweet!"
+LINE_TIANGUIS_5,"¡Aguas con la combi, denle chance!","Watch out for the van, let it through!"
+LINE_TIANGUIS_6,"¡Aguacate, aguacate! ¡Para el guacamole!","Avocado, avocado! For the guacamole!"
+RADIO_POLVAREDA_LINE_11,"Si hoy es día de tianguis en su colonia, lleven bolsa y lleven cambio. Y de pasada, tráiganme un taco.","If today is market day in your colonia, bring a bag and bring change. And while you're there, bring me a taco."
+RADIO_POLVAREDA_LINE_12,"Si el barrio los conoce, el barrio los cuida. El respeto no se compra, se gana dando la vuelta.","If the barrio knows you, the barrio looks after you. You can't buy respect, you earn it on the road."
+POSTCARD_COYOTE,"Mide 40 metros con todo y base, y se inauguró el 23 de abril de 2008. Nezahualcóyotl quiere decir «coyote que ayuna».","It's 40 meters tall with its base, and was unveiled on April 23, 2008. Nezahualcóyotl means ""fasting coyote""."
+POSTCARD_ESTATUA_NEZA,El rey poeta al pie del Coyote: un brazo en alto y un pergamino escrito en la mano.,The poet king at the foot of the Coyote: one arm raised and a written scroll in his hand.
+POSTCARD_LETRAS_NEZA,Las letras para la foto. El municipio nació el 23 de abril de 1963.,"The letters for the photo. The municipality was born on April 23, 1963."
+POSTCARD_PALACIO,"La casa del gobierno municipal. En la explanada y la avenida hay estatuas de Cuauhtémoc, Cuitláhuac, Hidalgo y Nezahualcóyotl.","The home of the municipal government. Around the plaza and the avenue stand Cuauhtémoc, Cuitláhuac, Hidalgo and Nezahualcóyotl."
+POSTCARD_FUENTE_NEZA,"El rey poeta en medio de su fuente redonda, con corona alta y pluma para escribir.","The poet king in the middle of his round fountain, with a tall crown and a feather pen."
+POSTCARD_CUAUHTEMOC,"Cuauhtémoc fue el último tlatoani de México-Tenochtitlan. Aquí está sentado, viendo pasar la avenida.",Cuauhtémoc was the last ruler of Mexico-Tenochtitlan. Here he sits and watches the avenue go by.
+POSTCARD_CATEDRAL,Dos torres con reloj y una ventana redonda. Con estos relojes ya no hay pretexto para llegar tarde.,Two towers with clocks and a round window. With clocks like these there's no excuse for being late.
+POSTCARD_ESTADIO,"Aquí se jugaron tres partidos del Mundial de 1986. El 8 de junio, Dinamarca le metió seis a Uruguay.","Three matches of the 1986 World Cup were played here. On June 8, Denmark put six past Uruguay."
+POSTCARD_UTN,Se creó en 1991 y es de las primeras universidades tecnológicas del país.,"Created in 1991, it's one of the first technological universities in the country."
+POSTCARD_PARQUE_PUEBLO,"Abrió el 10 de mayo de 1975, Día de las Madres. Tiene zoológico, lago y trenecito.","It opened on May 10, 1975, Mother's Day. It has a zoo, a lake and a little train."
+POSTCARD_CIUDAD_JARDIN,"Antes fue tiradero: más de treinta años de basura del Bordo de Xochiaca. Hoy es plaza, escuela y canchas.","It used to be a dump: over thirty years of garbage at the Bordo de Xochiaca. Today it's shops, schools and sports fields."
+POSTCARD_MEXICO_86,"Recuerdo del Mundial de 1986, cuando Neza fue sede y la fiesta se jugó en la calle.","A memory of the 1986 World Cup, when Neza was a host city and the party was in the streets."
+POSTCARD_PLURICULTURAL,Un espacio para los pueblos que hicieron Neza: aquí llegó gente de todo México.,A place for the peoples who made Neza: they came here from all over Mexico.
+POSTCARD_CUITLAHUAC,Cuitláhuac venció a los españoles en la Noche Triste de 1520. Por eso va con el escudo listo.,Cuitláhuac defeated the Spaniards on the Night of Sorrows in 1520. That's why his shield is ready.
+POSTCARD_HIDALGO,Miguel Hidalgo a caballo y con el estandarte. Dio el Grito en Dolores en 1810.,Miguel Hidalgo on horseback with the banner. He gave the Cry of Independence in Dolores in 1810.
+POSTCARD_MORELOS,José María Morelos escribió los Sentimientos de la Nación en 1813. Aquí sigue montado.,"José María Morelos wrote the Sentiments of the Nation in 1813. Here he is, still in the saddle."
+POSTCARD_SOR_JUANA,"Sor Juana Inés de la Cruz, la poeta que contestó a los «hombres necios». Su avenida cruza media Neza.","Sor Juana Inés de la Cruz, the poet who answered the ""foolish men"". Her avenue crosses half of Neza."
+POSTCARD_ZARCO,"Francisco Zarco, periodista del siglo XIX que defendió la libertad de prensa.","Francisco Zarco, a 19th-century journalist who defended the freedom of the press."
+POSTCARD_ANTIMONUMENTA,Por las mujeres que nos faltan. Aquí se pasa despacio y con respeto.,For the women who are missing. Drive past here slowly and with respect.
+POSTCARD_PULPO,"Una resbaladilla con forma de pulpo. No tiene ocho brazos, pero ningún niño se ha quejado.","A slide shaped like an octopus. It doesn't have eight arms, but no kid has ever complained."
+POSTCARD_BARQUITO,"Lo construyeron en los setenta, pasó años abandonado y volvió a navegar como parque acuático.","Built in the seventies, abandoned for years, and now sailing again as a water park."
+POSTCARD_CASTILLITO,Un castillo de cuento donde jugaron los niños de los noventa. Hoy es centro cultural.,A fairy-tale castle where the kids of the nineties played. Today it's a cultural center.
+POSTCARD_CABEZA_JUAREZ,"Está en Iztapalapa, pero se ve desde Neza. Se inauguró el 21 de marzo de 1976.","It stands in Iztapalapa, but you can see it from Neza. It was unveiled on March 21, 1976."
+POSTCARD_LOCOMOTORA,La 272 ya no jala vagones: descansa en el Parque del Pueblo.,Number 272 pulls no more cars: it rests in the Parque del Pueblo.

@@ -9,6 +9,8 @@ const MARK_SPACING := 0.45
 var _vehicle: ArcadeVehicle
 var _body: Node3D
 var _wheels: Array[Node3D] = []
+## Rows of VehicleModels.WHEELS: x, z, radius, width.
+var _rows: Array = []
 var _spin := 0.0
 ## 0 to 1, from the speakers on the roof.
 var beat := 0.0
@@ -23,25 +25,51 @@ var _last_mark := Vector3.INF
 var _ray := PhysicsRayQueryParameters3D.new()
 
 
-func setup(vehicle: ArcadeVehicle, body: MeshInstance3D, make_wheel: Callable) -> void:
+func setup(vehicle: ArcadeVehicle) -> void:
 	_vehicle = vehicle
-	_body = body
-	add_child(body)
-	for anchor in vehicle.spec.wheel_anchors():
-		var wheel: MeshInstance3D = make_wheel.call(vehicle.spec.wheel_radius)
-		wheel.position = anchor
-		add_child(wheel)
-		_wheels.append(wheel)
 	_make_shadow()
 	_make_dust()
 	_make_marks()
 	_ray.collision_mask = ArcadeVehicle.LAYER_GROUND
+	_build()
+	vehicle.changed.connect(_build)
 	vehicle.landed.connect(_on_landed)
 	vehicle.crashed.connect(_on_crashed)
 	vehicle.gearbox.shifted.connect(func(up: bool) -> void: _spring_speed.x += -1.1 if up else 0.7)
 	vehicle.gearbox.stalled.connect(func() -> void: _spring_speed.x += 1.6)
 	vehicle.gearbox.launched.connect(func(quality: float) -> void: _spring_speed.x += 2.2 * quality)
 	vehicle.drift_started.connect(func() -> void: _spring_speed += Vector3(0, 1.0, -_vehicle.drift_side * 1.4))
+
+
+## The looks of what the player drives now.
+func _build() -> void:
+	if _body != null:
+		_body.queue_free()
+	for wheel in _wheels:
+		wheel.queue_free()
+	_wheels.clear()
+	var spec := _vehicle.spec
+	_body = VehicleModels.player_body(spec.model).to_node(Toon.paint())
+	add_child(_body)
+	_rows = VehicleModels.WHEELS[spec.model]
+	for i in _rows.size():
+		var wheel := VehicleModels.wheel_of(spec.model, i).to_node(Toon.world())
+		add_child(wheel)
+		_wheels.append(wheel)
+	(_shadow.mesh as PlaneMesh).size = spec.shadow
+	_dust.position.z = spec.wheel_rear_z + 0.2
+	_dust.emission_box_extents.x = spec.wheel_half_track + 0.07
+	_spring = Vector3.ZERO
+	_spring_speed = Vector3.ZERO
+	_last_mark = Vector3.INF
+
+
+## How far a wheel hangs down. A single wheel in front has the average of both sides.
+func _drop(row: Array) -> float:
+	var first := 0 if row[1] < 0.0 else 2
+	if row[0] == 0.0:
+		return (_vehicle.wheel_drop[first] + _vehicle.wheel_drop[first + 1]) * 0.5
+	return _vehicle.wheel_drop[first + (0 if row[0] < 0.0 else 1)]
 
 
 func _physics_process(delta: float) -> void:
@@ -64,13 +92,14 @@ func _physics_process(delta: float) -> void:
 			.scaled(Vector3(1.0 - _spring.y * 0.5, stretch, 1.0 - _spring.y * 0.5))
 
 	_spin = wrapf(_spin - _vehicle.forward_speed / spec.wheel_radius * delta, -PI, PI)
-	var anchors := spec.wheel_anchors()
-	for i in 4:
-		var turn := -_vehicle.steer_angle * 0.5 if i < 2 else 0.0
-		if i < 2 and _vehicle.is_drifting:
+	for i in _rows.size():
+		var row: Array = _rows[i]
+		var front: bool = row[1] < 0.0
+		var turn := -_vehicle.steer_angle * 0.5 if front else 0.0
+		if front and _vehicle.is_drifting:
 			# Opposite lock: the front wheels point where the vehicle is going.
 			turn = clampf(_vehicle.slide_angle, -0.6, 0.6)
-		_wheels[i].position = anchors[i] + Vector3.DOWN * _vehicle.wheel_drop[i]
+		_wheels[i].position = Vector3(row[0], spec.wheel_anchor_height - _drop(row), row[1])
 		_wheels[i].basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, _spin)
 
 	var sliding := _vehicle.grounded_wheels >= 2 \
@@ -96,7 +125,6 @@ func _on_crashed(impact: float) -> void:
 func _make_shadow() -> void:
 	_shadow = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(2.7, 5.5)
 	_shadow.mesh = plane
 	_shadow.material_override = Toon.blob_shadow()
 	_shadow.top_level = true
@@ -190,8 +218,9 @@ func _add_marks() -> void:
 	if direction.is_zero_approx():
 		return
 	var basis_on_ground := Basis(direction.cross(normal), normal, -direction)
-	for i: int in [2, 3]:
-		var contact := _wheels[i].global_position - _vehicle.global_basis.y * _vehicle.spec.wheel_radius
+	for side: float in [-1.0, 1.0]:
+		var contact := _vehicle.global_transform * Vector3(side * _vehicle.spec.wheel_half_track,
+				_vehicle.spec.wheel_anchor_height - _vehicle.wheel_drop[2 if side < 0.0 else 3] - _vehicle.spec.wheel_radius, _vehicle.spec.wheel_rear_z)
 		_marks.multimesh.set_instance_transform(_next_mark,
 				Transform3D(basis_on_ground, contact + normal * 0.05))
 		_next_mark = (_next_mark + 1) % MARK_COUNT

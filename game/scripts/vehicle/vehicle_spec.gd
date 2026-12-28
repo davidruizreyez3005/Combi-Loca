@@ -3,7 +3,35 @@ extends RefCounted
 ## Tuning values of one vehicle, read from data/vehicles/<id>.json.
 ## Units are meters, seconds, kilograms and radians.
 
+const IDS := ["bicitaxi", "mototaxi", "taxi", "combi", "microbus"]
+
+## The file name.
+var id := ""
 var name_key := ""
+## Which mesh of VehicleModels, and its wheels.
+var model := ""
+## In the garage: pesos, and stars of respeto from the whole city.
+var price := 0
+var stars := 0
+## How the passengers see it: factors for the fare, the speed the clock expects, the length
+## of the trips, and the points for tricks.
+var pay := 1.0
+var pace := 1.0
+var reach := 1.0
+var style := 1.0
+## "motor" or "pedals".
+var engine := ""
+var engine_pitch := 1.0
+var horn_pitch := 1.0
+var camera_distance := 0.0
+var camera_height := 0.0
+## Where the passenger hangs on or sits, how big, and how much they swing.
+var rider_at := Vector3.ZERO
+var rider_size := 1.0
+var rider_leans := 1.0
+## The sound waves of El Sonido start here.
+var rings_height := 0.0
+var shadow := Vector2.ZERO
 var mass := 0.0
 var collision_size := Vector3.ZERO
 var collision_height := 0.0
@@ -61,13 +89,14 @@ var body_spring := 0.0
 var body_spring_damping := 0.0
 
 
-static func load_id(id: String) -> VehicleSpec:
-	var path := "res://data/vehicles/%s.json" % id
+static func load_id(which: String) -> VehicleSpec:
+	var path := "res://data/vehicles/%s.json" % which
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not data is Dictionary:
 		push_error("Cannot read " + path)
 		return null
 	var spec := VehicleSpec.new()
+	data.id = which
 	for property in spec.get_property_list():
 		if not property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			continue
@@ -77,6 +106,8 @@ static func load_id(id: String) -> VehicleSpec:
 		var value: Variant = data[property.name]
 		if property.type == TYPE_VECTOR3:
 			value = Vector3(value[0], value[1], value[2])
+		elif property.type == TYPE_VECTOR2:
+			value = Vector2(value[0], value[1])
 		spec.set(property.name, value)
 	return spec
 

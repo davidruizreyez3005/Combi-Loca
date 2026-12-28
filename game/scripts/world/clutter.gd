@@ -128,7 +128,7 @@ func _refresh() -> void:
 
 func _fill(edge: int, here: Vector3) -> void:
 	var line := _graph.line_of(edge * 2)
-	if _graph.length[edge] < 45.0 or _graph.kind[edge] <= RoadGraph.Kind.LINK:
+	if _graph.length[edge] < 45.0 or _graph.kind[edge] <= RoadGraph.Kind.LINK or _graph.closed[edge] == 1:
 		_taken[edge] = line[0]
 		return
 	var center := line[line.size() / 2]

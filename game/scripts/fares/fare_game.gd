@@ -79,6 +79,8 @@ var _hops: Array = []
 var sonido := Sonido.new()
 var pops := Pops.new()
 var ramps: Ramps
+var respeto: Respeto
+var tianguis: Tianguis
 var _bumped := -10
 var _wall_hit := 0.0
 var _smash_wait := 0.0
@@ -124,6 +126,14 @@ func _exit_tree() -> void:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
+
+
+## Before the streets change, for example on another day: nobody may be measuring a route.
+func finish_search() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_next = null
 
 
 ## Forget the passenger and everyone who waits, for example after a jump to another place.
@@ -247,6 +257,8 @@ func _choose_goal(person: Ride) -> bool:
 	var from := Vector2(person.stop.x, person.stop.z)
 	var home := _part_at(from)
 	var reach := trip_range()
+	if randf() < float(rules.to_tianguis) and _choose_tianguis(person, from, reach, home):
+		return true
 	var roll := randf()
 	var layer := graph.stops
 	var landmark := false
@@ -279,10 +291,30 @@ func _choose_goal(person: Ride) -> bool:
 	return false
 
 
-## Straight distances of the next trips. They grow with the streak.
+## To one of the markets of today: a corner next to it.
+func _choose_tianguis(person: Ride, from: Vector2, reach: Vector2, home: int) -> bool:
+	if tianguis == null:
+		return false
+	for market in tianguis.today():
+		var away := market.at.distance_to(from)
+		if away < reach.x or away > reach.y or _part_at(market.at) != home:
+			continue
+		var rows := graph.stops_near(market.at, 90.0)
+		if rows.is_empty():
+			continue
+		var row: int = rows[randi() % rows.size()]
+		person.goal = Vector3(graph.stops[row], StreetKit.CURB, graph.stops[row + 1])
+		person.goal_turn = graph.stops[row + 2]
+		person.place = "Tianguis " + market.name
+		return true
+	return false
+
+
+## Straight distances of the next trips. They grow with the streak. Nobody crosses the whole
+## city in a bicitaxi.
 func trip_range() -> Vector2:
 	var grown := clampf(streak * float(rules.trip_growth), 0.0, 1.0)
-	return Vector2(lerpf(rules.trip_first[0], rules.trip_later[0], grown), lerpf(rules.trip_first[1], rules.trip_later[1], grown))
+	return _vehicle.spec.reach * Vector2(lerpf(rules.trip_first[0], rules.trip_later[0], grown), lerpf(rules.trip_first[1], rules.trip_later[1], grown))
 
 
 func _part_at(at: Vector2) -> int:
@@ -299,8 +331,9 @@ func _accept(person: Ride) -> void:
 	person.meters = graph.remaining(person.trip, spot)
 	if person.meters > trip_range().y * 2.6 or person.meters < 150.0:
 		return
-	person.price = roundi(float(rules.price_base) + float(rules.price_per_km) * person.meters / 1000.0)
-	var pace := float(rules.pace) * minf(1.0 + streak * float(rules.pace_per_streak), rules.pace_most)
+	var share := _vehicle.spec.pay * (1.0 + (respeto.pay_share(respeto.at(person.stop)) if respeto != null else 0.0))
+	person.price = roundi((float(rules.price_base) + float(rules.price_per_km) * person.meters / 1000.0) * share)
+	var pace := float(rules.pace) * _vehicle.spec.pace * minf(1.0 + streak * float(rules.pace_per_streak), rules.pace_most)
 	person.time = float(rules.time_base) + person.meters / pace
 	person.figure = _make_figure(person.kind)
 	person.figure.position = person.stop
@@ -424,6 +457,7 @@ func _deliver() -> void:
 	var share := minf((streak - 1) * float(rules.streak_bonus), rules.streak_bonus_most)
 	pay.streak = roundi(sum * share)
 	pay.total = sum + pay.streak
+	_earn_respeto(done, spare, pay.wish > 0)
 	SaveGame.money += pay.total
 	SaveGame.trips += 1
 	SaveGame.best_trip = maxi(SaveGame.best_trip, pay.total)
@@ -438,7 +472,17 @@ func _deliver() -> void:
 	delivered.emit(done, pay)
 
 
+func _earn_respeto(done: Ride, spare: float, wished: bool) -> void:
+	if respeto == null:
+		return
+	respeto.gain(respeto.at(done.stop), respeto.rules.fare_from)
+	respeto.gain(respeto.at(done.goal), float(respeto.rules.fare_to) + (float(respeto.rules.wish) if wished else 0.0)
+			+ (float(respeto.rules.fast) if spare > 0.35 else 0.0))
+
+
 func _give_up() -> void:
+	if respeto != null:
+		respeto.gain(respeto.at(ride.stop), respeto.rules.late)
 	style.clear()
 	var angry := ride
 	streak = 0
@@ -467,8 +511,9 @@ func _end_ride(to: Vector3, turn: float) -> void:
 
 ## Everything crazy goes through here: the combo, El Sonido and the dare of the passenger.
 func _trick(kind: String, points: float, grows := true) -> void:
+	points *= _vehicle.spec.style
 	style.add(kind, points, grows)
-	sonido.fill(points)
+	sonido.fill(points * (respeto.charge_share() if respeto != null else 1.0))
 	if ride != null and ride.wish == kind and ride.wish_done < ride.wish_count:
 		ride.wish_done += 1
 		wish_changed.emit()
@@ -480,6 +525,9 @@ func _trick(kind: String, points: float, grows := true) -> void:
 
 func _on_banked(points: int, tricks: int) -> void:
 	SaveGame.best_combo = maxi(SaveGame.best_combo, points)
+	# The colonia talks about a good combo.
+	if respeto != null and points >= 20:
+		respeto.gain(respeto.here, minf(points * float(respeto.rules.combo_share), respeto.rules.combo_most))
 	if ride == null:
 		# People on the street throw coins.
 		SaveGame.money += roundi(points * float(rules.free_share))
@@ -552,6 +600,16 @@ func on_smashed(_kind: String, at: Vector3) -> void:
 	_smash_wait = 0.35
 
 
+## A stall of the tianguis. It looks great and it makes a lot of noise, but people remember it.
+func on_wrecked(at: Vector3) -> void:
+	_trick("STYLE_SMASH", rules.style.smash, _smash_wait <= 0.0)
+	if _smash_wait <= 0.0:
+		pops.pop(at, tr("POP_STALL_%d" % (1 + randi() % 4)), UiStyle.PINK, 1.1)
+	_smash_wait = 0.35
+	if respeto != null:
+		respeto.gain(respeto.here, respeto.rules.stall)
+
+
 func _on_crash(impact: float) -> void:
 	if Engine.get_physics_frames() - _bumped < 3 or sonido.active and impact < 14.0:
 		return
@@ -580,7 +638,6 @@ func _choose_wish(person: Ride) -> void:
 func _hang_rider(kind: String) -> void:
 	_drop_rider()
 	_rider = _make_figure(kind)
-	_rider.scale = Vector3.ONE * 0.92
 	add_child(_rider)
 	_rider.hide()
 
@@ -597,11 +654,13 @@ func _move_rider(delta: float) -> void:
 	var force := clampf(_vehicle.slip_speed * 0.09, -0.75, 0.75) - _vehicle.steer_angle * clampf(_vehicle.forward_speed / 25.0, 0.0, 1.0) * 0.35
 	var flying := _vehicle.air_time > 0.15
 	var wanted := -0.38 - force * 0.8 if not flying else -1.15
+	var spec := _vehicle.spec
+	var size := Vector3.ONE * spec.rider_size
 	_lean_speed += ((wanted - _lean) * 70.0 - _lean_speed * 6.0) * minf(delta, 0.03)
 	_lean = clampf(_lean + _lean_speed * minf(delta, 0.03), -1.35, 0.05)
 	var pose := _vehicle.get_global_transform_interpolated()
 	var shake := sin(_time * 23.0) * 0.02 * clampf(_vehicle.forward_speed / 15.0, 0.0, 1.0)
-	_rider.global_transform = pose * Transform3D(Basis(Vector3.FORWARD, -_lean + shake) * Basis(Vector3.UP, -0.5 + sin(_time * 1.7) * 0.3), Vector3(0.93, 0.42 + shake, -0.35)).scaled_local(Vector3.ONE * 0.92)
+	_rider.global_transform = pose * Transform3D(Basis(Vector3.FORWARD, -_lean * spec.rider_leans + shake) * Basis(Vector3.UP, (-0.5 + sin(_time * 1.7) * 0.3) * spec.rider_leans), spec.rider_at + Vector3(0, shake, 0)).scaled_local(size)
 
 
 ## A passenger does not talk all the time.

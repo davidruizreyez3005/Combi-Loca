@@ -10,6 +10,8 @@ signal places_pressed
 signal models_pressed
 signal city_map_pressed
 signal test_pressed
+signal garage_pressed
+signal day_pressed
 
 var _title: Label
 var _buttons := {}
@@ -30,9 +32,9 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 9)
+	column.add_theme_constant_override("separation", 6)
 	center.add_child(column)
-	_title = UiStyle.label(56, UiStyle.YELLOW)
+	_title = UiStyle.label(48, UiStyle.YELLOW)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
 	var row := HBoxContainer.new()
@@ -41,15 +43,19 @@ func _ready() -> void:
 	var left := VBoxContainer.new()
 	var right := VBoxContainer.new()
 	for side: VBoxContainer in [left, right]:
-		side.add_theme_constant_override("separation", 8)
+		side.add_theme_constant_override("separation", 7)
 		row.add_child(side)
 	_add(left, "resume", UiStyle.PINK, resume_pressed.emit)
 	_add(left, "city_map", UiStyle.YELLOW.darkened(0.25), city_map_pressed.emit)
+	_add(left, "garage", UiStyle.YELLOW.darkened(0.25), garage_pressed.emit)
 	_add(left, "recover", UiStyle.TEAL, recover_pressed.emit)
 	_add(left, "restart", UiStyle.TEAL, restart_pressed.emit)
 	_add(left, "places", UiStyle.YELLOW.darkened(0.25), places_pressed.emit)
 	_add(left, "map", UiStyle.PINK, map_pressed.emit)
 	_add(left, "models", UiStyle.PINK, models_pressed.emit)
+	_add(right, "day", UiStyle.YELLOW.darkened(0.25), func() -> void:
+		day_pressed.emit()
+		apply_settings())
 	_add(right, "stats", UiStyle.TEAL, func() -> void: GameSettings.show_stats = not GameSettings.show_stats)
 	_add(right, "quality", UiStyle.TEAL, func() -> void:
 		GameSettings.quality = (GameSettings.quality + 1) % 3 as GameSettings.Quality)
@@ -68,7 +74,9 @@ func _ready() -> void:
 	_info.custom_minimum_size.x = 868
 	column.add_child(_info)
 	# The license of the map data asks for this credit.
-	_credit = UiStyle.label(18)
+	_credit = UiStyle.label(16)
+	_credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_credit.custom_minimum_size.x = 868
 	column.add_child(_credit)
 	apply_settings()
 
@@ -92,6 +100,8 @@ func apply_settings() -> void:
 		"places": tr("MENU_PLACES"),
 		"city_map": tr("MENU_CITY_MAP"),
 		"test": tr("MENU_TEST"),
+		"garage": tr("MENU_GARAGE"),
+		"day": tr("MENU_DAY") % tr(Calendar.name_key()),
 		"map": tr("MENU_TO_CITY" if GameSettings.practice else "MENU_TO_PRACTICE"),
 		"models": tr("MENU_MODELS"),
 		"stats": tr("MENU_STATS") % (on if GameSettings.show_stats else off),
@@ -104,7 +114,7 @@ func apply_settings() -> void:
 	for key: String in texts:
 		(_buttons[key] as Button).text = texts[key]
 	_record.text = tr("MENU_RECORD") % [SaveGame.trips, SaveGame.best_trip, SaveGame.best_streak, SaveGame.best_combo]
-	for key: String in ["places", "city_map", "test"]:
+	for key: String in ["places", "city_map", "test", "garage", "day"]:
 		(_buttons[key] as Button).visible = not GameSettings.practice
 	if visible:
 		_info.text = DeviceReport.text().replace("\n", "   ")

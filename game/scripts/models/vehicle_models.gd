@@ -54,6 +54,64 @@ static func whole(id: String, simple := false, paint := Color.TRANSPARENT) -> Me
 	return mesh
 
 
+## What the player drives: the body, somebody at the handlebars when one can see them, and the
+## speakers of El Sonido.
+static func player_body(id: String) -> MeshBuilder:
+	var mesh := body(id)
+	match id:
+		"bicitaxi":
+			_driver(mesh, Vector3(0, 1.03, 0.0), Vector3(0.3, 1.08, -0.6), Vector3(0.12, 0.46, -0.27), TEAL)
+			_speakers(mesh, Vector3(0, 1.93, 0.62), 0.62)
+		"mototaxi":
+			_driver(mesh, Vector3(0, 0.76, 0.02), Vector3(0.4, 1.09, -0.55), Vector3(0.24, 0.42, -0.3), RED)
+			_speakers(mesh, Vector3(0, 1.96, 0.75), 0.74)
+		"taxi": _speakers(mesh, Vector3(0, 1.44, 0.52), 0.72)
+		"microbus": _speakers(mesh, Vector3(0, 2.74, 2.0), 1.15)
+	return mesh
+
+
+## Four boxes would hide the road, so there are always two, facing back.
+static func _speakers(mesh: MeshBuilder, at: Vector3, size: float) -> void:
+	mesh.box(at + Vector3(0, 0.03, 0) * size, Vector3(1.4, 0.08, 0.7) * size, DARK, true)
+	for side: float in [-1.0, 1.0]:
+		var center := at + Vector3(side * 0.36, 0.37, 0) * size
+		mesh.box(center, Vector3(0.64, 0.6, 0.62) * size, PINK if side < 0 else YELLOW, true)
+		var cone := center + Vector3(0, -0.05, 0.31) * size
+		mesh.cylinder(cone, cone + Vector3(0, 0, 0.03), 0.2 * size, 12, DARK)
+		mesh.cylinder(cone, cone + Vector3(0, 0, 0.06), 0.09 * size, 8, CREAM)
+
+
+## Somebody who sits, with the hands and the feet where the vehicle needs them. The points are
+## for the right side.
+static func _driver(mesh: MeshBuilder, seat: Vector3, hand: Vector3, foot: Vector3, shirt: Color) -> void:
+	var skin := Color("c98a5e")
+	var jeans := Color("3f5a9e")
+	var chest := seat + Vector3(0, 0.42, -0.12)
+	mesh.cylinder(seat, chest, 0.17, 8, jeans, 0.2, shirt, true)
+	mesh.cylinder(seat + Vector3(0, 0.12, -0.03), chest + Vector3(0, 0.05, -0.01), 0.185, 8, shirt, 0.17, shirt, true)
+	for side: float in [-1.0, 1.0]:
+		var mirror := Vector3(side, 1, 1)
+		var shoulder := chest + Vector3(side * 0.2, 0.0, 0.0)
+		var elbow := (shoulder + hand * mirror) * 0.5 + Vector3(side * 0.1, -0.09, 0.03)
+		mesh.cylinder(shoulder, elbow, 0.07, 6, shirt, 0.06, shirt, true)
+		mesh.cylinder(elbow, hand * mirror, 0.052, 6, skin, 0.045, skin, true)
+		mesh.ball(hand * mirror, Vector3(0.12, 0.12, 0.12), skin, 6, 4)
+		var hip := seat + Vector3(side * 0.1, 0.0, -0.02)
+		var knee := (hip + foot * mirror) * 0.5 + Vector3(side * 0.06, 0.14, -0.2)
+		mesh.cylinder(hip, knee, 0.09, 6, jeans, 0.075, jeans, true)
+		mesh.cylinder(knee, foot * mirror, 0.075, 6, jeans, 0.055, jeans, true)
+		mesh.ball(foot * mirror + Vector3(0, 0, -0.05), Vector3(0.13, 0.12, 0.26), CREAM, 7, 4)
+	mesh.transform = Transform3D(Basis.IDENTITY, chest + Vector3(0, 0.29, -0.03))
+	PersonModels._head(mesh, skin, DARK, "short", ["cap", "mustache"])
+	mesh.transform = Transform3D.IDENTITY
+
+
+## A wheel of the vehicle, by its row in WHEELS.
+static func wheel_of(id: String, number: int) -> MeshBuilder:
+	var row: Array = WHEELS[id][number]
+	return wheel(row[2], row[3], CREAM if row[3] > 0.1 else CHROME, PINK if id in ["combi", "mototaxi", "bicitaxi"] else CHROME)
+
+
 static func wheel(radius: float, width: float, disc: Color, hub: Color, simple := false) -> MeshBuilder:
 	var mesh := MeshBuilder.new()
 	var half := width * 0.5

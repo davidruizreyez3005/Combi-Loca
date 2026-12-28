@@ -18,6 +18,8 @@ Every asset added to the game gets a row here. Audio files also get a license fi
 | `game/assets/audio/voices/*.ogg` | Computer voices: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voices `ef_dora` and `em_alex` | Apache License 2.0 |
 | Vehicles, people, houses, props and landmarks | Original, modeled in code in `game/scripts/` | Same as the project |
 | `game/data/world/neza/*`, `tools/osm/extracts/*` | © OpenStreetMap contributors, downloaded 27 December 2026 and baked by `tools/osm/` | Open Database License 1.0 |
+| `game/data/world/neza/colonias.json`, `tools/osm/extracts/denue_colonias.csv.gz` | Our own calculation with addresses from INEGI, DENUE 11/2026. INEGI did not make or approve it. | [Términos de Libre Uso de INEGI](https://www.inegi.org.mx/inegi/terminos.html), credit required |
+| `game/data/world/neza/tianguis.json`, `tools/osm/tianguis.json` | Days and streets published by the Ayuntamiento de Nezahualcóyotl (SAIMEX 00389/NEZA/IP/2026), read at [Hoy toca tianguis](https://hoytocatianguis.com) | Public facts |
 
 All names on the signs are invented or parodies of businesses in the map. The emblems, colors and
 lettering are our own, and no real logo was copied. Every parody is one line in

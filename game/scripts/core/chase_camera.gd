@@ -34,6 +34,14 @@ func follow(vehicle: ArcadeVehicle) -> void:
 	_ray.collision_mask = ArcadeVehicle.LAYER_WALL
 	vehicle.crashed.connect(func(impact: float) -> void: _shake = clampf(impact * 0.035, 0.1, 0.55))
 	vehicle.landed.connect(func(air: float) -> void: _shake = maxf(_shake, clampf(air * 0.35, 0.0, 0.45)))
+	vehicle.changed.connect(_fit)
+	_fit()
+
+
+## A bus needs more room in the picture than a bicycle.
+func _fit() -> void:
+	distance = target.spec.camera_distance
+	height = target.spec.camera_height
 	snap()
 
 

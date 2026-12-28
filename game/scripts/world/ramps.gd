@@ -100,6 +100,8 @@ func _physics_process(delta: float) -> void:
 
 ## Only wide and long streets, and only some of them. Always the same ones.
 func has_ramp(edge: int) -> bool:
+	if _graph.closed[edge] == 1:
+		return false
 	var kind := _graph.kind[edge]
 	if kind < RoadGraph.Kind.PRIMARY or kind > RoadGraph.Kind.TERTIARY or _graph.length[edge] < float(_data.shortest_street):
 		return false

@@ -6,3 +6,21 @@ https://opendatacommons.org/licenses/odbl/1-0/
 
 The tool that made it is in tools/osm. Houses, trees, poles, topes, potholes and
 parked vehicles in these files are generated and are not part of OpenStreetMap.
+
+------------------------------------------------------------------------------
+denue_colonias.csv.gz (and game/data/world/neza/colonias.json, made from it)
+
+Fuente: INEGI, Directorio Estadistico Nacional de Unidades Economicas (DENUE),
+11/2026. Used under INEGI's "Terminos de Libre Uso de la Informacion":
+https://www.inegi.org.mx/inegi/terminos.html
+
+Only the position and the colonia of each address are here. Names, phone numbers
+and e-mail addresses were left out. The borders of the colonias in the game are our
+own calculation from these addresses. INEGI did not make or approve them.
+
+------------------------------------------------------------------------------
+tools/osm/tianguis.json (and game/data/world/neza/tianguis.json, made from it)
+
+Days and streets of the tianguis: Ayuntamiento de Nezahualcoyotl, answer to the
+transparency request SAIMEX 00389/NEZA/IP/2026, as published by Hoy toca tianguis,
+https://hoytocatianguis.com. Only these public facts were copied.

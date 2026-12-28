@@ -6,6 +6,8 @@ extends RigidBody3D
 signal landed(impact: float)
 signal crashed(impact: float)
 signal drift_started
+## The driver changed to another vehicle.
+signal changed
 
 const LAYER_GROUND := 1
 const LAYER_WALL := 2
@@ -40,6 +42,8 @@ var local_acceleration := Vector3.ZERO
 var potholes: Array[Vector3] = []
 var pothole_depth := 0.16
 
+var _box := BoxShape3D.new()
+var _shape := CollisionShape3D.new()
 var _anchors: Array[Vector3] = []
 var _ray := PhysicsRayQueryParameters3D.new()
 var _last_velocity := Vector3.ZERO
@@ -52,11 +56,8 @@ var _safe_transform := Transform3D.IDENTITY
 
 
 func setup(vehicle_spec: VehicleSpec) -> void:
-	spec = vehicle_spec
-	_anchors = spec.wheel_anchors()
-	gearbox = Gearbox.new(spec)
+	gearbox = Gearbox.new(vehicle_spec)
 	gearbox.launched.connect(_on_launch)
-	mass = spec.mass
 	can_sleep = false
 	collision_layer = 8
 	collision_mask = LAYER_GROUND | LAYER_WALL | LAYER_PROP | LAYER_POST
@@ -68,14 +69,28 @@ func setup(vehicle_spec: VehicleSpec) -> void:
 	surface.friction = 0.05
 	surface.bounce = 0.15
 	physics_material_override = surface
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = spec.collision_size
-	shape.shape = box
-	shape.position.y = spec.collision_height
-	add_child(shape)
+	_shape.shape = _box
+	add_child(_shape)
 	_ray.collision_mask = LAYER_GROUND
 	_ray.exclude = [get_rid()]
+	_fit(vehicle_spec)
+
+
+## Drive something else from now on, in the same place.
+func change(vehicle_spec: VehicleSpec) -> void:
+	_fit(vehicle_spec)
+	is_drifting = false
+	_drift_blend = 0.0
+	changed.emit()
+
+
+func _fit(vehicle_spec: VehicleSpec) -> void:
+	spec = vehicle_spec
+	_anchors = spec.wheel_anchors()
+	gearbox.fit(spec)
+	mass = spec.mass
+	_box.size = spec.collision_size
+	_shape.position.y = spec.collision_height
 
 
 ## Put the vehicle somewhere, standing still.

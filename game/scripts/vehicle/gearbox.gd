@@ -35,6 +35,12 @@ func _init(vehicle_spec: VehicleSpec) -> void:
 	spec = vehicle_spec
 
 
+## The same driver in another vehicle.
+func fit(vehicle_spec: VehicleSpec) -> void:
+	spec = vehicle_spec
+	reset()
+
+
 func reset() -> void:
 	gear = 0
 	rpm = IDLE
@@ -71,7 +77,7 @@ func update(delta: float, speed: float, throttle: float, brake: float, grounded:
 			var quality := 1.0 if rpm > BEST_FROM and rpm < BEST_TO else 0.45
 			_kick = 0.9 if quality == 1.0 else 0.4
 			launched.emit(quality)
-	elif throttle > 0.7 and _last_throttle < 0.2 and _still > 0.4 and brake < 0.1:
+	elif throttle > 0.7 and _last_throttle < 0.2 and _still > 0.4 and brake < 0.1 and spec.stall_time > 0.0:
 		# Too much gas for a cold clutch.
 		_stall = spec.stall_time
 		rpm = 0.34

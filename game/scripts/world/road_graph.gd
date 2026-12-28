@@ -11,6 +11,8 @@ const PATH := "res://data/world/neza/roads.bin"
 const CELL := 125.0
 ## Routes prefer avenues a little, because the streets of the barrio have topes.
 const EFFORT := [1.0, 1.0, 1.0, 1.0, 1.0, 1.15, 1.4]
+## Streets with a tianguis today: routes go around them when that is not much longer.
+const CLOSED_EFFORT := 2.6
 ## The streets of Neza run in two directions, 27 degrees off the compass.
 const GRID_TURN := deg_to_rad(27.0)
 const GREEN_TIME := 9.0
@@ -54,6 +56,11 @@ var signs: Array = []
 var stops := PackedFloat32Array()
 var places := PackedFloat32Array()
 
+## 1 for a street that has a tianguis today.
+var closed := PackedByteArray()
+## What a meter of each street costs on a route.
+var effort := PackedFloat32Array()
+
 var _ways_start := PackedInt32Array()
 var _ways := PackedInt32Array()
 var _cells := {}
@@ -85,6 +92,7 @@ static func load_file(path := PATH) -> RoadGraph:
 		var cell := Vector2i(floori(graph.stops[i] / CELL), floori(graph.stops[i + 1] / CELL))
 		(graph._stop_cells.get_or_add(cell, []) as Array).append(i)
 	graph._link()
+	graph.set_closed([])
 	return graph
 
 
@@ -112,6 +120,18 @@ func _add_edge(values: PackedFloat32Array, i: int) -> void:
 	for x in range(floori(low.x / CELL), floori(high.x / CELL) + 1):
 		for y in range(floori(low.y / CELL), floori(high.y / CELL) + 1):
 			(_cells.get_or_add(Vector2i(x, y), []) as Array).append(edge)
+
+
+## Routes are measured in a thread, so nobody may be measuring one now.
+func set_closed(edges: Array) -> void:
+	closed.resize(kind.size())
+	closed.fill(0)
+	effort.resize(kind.size())
+	for edge in kind.size():
+		effort[edge] = EFFORT[kind[edge]]
+	for edge: int in edges:
+		closed[edge] = 1
+		effort[edge] *= CLOSED_EFFORT
 
 
 ## For every crossing, the ways that leave it, also those against the arrow.
@@ -256,13 +276,13 @@ func trip_to(target: Vector2) -> Trip:
 	if trip.spot.edge < 0:
 		return trip
 	var edge := trip.spot.edge
-	var effort: float = EFFORT[kind[edge]]
+	var each := effort[edge]
 	# Waves of 20 m: the closest crossings first.
 	var waves := {}
 	if ahead[edge] > 0:
-		_reach(trip, waves, from[edge], trip.spot.along * effort)
+		_reach(trip, waves, from[edge], trip.spot.along * each)
 	if back[edge] > 0:
-		_reach(trip, waves, to[edge], (length[edge] - trip.spot.along) * effort)
+		_reach(trip, waves, to[edge], (length[edge] - trip.spot.along) * each)
 	var wave := 0
 	var empty := 0
 	while empty < 200:
@@ -279,7 +299,7 @@ func trip_to(target: Vector2) -> Trip:
 				var way := _ways[i]
 				# This way leaves the crossing, so the other direction arrives.
 				if lanes(way ^ 1) > 0:
-					_reach(trip, waves, end_of(way), here + length[way / 2] * EFFORT[kind[way / 2]])
+					_reach(trip, waves, end_of(way), here + length[way / 2] * effort[way / 2])
 	return trip
 
 
@@ -298,13 +318,13 @@ func _remaining_on(trip: Trip, spot: Spot, way: int) -> float:
 	if spot.edge < 0 or lanes(way) == 0:
 		return INF
 	var edge := way / 2
-	var effort: float = EFFORT[kind[edge]]
+	var each := effort[edge]
 	var left := length[edge] - spot.along if way % 2 == 0 else spot.along
-	var out := left * effort + trip.cost[end_of(way)]
+	var out := left * each + trip.cost[end_of(way)]
 	if edge == trip.spot.edge:
 		var straight := trip.spot.along - spot.along if way % 2 == 0 else spot.along - trip.spot.along
 		if straight >= 0.0:
-			out = minf(out, straight * effort)
+			out = minf(out, straight * each)
 	return out
 
 
@@ -358,9 +378,9 @@ func next_way(trip: Trip, node: int) -> int:
 		if lanes(way) == 0:
 			continue
 		var edge := way / 2
-		var cost: float = trip.cost[end_of(way)] + length[edge] * EFFORT[kind[edge]]
+		var cost: float = trip.cost[end_of(way)] + length[edge] * effort[edge]
 		if edge == trip.spot.edge:
-			cost = minf(cost, (trip.spot.along if way % 2 == 0 else length[edge] - trip.spot.along) * EFFORT[kind[edge]])
+			cost = minf(cost, (trip.spot.along if way % 2 == 0 else length[edge] - trip.spot.along) * effort[edge])
 		if cost < cheapest:
 			cheapest = cost
 			best = way

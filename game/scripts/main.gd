@@ -8,6 +8,9 @@ extends Node3D
 @onready var _menu: PauseMenu = $UI/PauseMenu
 @onready var _loading: LoadingScreen = $UI/Loading
 
+## A borrowed vehicle goes back after this many seconds.
+const TRIAL_TIME := 120.0
+
 var ready_to_play := false
 var _places: PlacesMenu
 var _map: MapScreen
@@ -17,6 +20,7 @@ var _results: TestResults
 ## A CityMap or a TestBlock. Both have build, spawn, potholes and pothole_depth.
 var _world: Node3D
 var _viewer: ModelViewer
+var _garage: GarageMenu
 var _sound := VehicleAudio.new()
 ## Only in the real city.
 var traffic: Traffic
@@ -25,6 +29,14 @@ var fare_hud: FareHud
 var clutter: Clutter
 var ramps: Ramps
 var radio: Radio
+var respeto: Respeto
+var tianguis: Tianguis
+var postcards: Postcards
+var barrio_hud: BarrioHud
+## Seconds left with a vehicle that is only borrowed.
+var trial := 0.0
+## The day that the streets show now.
+var _day := -1
 var _visual: VehicleVisual
 var _pacer: FramePacer
 ## Only the automatic checks change this, to make the phone test shorter.
@@ -44,19 +56,25 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_world = TestBlock.new() if GameSettings.practice else CityMap.new()
 	_world.name = "World"
+	var roads: RoadGraph
+	if _world is CityMap:
+		roads = RoadGraph.load_file()
+		tianguis = Tianguis.new()
+		tianguis.prepare(roads)
+		_day = Calendar.today()
 	add_child(_world)
 	move_child(_world, 0)
 	await _world.build(func() -> void:
 		_loading.show_progress(_world.progress)
 		await get_tree().process_frame)
 
-	_vehicle.setup(VehicleSpec.load_id("combi"))
+	_vehicle.setup(VehicleSpec.load_id("combi" if GameSettings.practice else SaveGame.vehicle))
 	_vehicle.potholes = _world.potholes
 	_vehicle.pothole_depth = _world.pothole_depth
 	_vehicle.place(_world.spawn)
 	_visual = VehicleVisual.new()
 	_vehicle.add_child(_visual)
-	_visual.setup(_vehicle, CombiModel.build_body(), CombiModel.build_wheel)
+	_visual.setup(_vehicle)
 	add_child(_sound)
 	_sound.setup(_vehicle)
 	_camera.follow(_vehicle)
@@ -74,7 +92,6 @@ func _ready() -> void:
 		var around := CitySound.new()
 		add_child(around)
 		around.setup(_world, _vehicle)
-		var roads := RoadGraph.load_file()
 		traffic = Traffic.new()
 		add_child(traffic)
 		traffic.setup(_world, roads, _vehicle)
@@ -85,6 +102,8 @@ func _ready() -> void:
 		clutter = Clutter.new()
 		add_child(clutter)
 		clutter.setup(_world, roads, _vehicle)
+		add_child(tianguis)
+		tianguis.setup(_world, _vehicle)
 		traffic.refill()
 		_start_fares(roads)
 
@@ -97,12 +116,15 @@ func _ready() -> void:
 	_menu.models_pressed.connect(_open_viewer)
 	_menu.city_map_pressed.connect(_open_map)
 	_menu.test_pressed.connect(_start_test)
+	_menu.garage_pressed.connect(_open_garage)
+	_menu.day_pressed.connect(func() -> void: Calendar.set_day(Calendar.today() + 1))
 	_hud.map_pressed.connect(_open_map)
 	GameSettings.apply(get_tree())
 	_loading.close()
 	_hud.show()
 	if fare_hud != null:
 		fare_hud.show()
+		barrio_hud.show()
 	_touch.show()
 	ready_to_play = true
 	_pacer.may_change = true
@@ -114,6 +136,16 @@ func _start_fares(roads: RoadGraph) -> void:
 	add_child(fares)
 	fares.setup(_world, roads, _vehicle, _camera, traffic)
 	fares.ramps = ramps
+	respeto = Respeto.new()
+	add_child(respeto)
+	respeto.setup(_vehicle)
+	fares.respeto = respeto
+	fares.tianguis = tianguis
+	postcards = Postcards.new()
+	add_child(postcards)
+	postcards.setup(_world.places(), _vehicle, respeto)
+	tianguis.wrecked.connect(fares.on_wrecked)
+	tianguis.wrecked.connect(func(_at: Vector3) -> void: _sound.smash())
 	clutter.smashed.connect(fares.on_smashed)
 	clutter.smashed.connect(func(_kind: String, _at: Vector3) -> void: _sound.smash())
 	traffic.bumped.connect(func(strength: float, _at: Vector3) -> void: _sound.bang(strength))
@@ -129,6 +161,16 @@ func _start_fares(roads: RoadGraph) -> void:
 	$UI.add_child(fares.pops)
 	$UI.move_child(fares.pops, 1)
 	fare_hud.hide()
+	barrio_hud = BarrioHud.new()
+	$UI.add_child(barrio_hud)
+	$UI.move_child(barrio_hud, fare_hud.get_index())
+	barrio_hud.setup(respeto, tianguis, postcards)
+	barrio_hud.is_busy = fare_hud.showing_result
+	barrio_hud.hide()
+	postcards.won.connect(func(id: String, _pay: int) -> void: fare_hud.say("MODEL_" + id.to_upper(), "POSTCARD_" + id.to_upper(), "", 3))
+	var shouts := MarketVoice.new()
+	add_child(shouts)
+	shouts.setup(tianguis, _vehicle)
 	_hud.fares = fares
 	radio = Radio.new()
 	add_child(radio)
@@ -159,6 +201,11 @@ func _physics_process(_delta: float) -> void:
 		_recover()
 	if _test != null:
 		return
+	if trial > 0.0:
+		trial = maxf(trial - _delta, 0.0)
+		_hud.show_trial(trial)
+	elif _vehicle.spec.id != SaveGame.vehicle and fares != null and fares.ride == null:
+		_drive(SaveGame.vehicle)
 	_vehicle.steer = Controls.steer()
 	_vehicle.throttle = Controls.strength("gas")
 	_vehicle.brake = Controls.strength("brake")
@@ -201,6 +248,8 @@ func _notification(what: int) -> void:
 			_close_map()
 		elif _results != null:
 			_close_results()
+		elif _garage != null:
+			_close_garage()
 		else:
 			_set_paused(not get_tree().paused)
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
@@ -208,8 +257,13 @@ func _notification(what: int) -> void:
 
 
 func _set_paused(paused: bool) -> void:
-	if _viewer != null or _places != null or _map != null or _results != null:
+	if _viewer != null or _places != null or _map != null or _results != null or _garage != null:
 		return
+	# Another day: other streets have a tianguis, so the city is built again.
+	if not paused and _day >= 0 and _day != Calendar.today():
+		_menu.hide()
+		var facing := -_vehicle.global_basis.z
+		await move_to(Transform3D(Basis(Vector3.UP, atan2(-facing.x, -facing.z)), Vector3(_vehicle.global_position.x, 0.4, _vehicle.global_position.z)))
 	# The phone went to sleep, or someone called: the numbers would be wrong.
 	if paused and _test != null:
 		_test.stop()
@@ -218,6 +272,7 @@ func _set_paused(paused: bool) -> void:
 	_hud.visible = not paused
 	if fare_hud != null:
 		fare_hud.visible = not paused
+		barrio_hud.visible = not paused
 	get_tree().paused = paused
 	if fares != null and paused:
 		fares.pops.stop()
@@ -279,7 +334,7 @@ func _open_map() -> void:
 	_map.chosen.connect(func(place: Dictionary) -> void:
 		_map.queue_free()
 		_map = null
-		await move_to(CityMap.stop_of(place))
+		await move_to(CityMap.stop_of(place), true)
 		_set_paused(false))
 	_map.closed.connect(_close_map)
 
@@ -294,9 +349,10 @@ func _close_map() -> void:
 func _start_test() -> void:
 	if not _world is CityMap or _test != null:
 		return
-	_set_paused(false)
+	await _set_paused(false)
 	_touch.hide()
 	fare_hud.hide()
+	barrio_hud.hide()
 	# The sharpness of the settings, also when the game lowered it before.
 	_pacer.may_change = false
 	GameSettings.apply(get_tree())
@@ -336,16 +392,24 @@ func _close_results() -> void:
 func _travel(place: Dictionary) -> void:
 	_places.queue_free()
 	_places = null
-	await move_to(CityMap.stop_of(place))
+	await move_to(CityMap.stop_of(place), true)
 	_set_paused(false)
 
 
-func move_to(where: Transform3D) -> void:
+## A "jump" is a trip that the player did not drive.
+func move_to(where: Transform3D, jump := false) -> void:
 	ready_to_play = false
+	if jump and postcards != null:
+		postcards.jumped(where.origin)
 	_pacer.may_change = false
 	_loading.open()
 	_vehicle.freeze = true
 	_vehicle.place(where)
+	if _day >= 0 and _day != Calendar.today():
+		_day = Calendar.today()
+		fares.finish_search()
+		tianguis.prepare(fares.graph)
+		_world.forget_everything()
 	await _world.load_around(where.origin, func() -> void: await get_tree().process_frame)
 	_vehicle.freeze = false
 	_vehicle.place(where)
@@ -355,9 +419,45 @@ func move_to(where: Transform3D) -> void:
 		fares.reset()
 		ramps.reset()
 		clutter.reset()
+		tianguis.reset()
 	_loading.close()
 	ready_to_play = true
 	_pacer.may_change = _test == null
+
+
+## The vehicles of the player.
+func _open_garage() -> void:
+	_menu.hide()
+	_garage = GarageMenu.new()
+	$UI.add_child(_garage)
+	_garage.setup(respeto, _vehicle.spec.id)
+	_garage.closed.connect(_close_garage)
+	_garage.chosen.connect(func(id: String, borrowed: bool) -> void:
+		_garage.queue_free()
+		_garage = null
+		trial = TRIAL_TIME if borrowed else 0.0
+		_hud.show_trial(trial)
+		if not borrowed:
+			SaveGame.vehicle = id
+			SaveGame.save_file()
+		_drive(id)
+		_set_paused(false))
+
+
+func _close_garage() -> void:
+	_garage.queue_free()
+	_garage = null
+	_menu.open()
+
+
+## Get into another vehicle, right here. A passenger gets off.
+func _drive(id: String) -> void:
+	if _vehicle.spec.id == id:
+		return
+	fares.reset()
+	_vehicle.change(VehicleSpec.load_id(id))
+	_vehicle.recover()
+	_camera.snap()
 
 
 ## Look at every model. The game stays paused behind it.

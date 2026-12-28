@@ -20,6 +20,8 @@ var _pause: Button
 var _map: Button
 var _street: Label
 var _credit: Label
+var _trial: Label
+var _trial_shown := 0
 var _revs := RevCounter.new()
 var _shown_speed := -1
 var _street_timer := 0.0
@@ -50,7 +52,9 @@ func _ready() -> void:
 	_credit.text = "© OpenStreetMap contributors"
 	_credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_revs)
-	for node: Control in [_stats, _speed, _state, _pause, _map, _street, _credit]:
+	_trial = UiStyle.label(24, UiStyle.TEAL.lightened(0.45))
+	_trial.hide()
+	for node: Control in [_trial, _stats, _speed, _state, _pause, _map, _street, _credit]:
 		add_child(node)
 	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -83,8 +87,18 @@ func _layout() -> void:
 	_credit.position = Vector2(area.x * 0.5 - 200, area.y - safe.w - 18)
 	_street.size = Vector2(640, 40)
 	_street.position = Vector2(area.x * 0.5 - 320, safe.y)
+	_trial.position = Vector2(area.x * 0.5 - 390, area.y - safe.w - 158)
 	_state.size = Vector2(400, 60)
 	_state.position = Vector2(area.x * 0.5 - 200, area.y * 0.16)
+
+
+## The seconds that are left with a borrowed vehicle.
+func show_trial(seconds: float) -> void:
+	var whole := ceili(seconds)
+	if whole != _trial_shown:
+		_trial_shown = whole
+		_trial.visible = whole > 0
+		_trial.text = tr("GARAGE_TRIAL") % [whole / 60, whole % 60]
 
 
 func _process(delta: float) -> void:
