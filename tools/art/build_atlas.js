@@ -1,7 +1,7 @@
 // Draws game/assets/textures/atlas.png: original hand-lettered signs and murals.
 // Run: node tools/art/build_atlas.js   (needs Playwright with Chromium)
 // Layout (2560 x 4096). The strip on the right (512 wide) is lettering and art for the
-// landmarks; it is free below 2432. The rest is 2048 wide. Its upper half has four squares of 1024:
+// landmarks, and it is full. The rest is 2048 wide. Its upper half has four squares of 1024:
 //   top left:     8 cells of 512 x 128, then 2 murals of 512 x 512. Cell 7 holds a plain
 //                 white square (used by untextured faces) and the route plaque.
 //   top right:    16 more shop signs of 512 x 128
@@ -312,6 +312,9 @@ const memory = `<rect width="512" height="64" fill="#9c2f8e"/><text x="256" y="5
 const noMore = `<rect width="256" height="64" fill="#9c2f8e"/><text x="128" y="47" text-anchor="middle" font-family="Bangers" font-size="44" textLength="232" lengthAdjust="spacingAndGlyphs" fill="#fff3d6">¡NI UNA MÁS!</text>`;
 const busSign = `<rect width="512" height="64" fill="#fff8ec"/><path d="M0 0h512v7H0zM0 57h512v7H0z" fill="#3f78c0"/><text x="256" y="50" text-anchor="middle" font-family="Chango" font-size="40" fill="#2a4a86" textLength="440" lengthAdjust="spacingAndGlyphs">MEXI-BUSOTE</text>`;
 const plate272 = `<rect width="256" height="128" fill="#4a4358"/><rect x="10" y="10" width="236" height="108" fill="none" stroke="#f0b83c" stroke-width="7"/><text x="128" y="98" text-anchor="middle" font-family="Chango" font-size="84" fill="#f0b83c" textLength="190" lengthAdjust="spacingAndGlyphs">272</text>`;
+const poolSign = `<rect width="512" height="96" fill="#a9b4c6"/><text x="256" y="44" text-anchor="middle" font-family="Chango" font-size="42" fill="#ffe9a0" stroke="#7a6a3a" stroke-width="5" paint-order="stroke" textLength="470" lengthAdjust="spacingAndGlyphs">ALBERCA OLÍMPICA</text><text x="256" y="86" text-anchor="middle" font-family="Chango" font-size="34" fill="#ffe9a0" stroke="#7a6a3a" stroke-width="5" paint-order="stroke" textLength="420" lengthAdjust="spacingAndGlyphs">ESTADO DE MÉXICO</text>`;
+const theaterSign = `<rect width="512" height="64" fill="#fbf3ea"/><text x="256" y="48" text-anchor="middle" font-family="Chango" font-size="38" fill="#2a4a86" textLength="490" lengthAdjust="spacingAndGlyphs">TEATRO JOSÉ VASCONCELOS</text>`;
+const cultureSign = `<rect width="512" height="64" fill="#ec2f8c"/><text x="256" y="47" text-anchor="middle" font-family="Lobster" font-size="50" fill="#fff8ee" textLength="440" lengthAdjust="spacingAndGlyphs">Casa de Cultura</text>`;
 const landmarks = [
   mark(0, 128, plate('H. AYUNTAMIENTO DE', 12)), mark(128, 128, plate('CD. NEZAHUALCÓYOTL', 12)),
   mark(256, 128, `<rect width="512" height="128" fill="#f3ede4"/><text x="256" y="106" text-anchor="middle" font-family="Chango" font-size="92" fill="#2f8fd0" textLength="480" lengthAdjust="spacingAndGlyphs">BIENVENIDOS</text>`),
@@ -321,6 +324,7 @@ const landmarks = [
   mark(1920, 256, clock(), 0, 256), mark(1920, 256, shield, 256, 256), mark(2176, 256, lattice(), 0, 256), mark(2176, 256, tiles(), 256, 256),
   mark(2432, 400, dragon), mark(2832, 312, ogre, 0, 256), mark(2832, 384, castleDoor, 256, 256), mark(3216, 400, masonry(512, 400, 50, 3)),
   mark(3616, 64, memory), mark(3680, 64, busSign), mark(3744, 128, plate272, 0, 256), mark(3744, 64, noMore, 256, 256),
+  mark(3872, 96, poolSign), mark(3968, 64, theaterSign), mark(4032, 64, cultureSign),
 ];
 
 const html = `<style>${['Lobster', 'Bangers', 'Chango'].map(font).join('')}body{margin:0}</style>

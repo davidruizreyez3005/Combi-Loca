@@ -4,9 +4,9 @@ An arcade driving game set in the real streets of Ciudad Nezahualcóyotl.
 Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
 **Now:** pick up passengers, beat the clock and earn tips with style, in the traffic of the whole
-municipality, with a radio station of our own. Drive five vehicles on every mapped street of Neza, earn the respeto of 60 real colonias, cross 60 real
-tianguis on their real day, and collect the postcards of 24 landmarks. The pause menu also has the
-practice block and a viewer with every model. About 600 real businesses and public places
+municipality, with a radio station of our own. Play the seven missions of act 1 of the story. Drive five vehicles
+on every mapped street of Neza, earn the respeto of 60 real colonias, cross 60 real tianguis on their real day,
+and collect the postcards of 31 landmarks. The pause menu also has the practice block and a viewer with every model. About 600 real businesses and public places
 stand where the map has them, with parody names such as Banco Maya, Xoox and Pemás.
 
 ## Controls
@@ -43,6 +43,19 @@ cars are in [game/data/traffic/traffic.json](game/data/traffic/traffic.json).
 
 The plank ramps on the wide avenues are listed by one rule in
 [game/data/traffic/ramps.json](game/data/traffic/ramps.json). They are part of the game, not of the real map.
+
+## Story
+
+Act 1, *La concesión*: Doña Cuca's route is about to lose its permit. You are Chispa, and the barrio needs favors.
+
+- The next person of the story waits in a pink ring. The map marks the place with a star. Stop there to start.
+- **Historia** in the pause menu shows all the chapters, what each one still needs, and a button to go straight there.
+  Missions you finished can be played again for part of the pay.
+- Every mission brings its own vehicle. Some need stars of respeto or money first, so carry passengers in between.
+- If it goes wrong, try again right away or later. You never lose anything.
+
+The missions are in [game/data/story/act1.json](game/data/story/act1.json): people, places, vehicles, pay and `slack`,
+which is how much time there is. The lines are the `STORY_...` rows of the text file.
 
 ## Respeto, garage, tianguis and postcards
 
@@ -100,9 +113,9 @@ To avoid it for GitHub builds, add the optional debug key in [docs/RELEASE.md](d
 ## Correct the slang
 
 All game text is in [game/data/i18n/strings.csv](game/data/i18n/strings.csv).
-Edit the `es` column. `LINE_...` is what passengers say and `RADIO_...` is the radio host. To add a line,
+Edit the `es` column. `STORY_...` is the story, `LINE_...` is what passengers say and `RADIO_...` is the radio host. To add a line,
 continue the numbers, for example `LINE_HELLO_9`.
-The radio and the reactions are also spoken. After a correction, tell the developer to record that line again. Lines with `%s` get the name of the destination. Put a sentence in "double quotes" if it has a comma,
+The story, the radio and the reactions are also spoken. After a correction, tell the developer to record that line again. Lines with `%s` get the name of the destination. Put a sentence in "double quotes" if it has a comma,
 and leave codes such as `%d` as they are.
 
 ## Build on a Linux computer

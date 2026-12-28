@@ -1,0 +1,155 @@
+{
+	"note": "Act 1 of the story. Places are x and z on the map; the game uses the closest corner where people can wait. 'slack' is how much time there is, compared with a careful driver. Every line is [who, key of the text file].",
+	"title": "STORY_ACT_1",
+	"rules": {
+		"time_base": 14.0,
+		"replay_share": 0.3,
+		"harm_crash": 0.035,
+		"harm_landing": 0.45,
+		"jolt_from": 0.2,
+		"harm_jolt": 0.3,
+		"slide_from": 2.0,
+		"harm_slide": 0.06,
+		"mood_start": 0.6,
+		"mood_per_point": 0.018,
+		"mood_sonido": 0.12,
+		"mood_charge": 1.4
+	},
+	"people": {
+		"cuca": {"figure": "abuelita", "voice": ["f", 0.86]},
+		"chema": {"figure": "don", "voice": ["m", 0.92]},
+		"mari": {"figure": "mama", "voice": ["f", 0.98]},
+		"yadira": {"figure": "quinceanera", "voice": ["f", 1.14]},
+		"rolas": {"figure": "sonidero", "voice": ["m", 1.0]},
+		"trini": {"figure": "chava", "voice": ["f", 1.06]},
+		"veloz": {"figure": "chofer", "voice": ["m", 1.1]},
+		"gas": {"figure": "albanil", "voice": ["m", 0.96]},
+		"lalo": {"figure": "taquero", "voice": ["m", 1.05]},
+		"nacho": {"figure": "abuelito", "voice": ["m", 0.84]},
+		"window": {"figure": "senora", "voice": ["f", 0.93]}
+	},
+	"seats": {
+		"bicitaxi": [[0.0, 0.5, 0.62, -20]],
+		"mototaxi": [[0.0, 0.42, 0.82, 15]],
+		"combi": [[0.93, 0.42, -0.35, -30], [-0.93, 0.42, 0.5, 40], [0.35, 1.9, 1.35, 160], [-0.4, 1.9, 1.5, 200]]
+	},
+	"places": {
+		"base": [-61, 25],
+		"trini": [288, 46],
+		"mari": [202, 303],
+		"cakes": [361, -317],
+		"salon": [619, -777],
+		"block": [-308, 171],
+		"gas_1": [-560, -20],
+		"gas_2": [-301, -294],
+		"gas_3": [-640, 430],
+		"gas_4": [-120, 420],
+		"rolas": [-301, -294],
+		"party": [966, 257],
+		"ruta": [332, -677],
+		"ruta_1": [516, -506],
+		"ruta_2": [619, -777],
+		"ruta_3": [863, -347],
+		"ruta_4": [1059, -811],
+		"ruta_5": [361, -317],
+		"rival": [727, -981],
+		"home": [-54, 79],
+		"lalo": [202, 303],
+		"lupe": [-301, -294],
+		"sobri": [-638, -56],
+		"nacho": [-308, 171],
+		"copies": [361, -317],
+		"photo": [619, -777],
+		"birth": [863, -347],
+		"window": [1059, -811]
+	},
+	"missions": [
+		{
+			"id": "bici", "giver": "chema", "at": "base", "vehicle": "bicitaxi", "pay": 200, "respeto": 40,
+			"intro": [["cuca", "STORY_BICI_1"], ["cuca", "STORY_BICI_2"], ["chema", "STORY_BICI_3"]],
+			"steps": [
+				{"kind": "go", "goal": "STORY_BICI_GOAL_1", "places": ["trini"], "slack": 1.35, "riders": ["abuelita"], "people": ["chava"], "keep": true,
+					"lines": [["cuca", "STORY_BICI_4"]]},
+				{"kind": "tricks", "goal": "STORY_BICI_GOAL_2", "need": 3, "seconds": 60, "keep": true,
+					"lines": [["trini", "STORY_BICI_5"], ["cuca", "STORY_BICI_6"]]},
+				{"kind": "go", "goal": "STORY_BICI_GOAL_3", "places": ["mari"], "slack": 1.3, "people": ["mama", "quinceanera"],
+					"lines": [["cuca", "STORY_BICI_7"]]}
+			],
+			"outro": [["cuca", "STORY_BICI_8"], ["mari", "STORY_BICI_9"]],
+			"lose": ["chema", "STORY_BICI_LOSE"]
+		},
+		{
+			"id": "pastel", "giver": "mari", "at": "mari", "vehicle": "bicitaxi", "pay": 400, "respeto": 40,
+			"intro": [["mari", "STORY_PASTEL_1"], ["mari", "STORY_PASTEL_2"]],
+			"steps": [
+				{"kind": "go", "goal": "STORY_PASTEL_GOAL_1", "places": ["cakes"], "slack": 1.15, "people": ["senora"]},
+				{"kind": "go", "goal": "STORY_PASTEL_GOAL_2", "places": ["salon"], "slack": 1.2, "people": ["quinceanera", "chavo", "chava", "mariachi", "abuelita"],
+					"load": {"model": "cake", "at": [0.0, 0.62, 0.62], "size": 1.0, "leans": 0.8}, "fragile": 1.0,
+					"lines": [["mari", "STORY_PASTEL_3"]]}
+			],
+			"outro": [["yadira", "STORY_PASTEL_4"], ["mari", "STORY_PASTEL_5"]],
+			"lose": ["yadira", "STORY_PASTEL_LOSE"]
+		},
+		{
+			"id": "gas", "giver": "chema", "at": "block", "vehicle": "mototaxi", "pay": 350, "respeto": 40, "gift": "mototaxi",
+			"intro": [["chema", "STORY_GAS_1"], ["chema", "STORY_GAS_2"]],
+			"steps": [
+				{"kind": "catch", "goal": "STORY_GAS_GOAL_1", "places": ["gas_1", "gas_2", "gas_3", "gas_4"], "seconds": 100,
+					"runner": {"model": "gas_truck", "speed": 1.0, "reach": 15.0, "hold": 5.0, "shout": "STORY_GAS_SHOUT"},
+					"lines": [["cuca", "STORY_GAS_3"]]},
+				{"kind": "go", "goal": "STORY_GAS_GOAL_2", "places": ["block"], "slack": 1.1, "people": ["abuelita", "senora", "don"],
+					"load": {"model": "gas_cylinder", "at": [0.0, 0.45, 0.82], "size": 0.85, "leans": 0.4},
+					"lines": [["gas", "STORY_GAS_4"], ["cuca", "STORY_GAS_5"]]}
+			],
+			"outro": [["cuca", "STORY_GAS_6"], ["chema", "STORY_GAS_7"]],
+			"lose": ["cuca", "STORY_GAS_LOSE"]
+		},
+		{
+			"id": "bafles", "giver": "rolas", "at": "rolas", "vehicle": "combi", "pay": 500, "respeto": 50, "stars": 2,
+			"intro": [["rolas", "STORY_BAFLES_1"], ["rolas", "STORY_BAFLES_2"], ["cuca", "STORY_BAFLES_3"]],
+			"steps": [
+				{"kind": "go", "goal": "STORY_BAFLES_GOAL_1", "places": ["party"], "slack": 1.05, "people": ["chava", "chavo", "senora", "luchador", "don"],
+					"riders": ["sonidero"], "load": {"model": "speakers", "at": [0.0, 1.95, 0.75], "size": 0.62, "leans": 0.5}, "mood": 0.024,
+					"lines": [["rolas", "STORY_BAFLES_4"]]}
+			],
+			"outro": [["rolas", "STORY_BAFLES_5"], ["rolas", "STORY_BAFLES_6"]],
+			"lose": ["rolas", "STORY_BAFLES_LOSE"]
+		},
+		{
+			"id": "ruta", "giver": "veloz", "at": "ruta", "vehicle": "combi", "pay": 700, "respeto": 60, "stars": 3,
+			"intro": [["veloz", "STORY_RUTA_1"], ["veloz", "STORY_RUTA_2"], ["cuca", "STORY_RUTA_3"]],
+			"steps": [
+				{"kind": "race", "goal": "STORY_RUTA_GOAL_1", "places": ["ruta_1", "ruta_2", "ruta_3", "ruta_4", "ruta_5"], "need": 3, "slack": 0.6,
+					"people": ["estudiante", "enfermera", "albanil", "tamalero", "luchador"],
+					"rival": {"model": "combi_ruta", "at": "rival", "speed": 1.15, "stop": 1.6},
+					"lines": [["veloz", "STORY_RUTA_4"]]}
+			],
+			"outro": [["veloz", "STORY_RUTA_5"], ["cuca", "STORY_RUTA_6"]],
+			"lose": ["veloz", "STORY_RUTA_LOSE"]
+		},
+		{
+			"id": "pozole", "giver": "cuca", "at": "home", "vehicle": "combi", "pay": 600, "respeto": 60, "stars": 3,
+			"intro": [["cuca", "STORY_POZOLE_1"], ["cuca", "STORY_POZOLE_2"]],
+			"steps": [
+				{"kind": "gather", "goal": "STORY_POZOLE_GOAL_1", "places": ["lalo", "nacho", "sobri", "lupe"], "slack": 1.15, "keep": true,
+					"people": ["taquero", "abuelito", "skater", "enfermera"]},
+				{"kind": "go", "goal": "STORY_POZOLE_GOAL_2", "places": ["home"], "slack": 0.95, "people": ["abuelita", "perro"],
+					"lines": [["nacho", "STORY_POZOLE_3"], ["lalo", "STORY_POZOLE_4"]]}
+			],
+			"outro": [["cuca", "STORY_POZOLE_5"], ["nacho", "STORY_POZOLE_6"]],
+			"lose": ["cuca", "STORY_POZOLE_LOSE"]
+		},
+		{
+			"id": "permiso", "giver": "cuca", "at": "home", "vehicle": "combi", "pay": 1000, "respeto": 80, "stars": 4, "cost": 2500, "last": true,
+			"intro": [["trini", "STORY_PERMISO_1"], ["trini", "STORY_PERMISO_2"], ["cuca", "STORY_PERMISO_3"]],
+			"steps": [
+				{"kind": "gather", "goal": "STORY_PERMISO_GOAL_1", "places": ["copies", "photo", "birth"], "slack": 1.05, "keep": true, "riders": ["abuelita"],
+					"people": ["estudiante", "senora", "policia"]},
+				{"kind": "go", "goal": "STORY_PERMISO_GOAL_2", "places": ["window"], "slack": 1.3, "people": ["senora", "chava", "policia"],
+					"lines": [["trini", "STORY_PERMISO_4"]]}
+			],
+			"outro": [["window", "STORY_PERMISO_5"], ["window", "STORY_PERMISO_6"], ["cuca", "STORY_PERMISO_7"], ["veloz", "STORY_PERMISO_8"]],
+			"lose": ["window", "STORY_PERMISO_LOSE"]
+		}
+	]
+}

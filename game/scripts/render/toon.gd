@@ -82,6 +82,7 @@ static func mark_uv(id: String) -> Rect2:
 		"lattice": [0, 2176, 256, 256], "tiles": [256, 2176, 256, 256],
 		"dragon": [0, 2432, 512, 400], "ogre": [0, 2832, 256, 312], "castle_door": [256, 2832, 256, 384],
 		"blocks": [0, 3216, 512, 400], "memory": [0, 3616, 512, 64], "mexibus": [0, 3680, 512, 64], "number_272": [0, 3744, 256, 128], "no_more": [256, 3744, 256, 64],
+		"pool": [0, 3872, 512, 96], "theater": [0, 3968, 512, 64], "culture": [0, 4032, 512, 64],
 	}
 	var c: Array = cells[id]
 	return _cell(2048.0 + c[0], c[1], c[2], c[3])

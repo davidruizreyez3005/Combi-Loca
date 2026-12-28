@@ -6,10 +6,12 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 run_godot --import
 logs="$(mktemp -d)"
 trap 'rm -rf "${logs:?}"' EXIT
-groups=(basics models driving city whole fares barrio)
+groups=(basics models driving city whole fares barrio story missions)
 for group in "${groups[@]}"; do
 	# A fixed frame time makes the driving tests repeatable and faster than real time.
-	run_godot --fixed-fps 60 --script res://tests/run_tests.gd -- "$group" > "$logs/$group" 2>&1 &
+	# Each group has its own folder for saved games, so they do not disturb each other.
+	mkdir -p "$logs/home_$group"
+	XDG_DATA_HOME="$logs/home_$group" run_godot --fixed-fps 60 --script res://tests/run_tests.gd -- "$group" > "$logs/$group" 2>&1 &
 done
 wait || true
 failed=0

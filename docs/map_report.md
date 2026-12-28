@@ -8,7 +8,7 @@ Data: © OpenStreetMap contributors, Open Database License 1.0.
 
 - The municipality: 62.7 km²
 - 1511 km of streets, 1693 different names
-- 19892 mapped buildings, 937 camellones, parks and islands
+- 19891 mapped buildings, 937 camellones, parks and islands
 - 133 traffic lights
 
 ## Businesses and public places
@@ -37,12 +37,12 @@ The positions are from OpenStreetMap. The names are parodies from `tools/osm/pla
 | SÚPER BRUTO | 6 |
 | LA MICHIOCANA | 6 |
 | BANSUR | 6 |
-| CASA DE CULTURA | 6 |
 | POLICÍA | 6 |
 | FARMACIAS PARECIDAS | 6 |
 | BIBS | 6 |
 | BANAMÁS | 6 |
 | TIENDAS 4B | 5 |
+| CASA DE CULTURA | 5 |
 | LA PURA GARRA | 5 |
 | CHEDRAGÜI | 4 |
 | WUALDO | 4 |
@@ -84,9 +84,9 @@ The positions are from OpenStreetMap. The names are parodies from `tools/osm/pla
 
 ## Generated, not from the map
 
-- 205861 houses, along the real blocks
-- 22817 trees, palms and bushes, 42403 poles, 1331 topes, 2275 potholes
-- 31983 parked vehicles, stalls and things on the sidewalk, 29849 people
+- 205698 houses, along the real blocks
+- 22923 trees, palms and bushes, 42403 poles, 1331 topes, 2275 potholes
+- 31975 parked vehicles, stalls and things on the sidewalk, 29833 people
 
 These numbers include a strip of scenery 300 m wide outside the municipality.
 
@@ -174,14 +174,3 @@ A normal block is about 40 m wide. These are much wider and the map has nothing 
 | unclassified | 19.41783, -98.99879 | 242 m | 518799319 |
 | primary | 19.40017, -99.02854 | 236 m | 24992519 |
 | residential | 19.39349, -98.97746 | 231 m | 267325383 |
-
-## The street network
-
-Written by `tools/osm/graph.py`. Traffic and routes use it.
-
-- One network: you can drive from any street to any other. The north and the south join on 1 km of Periférico, outside the municipality
-- 14540 pieces of street, 1339 km, 9182 crossings and ends
-- 293 km are one-way in the map
-- 127 crossings have traffic lights
-- 17 km are left out, because in the map you cannot get there and back. Private streets, alleys and bus lanes are left out too. You can drive on all of them, but there is no traffic.
-- 8010 generated places where passengers wait or get off, and 601 at businesses, public places and landmarks

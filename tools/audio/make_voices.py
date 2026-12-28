@@ -20,6 +20,7 @@ addresses are in docs/ASSETS.md.
 """
 import csv
 import difflib
+import json
 import os
 import re
 import subprocess
@@ -34,6 +35,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 TEXT = ROOT / "game/data/i18n/strings.csv"
 HOST_OUT = ROOT / "game/assets/audio/radio/voice"
+STORY = ROOT / "game/data/story"
 PEOPLE_OUT = ROOT / "game/assets/audio/voices"
 SHOUTS_OUT = Path(__file__).resolve().parent / "shouts"
 
@@ -67,6 +69,21 @@ PERSON = "aresample=32000,highpass=f=170,equalizer=f=2800:t=q:w=1:g=5,acompresso
 def lines():
     with open(TEXT, encoding="utf8") as f:
         return {row[0]: row[1] for row in csv.reader(f) if len(row) > 1}
+
+
+def story_lines():
+    """Every line of the story, and whether a woman or a man says it."""
+    found = {}
+    for path in sorted(STORY.glob("*.json")):
+        act = json.loads(path.read_text(encoding="utf8"))
+        for mission in act["missions"]:
+            lines = [*mission["intro"], *mission["outro"], mission["lose"]]
+            for step in mission["steps"]:
+                lines += step.get("lines", [])
+                if "runner" in step:
+                    found[step["runner"]["shout"]] = "m"
+            found.update({key: act["people"][who]["voice"][0] for who, key in lines})
+    return found
 
 
 def spoken(text):
@@ -163,6 +180,8 @@ def main():
     host, man, woman, ear = Host(models), Passengers(models, "em_alex"), Passengers(models, "ef_dora"), Ear(models)
     for name, words in SHOUTS.items():
         jobs.append((host, words, SHOUTS_OUT / f"{name}.wav", SHOUT))
+    for key, letter in story_lines().items():
+        jobs.append(({"m": man, "f": woman}[letter], text[key], PEOPLE_OUT / f"{key.lower()}_{letter}.ogg", PERSON))
     for key, words in text.items():
         if key.startswith(("RADIO_POLVAREDA_LINE", "RADIO_POLVAREDA_SONG")):
             jobs.append((host, words, HOST_OUT / f"{key.lower()}.ogg", HOST))

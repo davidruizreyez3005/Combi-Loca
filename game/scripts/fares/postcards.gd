@@ -5,8 +5,8 @@ extends Node
 
 signal won(id: String, pay: int)
 
-## This one is a memorial, not a prize.
-const QUIET := ["antimonumenta"]
+## A memorial and a cemetery are not a prize.
+const QUIET := ["antimonumenta", "cristo"]
 
 var _places: Array = []
 var _vehicle: Node3D

@@ -12,6 +12,10 @@ signal city_map_pressed
 signal test_pressed
 signal garage_pressed
 signal day_pressed
+signal story_pressed
+
+## The text of the story button.
+var story_text := func() -> String: return ""
 
 var _title: Label
 var _buttons := {}
@@ -38,25 +42,27 @@ func _ready() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 28)
+	row.add_theme_constant_override("separation", 18)
 	column.add_child(row)
 	var left := VBoxContainer.new()
+	var middle := VBoxContainer.new()
 	var right := VBoxContainer.new()
-	for side: VBoxContainer in [left, right]:
-		side.add_theme_constant_override("separation", 7)
+	for side: VBoxContainer in [left, middle, right]:
+		side.add_theme_constant_override("separation", 10)
 		row.add_child(side)
 	_add(left, "resume", UiStyle.PINK, resume_pressed.emit)
+	_add(left, "story", UiStyle.PINK, story_pressed.emit)
 	_add(left, "city_map", UiStyle.YELLOW.darkened(0.25), city_map_pressed.emit)
 	_add(left, "garage", UiStyle.YELLOW.darkened(0.25), garage_pressed.emit)
-	_add(left, "recover", UiStyle.TEAL, recover_pressed.emit)
-	_add(left, "restart", UiStyle.TEAL, restart_pressed.emit)
+	_add(middle, "recover", UiStyle.TEAL, recover_pressed.emit)
+	_add(middle, "restart", UiStyle.TEAL, restart_pressed.emit)
 	_add(left, "places", UiStyle.YELLOW.darkened(0.25), places_pressed.emit)
-	_add(left, "map", UiStyle.PINK, map_pressed.emit)
-	_add(left, "models", UiStyle.PINK, models_pressed.emit)
-	_add(right, "day", UiStyle.YELLOW.darkened(0.25), func() -> void:
+	_add(middle, "map", UiStyle.PINK, map_pressed.emit)
+	_add(middle, "models", UiStyle.PINK, models_pressed.emit)
+	_add(left, "day", UiStyle.YELLOW.darkened(0.25), func() -> void:
 		day_pressed.emit()
 		apply_settings())
-	_add(right, "stats", UiStyle.TEAL, func() -> void: GameSettings.show_stats = not GameSettings.show_stats)
+	_add(middle, "stats", UiStyle.TEAL, func() -> void: GameSettings.show_stats = not GameSettings.show_stats)
 	_add(right, "quality", UiStyle.TEAL, func() -> void:
 		GameSettings.quality = (GameSettings.quality + 1) % 3 as GameSettings.Quality)
 	_add(right, "steering", UiStyle.TEAL, func() -> void:
@@ -65,18 +71,18 @@ func _ready() -> void:
 	_add(right, "radio", UiStyle.TEAL, func() -> void: GameSettings.radio = not GameSettings.radio)
 	_add(right, "language", UiStyle.TEAL, func() -> void:
 		GameSettings.language = "en" if GameSettings.language == "es" else "es")
-	_add(right, "test", UiStyle.PINK, test_pressed.emit)
+	_add(middle, "test", UiStyle.PINK, test_pressed.emit)
 	_record = UiStyle.label(22, UiStyle.YELLOW)
 	_record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_record)
 	_info = UiStyle.label(18)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_info.custom_minimum_size.x = 868
+	_info.custom_minimum_size.x = 1140
 	column.add_child(_info)
 	# The license of the map data asks for this credit.
 	_credit = UiStyle.label(16)
 	_credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_credit.custom_minimum_size.x = 868
+	_credit.custom_minimum_size.x = 1140
 	column.add_child(_credit)
 	apply_settings()
 
@@ -101,6 +107,7 @@ func apply_settings() -> void:
 		"city_map": tr("MENU_CITY_MAP"),
 		"test": tr("MENU_TEST"),
 		"garage": tr("MENU_GARAGE"),
+		"story": story_text.call(),
 		"day": tr("MENU_DAY") % tr(Calendar.name_key()),
 		"map": tr("MENU_TO_CITY" if GameSettings.practice else "MENU_TO_PRACTICE"),
 		"models": tr("MENU_MODELS"),
@@ -114,15 +121,15 @@ func apply_settings() -> void:
 	for key: String in texts:
 		(_buttons[key] as Button).text = texts[key]
 	_record.text = tr("MENU_RECORD") % [SaveGame.trips, SaveGame.best_trip, SaveGame.best_streak, SaveGame.best_combo]
-	for key: String in ["places", "city_map", "test", "garage", "day"]:
+	for key: String in ["places", "city_map", "test", "garage", "day", "story"]:
 		(_buttons[key] as Button).visible = not GameSettings.practice
 	if visible:
 		_info.text = DeviceReport.text().replace("\n", "   ")
 
 
 func _add(parent: Control, key: String, color: Color, action: Callable) -> void:
-	var button := UiStyle.button(26, color)
-	button.custom_minimum_size = Vector2(420, 48)
+	var button := UiStyle.button(23, color)
+	button.custom_minimum_size = Vector2(372, 56)
 	button.pressed.connect(func() -> void:
 		action.call()
 		if key in ["stats", "quality", "steering", "sound", "radio", "language"]:

@@ -11,13 +11,14 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 | Gearbox | Shifts by itself with a pause, a clunk and a kick. It coughs at careless starts and rewards a good launch. |
 | Chaos | Plank ramps on wide avenues, things to smash at the curb, and cars that tumble away. Nobody is ever hurt. |
 | El Sonido | The combo fills a boost meter through your sound system. A big combo triggers a *saludo* to your passenger and crew. |
-| Respeto | One reputation value per colonia. It changes prices, the charge of El Sonido and which vehicles you can buy. Missions will need it too. |
+| Respeto | One reputation value per colonia. It changes prices, the charge of El Sonido and which vehicles you can buy. Some missions need stars. |
+| Missions | Seven in act 1: take someone, keep a cake whole, chase the gas truck, keep the party alive, win passengers from a rival, collect the family, run for papers. |
 | Living city | Tianguis close real streets on set days, rain floods intersections, topes and potholes reward knowing the route. |
 | Vehicles | Bicitaxi, mototaxi, old compact taxi, combi, microbús. Each is a data file with its own handling. |
 
 ## Story
 
-1. **La concesión.** The family's permit is about to be lost. You start on a borrowed bicitaxi and work for neighbors.
+1. **La concesión** (in the game). Doña Cuca's permit is about to be lost, and a company called Movibién wants the street. The story starts on a borrowed bicitaxi, but your combi is free to use from the first minute.
 2. **La banda.** You build a crew: a mechanic, a sign painter, a sonidero. Rival routes push back.
 3. **El baile.** Every colonia you helped takes part in the biggest baile in Neza, with your sound system on stage.
 
@@ -56,6 +57,9 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 - **Clock:** the time comes from the legal driving distance, so a shortcut always saves time. A test driver with the
   same controls as you has to deliver a passenger in every build.
 - **Passengers** talk in Spanish. In English there are subtitles below.
+- **Missions:** `story_game.gd` plays lists of steps from a data file. There are five kinds of steps: go, gather, race, catch and tricks.
+  The clock comes from the driving distance, like for passengers. The rival and the gas truck are cars of the normal traffic with a route of their own.
+  In every build a test driver with the controls of a player has to finish all seven missions, and to lose one.
 - **Data files:** vehicles, fares, missions and text live in `game/data/`, so tuning does not need code changes.
 
 ## Folders

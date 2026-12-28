@@ -44,6 +44,12 @@ class Ride:
 
 ## The passenger on board, or null.
 var ride: Ride
+## A story mission runs: nobody else asks for a ride.
+var on_mission := false
+## Where the mission sends the player. It uses the same arrow and the same ring as a ride.
+var errand: Ride
+## Where the arrow points while nothing else goes on, for example to the person who starts the story.
+var beacon := Vector3.INF
 var waiting: Array[Ride] = []
 var time_left := 0.0
 ## Meters to the destination by the rules of the road.
@@ -136,6 +142,56 @@ func finish_search() -> void:
 		_next = null
 
 
+## A story mission begins: everybody who waits goes home.
+func start_mission() -> void:
+	reset()
+	on_mission = true
+
+
+func end_mission() -> void:
+	on_mission = false
+	clear_errand()
+
+
+## Show the way to a place. Without a trip the arrow points straight at it.
+func send_to(goal: Vector3, turn: float, trip: RoadGraph.Trip) -> void:
+	errand = Ride.new()
+	errand.goal = goal
+	errand.goal_turn = turn
+	errand.trip = trip
+	meters_left = _vehicle.global_position.distance_to(goal)
+	_goal_marker.position = _ring_of(goal, turn)
+	_goal_marker.show()
+	_start_course()
+
+
+## The errand is a vehicle that moves.
+func move_errand(at: Vector3) -> void:
+	errand.goal = at
+	_goal_marker.position = at
+	_aim = at
+	meters_left = _vehicle.global_position.distance_to(at)
+
+
+func clear_errand() -> void:
+	errand = null
+	if ride == null:
+		_goal_marker.hide()
+
+
+## The ride, or else the errand of the mission.
+func course() -> Ride:
+	return ride if ride != null else errand
+
+
+func _start_course() -> void:
+	_best_left = INF
+	_since_best = 0.0
+	_last_at = _vehicle.global_position
+	_aim = _goal_marker.position
+	_look = 0.0
+
+
 ## Forget the passenger and everyone who waits, for example after a jump to another place.
 func reset() -> void:
 	if ride != null:
@@ -144,6 +200,7 @@ func reset() -> void:
 		_drop_rider()
 	sonido.stop()
 	pops.stop()
+	errand = null
 	_goal_marker.hide()
 	style.clear()
 	for person in waiting:
@@ -167,8 +224,10 @@ func _physics_process(delta: float) -> void:
 	_look -= delta
 	if _look <= 0.0:
 		_look = LOOK_TIME
-		if ride != null:
+		if course() != null and course().trip != null:
 			_watch_route()
+	_since_best += Vector2(_vehicle.global_position.x - _last_at.x, _vehicle.global_position.z - _last_at.z).length()
+	_last_at = _vehicle.global_position
 	_stunts(delta)
 	if ride != null:
 		_ride(delta)
@@ -196,8 +255,11 @@ func _find_people() -> void:
 			return
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-		_accept(_next)
+		if not on_mission:
+			_accept(_next)
 		_next = null
+	if on_mission:
+		return
 	# During a ride, the next ones wait around the destination.
 	var around := ride.goal if ride != null else _vehicle.global_position
 	for person in waiting.duplicate():
@@ -388,17 +450,13 @@ func _board(person: Ride) -> void:
 	meters_left = person.meters
 	tip = 0
 	_warned = false
-	_best_left = INF
-	_since_best = 0.0
-	_last_at = _vehicle.global_position
 	_remark_wait = REMARK_TIME
 	person.marker.queue_free()
 	person.marker = null
 	_hops.append([person.figure, person.figure.position, null, 0.0])
 	_goal_marker.position = _ring_of(person.goal, person.goal_turn)
 	_goal_marker.show()
-	_aim = _goal_marker.position
-	_look = 0.0
+	_start_course()
 	_hang_rider(person.kind)
 	boarded.emit(person)
 	var own := "LINE_HELLO_" + person.kind.to_upper()
@@ -408,8 +466,6 @@ func _board(person: Ride) -> void:
 func _ride(delta: float) -> void:
 	time_left -= delta
 	_remark_wait -= delta
-	_since_best += Vector2(_vehicle.global_position.x - _last_at.x, _vehicle.global_position.z - _last_at.z).length()
-	_last_at = _vehicle.global_position
 	if _is_stopped_at(ride.goal):
 		_deliver()
 	elif time_left <= 0.0:
@@ -426,15 +482,15 @@ func _watch_route() -> void:
 	if spot.edge < 0:
 		_aim = _goal_marker.position
 		return
-	var left := graph.remaining(ride.trip, spot)
+	var left := graph.remaining(course().trip, spot)
 	if left == INF:
 		_aim = _goal_marker.position
 		return
 	meters_left = maxf(left, at.distance_to(Vector2(_goal_marker.position.x, _goal_marker.position.z)))
-	if left < 45.0 or at.distance_to(ride.trip.target) < 32.0:
+	if left < 45.0 or at.distance_to(course().trip.target) < 32.0:
 		_aim = _goal_marker.position
 	else:
-		var ahead := graph.ahead_on_route(ride.trip, spot, 38.0)
+		var ahead := graph.ahead_on_route(course().trip, spot, 38.0)
 		_aim = Vector3(ahead.x, 0, ahead.y)
 	# The rules of the road said it was farther than what was driven: a shortcut.
 	if left < _best_left:
@@ -737,7 +793,9 @@ func _make_arrow() -> void:
 
 func _turn_arrow(delta: float) -> void:
 	var to := _aim
-	if ride == null:
+	if course() == null and beacon != Vector3.INF:
+		to = beacon
+	elif course() == null:
 		var closest := INF
 		for person in waiting:
 			var away := person.stop.distance_to(_vehicle.global_position)
@@ -749,7 +807,7 @@ func _turn_arrow(delta: float) -> void:
 			return
 	var view := _camera.global_transform
 	# Close to the target the pin shows the way, and the arrow would only cover it.
-	var there := _goal_marker.position if ride != null else to
+	var there := _goal_marker.position if course() != null else to
 	var near := Vector2(there.x - _vehicle.global_position.x, there.z - _vehicle.global_position.z)
 	var ahead := near.normalized().dot(Vector2(-view.basis.z.x, -view.basis.z.z).normalized())
 	_arrow.visible = not (near.length() < 42.0 and ahead > 0.6) and _time > _arrow_rest
@@ -760,7 +818,7 @@ func _turn_arrow(delta: float) -> void:
 	var high := tan(deg_to_rad(_camera.fov * 0.5)) * 1.5
 	# Smaller and higher at speed, because it stands in front of the road.
 	var fast := smoothstep(9.0, 22.0, _vehicle.linear_velocity.length())
-	var size := high * lerpf(0.34, 0.22, fast) * (1.0 + 0.05 * sin(_time * 6.0)) * (1.0 if ride != null else 0.72)
+	var size := high * lerpf(0.34, 0.22, fast) * (1.0 + 0.05 * sin(_time * 6.0)) * (1.0 if course() != null else 0.72)
 	# The arrow is drawn standing up. Lay it back, so that it points into the picture.
 	var pose := Basis(Vector3.RIGHT, deg_to_rad(46.0)) * Basis(Vector3.UP, _arrow_turn) * Basis(Vector3.RIGHT, deg_to_rad(-90.0))
 	_arrow.global_transform = view.orthonormalized() * Transform3D(pose * Basis.from_scale(Vector3.ONE * size), Vector3(0, high * lerpf(0.42, 0.47, fast), -1.5))
@@ -774,7 +832,7 @@ func _animate(delta: float) -> void:
 		person.figure.scale = Vector3(1.0 - beat * 0.05, 1.0 + beat * 0.08, 1.0 - beat * 0.05)
 		person.figure.rotation.z = sin(_time * 5.0 + person.stop.x) * 0.08
 		_bounce(person.marker)
-	if ride != null:
+	if course() != null:
 		_bounce(_goal_marker)
 	for hop: Array in _hops.duplicate():
 		hop[3] += delta

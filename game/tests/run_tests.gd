@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test runner. Groups: basics, driving, city, models, whole, fares, barrio. Without a group it
+## Headless test runner. Groups: basics, driving, city, models, whole, fares, barrio, story, missions. Without a group it
 ## runs all of them. Run it with tools/build/run_tests.sh, which also fails
 ## the build on script errors that would not change the exit code.
 
@@ -51,6 +51,11 @@ func _run() -> void:
 		_test_postcard_texts()
 		_test_markets()
 		await _test_barrio()
+	if runs.call("story"):
+		_test_story_data()
+		await _test_story(["bici", "pastel", "gas"], true)
+	if runs.call("missions"):
+		await _test_story(["bafles", "ruta", "pozole", "permiso"], false)
 	_check(_checks > 0, "some tests ran")
 	if _failures == 0:
 		print("ALL TESTS PASSED (%d checks)" % _checks)
@@ -443,6 +448,9 @@ func _corners_on_grass(info: Dictionary) -> int:
 			var points: PackedVector3Array = grass[key]
 			var here := Vector2(at.x - key.x * 250.0, at.z - key.y * 250.0)
 			for i in range(0, points.size(), 3):
+				# Rounding leaves a few triangles without any area.
+				if (points[i + 1] - points[i]).cross(points[i + 2] - points[i]).length() < 0.001:
+					continue
 				if Geometry2D.point_is_inside_triangle(here, Vector2(points[i].x, points[i].z), Vector2(points[i + 1].x, points[i + 1].z), Vector2(points[i + 2].x, points[i + 2].z)):
 					bad += 1
 					break
@@ -516,7 +524,8 @@ func _test_small_landmarks(main: Node, city: CityMap) -> void:
 	_check(city.landmark_at("catedral") != null and city.landmark_at("nothing") == null, "the bells know where the Cathedral is")
 	for place: Dictionary in city.places():
 		if not place.id in ["coyote", "letras_neza", "estatua_neza", "mexico_86", "cuauhtemoc", "fuente_neza",
-				"cuitlahuac", "hidalgo", "morelos", "sor_juana", "zarco", "antimonumenta", "pulpo", "barquito", "castillito", "cabeza_juarez"]:
+				"cuitlahuac", "hidalgo", "morelos", "sor_juana", "zarco", "antimonumenta", "pulpo", "barquito", "castillito", "cabeza_juarez",
+				"estudiantes", "letras_norte", "arbol_fundador", "cristo"]:
 			continue
 		var pose := Transform3D(Basis(Vector3.UP, place.turn), Vector3(place.x, 0, place.z))
 		await main.move_to(CityMap.stop_of(place))
@@ -639,7 +648,7 @@ func _test_city() -> void:
 	main._set_paused(true)
 	main._open_viewer()
 	main._viewer.show_model(-1)
-	_check(main._viewer._name.text == tr("MODEL_LOCOMOTORA"), "the model viewer opens and goes around")
+	_check(main._viewer._name.text == tr("MODEL_CASA_CULTURA"), "the model viewer opens and goes around")
 	main._close_viewer()
 	_check(main._menu.visible and main._world.visible, "the viewer goes back to the menu")
 	main._set_paused(false)
@@ -690,12 +699,16 @@ func _test_save() -> void:
 	SaveGame.garage = ["bicitaxi", "combi", "taxi"]
 	SaveGame.vehicle = "taxi"
 	SaveGame.postcards = ["coyote"]
+	SaveGame.story = ["bici"]
 	SaveGame.save_file(path)
 	SaveGame.respeto = {}
 	SaveGame.garage = []
 	SaveGame.vehicle = ""
 	SaveGame.postcards = []
+	SaveGame.story = []
 	SaveGame.load_file(path)
+	_check(SaveGame.story == ["bici"], "the story is saved")
+	SaveGame.story = []
 	_check(SaveGame.respeto == {"evolucion": 130} and SaveGame.garage == ["bicitaxi", "combi", "taxi"]
 			and SaveGame.vehicle == "taxi" and SaveGame.postcards == ["coyote"], "respeto, vehicles and postcards are saved")
 	broken = FileAccess.open(path, FileAccess.WRITE)
@@ -1295,6 +1308,10 @@ func _test_barrio() -> void:
 	_check(tianguis.here != market.name, "the stalls of Monday are gone")
 	_check(main._world.is_settled(Vector2(car.global_position.x, car.global_position.z)) and car.grounded_wheels == 4, "the city is there again")
 	Calendar.set_day(1)
+	# Nobody waits with a mission around here.
+	for item: Dictionary in main.story.data.missions:
+		SaveGame.story.append(item.id)
+	main.story._choose_next()
 	# All the vehicles, in the same place.
 	for id: String in VehicleSpec.IDS:
 		main._drive(id)
@@ -1321,6 +1338,7 @@ func _test_barrio() -> void:
 	for i in 20:
 		await physics_frame
 	_check(car.spec.id == "combi", "a borrowed vehicle goes back")
+	SaveGame.story = []
 	main.set_physics_process(false)
 	# The garage: too expensive first, then not.
 	main._set_paused(true)
@@ -1350,5 +1368,147 @@ func _test_barrio() -> void:
 		await physics_frame
 	_check(place.id in SaveGame.postcards and SaveGame.money >= money, "a visit does")
 	Calendar.set_day(1)
+	main.queue_free()
+	await process_frame
+
+
+## Every line of the story has a text in both languages and a voice, and every place is a real corner.
+func _test_story_data() -> void:
+	var data := StoryGame.load_data()
+	var graph := RoadGraph.load_file()
+	var known := func(key: String) -> bool: return Speech.spanish(key) != key
+	for who: String in data.people:
+		_check(known.call("STORY_WHO_" + who.to_upper()), who + " has a name")
+		_check(known.call("MODEL_" + (data.people[who].figure as String).to_upper()), who + " has a figure")
+	for id: String in data.places:
+		var at := Vector2(data.places[id][0], data.places[id][1])
+		var near := graph.stops_near(at, 90.0)
+		_check(not near.is_empty(), "%s is on a corner" % id)
+	for item: Dictionary in data.missions:
+		var lines: Array = item.intro + item.outro + [item.lose]
+		for part: String in ["_TITLE", "_ABOUT"]:
+			_check(known.call("STORY_" + (item.id as String).to_upper() + part), item.id + part)
+		_check(item.vehicle in VehicleSpec.IDS and data.places.has(item.at) and data.people.has(item.giver), item.id + " can start")
+		for step: Dictionary in item.steps:
+			lines += step.get("lines", [])
+			_check(known.call(step.goal), step.goal + " has a text")
+			_check((step.get("places", []) as Array).all(func(name: String) -> bool: return data.places.has(name)), step.goal + " has its places")
+			_check(step.get("riders", []).is_empty() and step.kind not in ["race", "gather"] or data.seats.has(item.vehicle), step.goal + " has seats")
+		for line: Array in lines:
+			_check(data.people.has(line[0]) and known.call(line[1]), "%s has a speaker and a text" % line[1])
+			_check(ResourceLoader.exists(StoryGame.VOICE_PATH % [(line[1] as String).to_lower(), data.people[line[0]].voice[0]]), "%s has a voice" % line[1])
+
+
+## A driver with the controls of the player plays the missions.
+func _test_story(ids: Array, first: bool) -> void:
+	GameSettings.practice = false
+	seed(4)
+	SaveGame.story = []
+	SaveGame.trips = 0
+	SaveGame.money = 0
+	SaveGame.respeto = {}
+	SaveGame.garage = ["bicitaxi", "combi"]
+	SaveGame.vehicle = "combi"
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	while not main.ready_to_play:
+		await process_frame
+	main.set_physics_process(false)
+	var story: StoryGame = main.story
+	var fares: FareGame = main.fares
+	var car: ArcadeVehicle = main._vehicle
+	if first:
+		_check(story.next.id == "bici" and fares.beacon.distance_to(car.global_position) < 90.0, "the story starts around the corner")
+		_check(not story.is_open(story.find("gas")), "the chapters come one after the other")
+		# Nobody has to choose it from a menu.
+		await main.move_to(story.pose_at(story.giver))
+		for i in 60 * 10:
+			await physics_frame
+			var ring := FareGame._ring_of(story.giver.at, story.giver.turn) if story.giver != null else car.global_position
+			car.throttle = 0.35 if ring.distance_to(car.global_position) > 5.0 else 0.0
+			if story.is_active():
+				break
+		_check(story.is_active() and story.mission.id == "bici" and car.spec.id == "bicitaxi", "stopping next to Don Chema starts the first mission")
+		_check(fares.on_mission and fares.waiting.is_empty(), "nobody else asks for a ride")
+		# Too late.
+		for i in 60 * 40:
+			await physics_frame
+			if story.state == StoryGame.State.STEP:
+				break
+		_check(story.state == StoryGame.State.STEP and story.clock > 20.0 and story.load.riders() == 1, "Doña Cuca gets in and the clock runs")
+		story.clock = 0.01
+		for i in 60 * 15:
+			await physics_frame
+			if main._card != null:
+				break
+		_check(main._card != null and story.reason == "STORY_FAIL_LATE" and SaveGame.story.is_empty(), "too late: a card, and nothing is won")
+		if main._card != null:
+			main._close_card()
+		_check(not story.is_active() and not fares.on_mission and story.load.riders() == 0, "after the card life goes on")
+		# A cake that takes too many hits.
+		await main._start_mission("pastel")
+		main.set_physics_process(false)
+		for i in 60 * 30:
+			await physics_frame
+			if story.state == StoryGame.State.STEP:
+				break
+		story._next_step()
+		car.crashed.emit(12.0)
+		_check(story.meter < 0.8 and story.meter > 0.3, "a crash hurts the cake (%.2f left)" % story.meter)
+		for i in 5:
+			story._harm_wait = 0.0
+			car.crashed.emit(12.0)
+			await physics_frame
+		_check(story.state == StoryGame.State.OUTRO and story.reason == "STORY_FAIL_BROKEN", "and enough of them end it")
+		story.abandon()
+	else:
+		for id: String in ["bici", "pastel", "gas"]:
+			SaveGame.story.append(id)
+		story._choose_next()
+		_check(story.missing(story.next)[0] > 0, "El Rolas wants to see some respeto first")
+		await main.move_to(story.pose_at(story.giver))
+		car.global_position = FareGame._ring_of(story.giver.at, story.giver.turn) + Vector3.UP * 0.4
+		for i in 40:
+			await physics_frame
+		_check(not story.is_active(), "without it the mission does not start")
+		SaveGame.respeto = {"evolucion": 400, "benito_juarez": 130}
+	SaveGame.money = 3000
+	for id: String in ids:
+		var money := SaveGame.money
+		var won := false
+		var out := [null]
+		var note := func(_mission: Dictionary, good: bool, _pay: Dictionary) -> void: out[0] = good
+		story.ended.connect(note)
+		# The driver gets stuck in a corner now and then, so it may try again, like everybody.
+		for attempt in 4:
+			seed(7 + attempt)
+			main.traffic._rng.seed = 7 + attempt
+			out[0] = null
+			await main._start_mission(id)
+			main.set_physics_process(false)
+			var bot := StoryBot.new(main)
+			for i in 60 * 300:
+				await physics_frame
+				bot.step(1.0 / 60.0)
+				if i % 8 == 0:
+					OS.delay_usec(300)
+				if out[0] != null:
+					break
+			won = out[0] == true
+			if main._card != null:
+				main._close_card()
+			if won:
+				break
+		story.ended.disconnect(note)
+		var item := story.find(id)
+		_check(won and id in SaveGame.story, "a careful driver finishes %s" % id)
+		_check(SaveGame.money > money - int(item.get("cost", 0)) + int(item.pay) * 0.4, "%s pays" % id)
+		_check(not fares.on_mission and main.traffic.cars.all(func(other: Traffic.Car) -> bool: return not other.guest), "%s leaves nothing behind" % id)
+	if first:
+		_check("mototaxi" in SaveGame.garage, "the mototaxi stays with the player")
+		_check(story.next.id == "bafles", "the next chapter waits")
+	else:
+		_check(story.next.is_empty() and story.giver == null, "act 1 is complete")
+	SaveGame.story = []
 	main.queue_free()
 	await process_frame

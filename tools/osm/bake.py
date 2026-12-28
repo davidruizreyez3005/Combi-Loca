@@ -64,7 +64,7 @@ PUBLIC = ("school", "kindergarten", "college", "hospital", "police", "library", 
           "community_centre", "townhall", "theatre", "arts_centre")
 ON_WALL, ON_POLE, FLAT_ON_WALL = 0.0, 1.0, 2.0  # How a sign of a place hangs.
 # How the wall of a mapped building looks, the seventh column of "building_walls". WallKit draws them.
-BLIND, OPEN_ROOF, HOME, SCHOOL, MARKET, WAREHOUSE, CHURCH = range(7)
+BLIND, OPEN_ROOF, HOME, SCHOOL, MARKET, WAREHOUSE, CHURCH, NICHES = range(8)
 WALL_OF = {
     SCHOOL: ("school", "kindergarten", "college", "university", "hospital", "clinic", "public", "civic", "government", "office", "dormitory"),
     MARKET: ("retail", "commercial", "supermarket", "kiosk", "shop", "marketplace", "mall", "service", "fuel"),
@@ -457,8 +457,11 @@ class Baker:
         self.near_open = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, OPEN_LAND)])
         self.near_kinds = {kind: Near([a["shape"] for a in self.areas if "building" not in a["tags"] and a["tags"].get("amenity") in names])
                            for kind, names in WALL_OF.items() if kind != CHURCH}
+        self.near_graves = Near([a["shape"] for a in self.areas if a["tags"].get("landuse") == "cemetery"])
         self.near_markets = Near([b["shape"] for b in self.buildings if self.look_of(b["tags"], b["shape"]) == MARKET])
-        self.near_no_wall = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, NO_WALL)])
+        # The inside of a campus or a cemetery is open too. A fence goes around it.
+        open_ways = {str(way) for way in self.style["no_wall"]}
+        self.near_no_wall = Near([a["shape"] for a in self.areas if "building" not in a["tags"] and tagged(a, NO_WALL) or a["id"] in open_ways])
         self.kinds = [self.kind_of_block(block) for block in self.blocks]
         self.others = STRtree([r["line"] for r in self.roads])
         self.busy = {size: prep(unary_union([Point(self.nodes[r]).buffer(size) for r in self.junctions])) for size in (10, 13)}
@@ -1094,6 +1097,8 @@ class Baker:
         open_roof = info.get("building") == "roof"
         color = self.rng.randrange(8)
         look = OPEN_ROOF if open_roof else self.look_of(info, shape)
+        if look == NICHES:
+            height = 4.0
         for piece in polygons(shape):
             for segment in ring_segments(piece, 40.0):
                 a, b = segment[:2], segment[2:]
@@ -1104,7 +1109,7 @@ class Baker:
                 blind = not open_roof and self.near_buildings.union(beside).contains(beside)
                 row = [*segment, height, color, BLIND if blind else look, 0.0]
                 self.add("building_walls", x, z, row)
-                if open_roof or known or length < 9 or height < 5 or look in (SCHOOL, CHURCH) or info.get("building") == "house":
+                if open_roof or known or length < 9 or height < 5 or look in (SCHOOL, CHURCH, NICHES) or info.get("building") == "house":
                     continue
                 # A sign over the windows of every big wall that looks at an avenue.
                 if self.on_avenue(*middle, (-d[1], d[0]), 22.0):
@@ -1121,6 +1126,8 @@ class Baker:
 
     def look_of(self, info, shape):
         """The kind of wall, from the tags of the building or of the land around it."""
+        if self.near_graves.union(shape).contains(shape.representative_point()):
+            return NICHES
         names = [info.get(k) for k in ("building", "amenity", "office")] + (["shop"] if "shop" in info else [])
         for kind, known in WALL_OF.items():
             if any(name in known for name in names):

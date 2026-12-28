@@ -4,7 +4,7 @@ extends RefCounted
 ## places. docs/VERIFY.md lists the sources and doubts. The front faces +Z.
 const COYOTE_HEIGHT := 40.0
 ## Models with parts that no photo confirmed yet.
-const DRAFTS: Array[String] = []
+const DRAFTS: Array[String] = ["teatro", "letras_norte", "arbol_fundador", "cristo"]
 ## Real monuments that wait for someone to tell us where they stand.
 const UNPLACED: Array[String] = ["juarez"]
 const RED := Color("e0242f")
@@ -51,6 +51,13 @@ static func build(id: String, coarse := false) -> MeshBuilder:
 		"castillito": PlaygroundModels.castle(mesh)
 		"cabeza_juarez": GiantHeadModel.build(mesh)
 		"locomotora": PlaygroundModels.locomotive(mesh)
+		"teatro": CivicModels.theater(mesh)
+		"estudiantes": CivicModels.students(mesh)
+		"letras_norte": CivicModels.north_letters(mesh)
+		"alberca": CivicModels.pool(mesh)
+		"arbol_fundador": CivicModels.founder_tree(mesh)
+		"cristo": CivicModels.christ(mesh)
+		"casa_cultura": CivicModels.culture_house(mesh)
 	return mesh
 
 
@@ -82,6 +89,13 @@ static func solids(id: String) -> Array[PackedVector2Array]:
 		"castillito": return [_rect(0, -0.5, 23.2, 10), _rect(0, 4.5, 4.8, 2.2)]
 		"cabeza_juarez": return [_rect(0, 0, 15.9, 6.0)]
 		"locomotora": return [_rect(0, -0.3, 2.6, 16.4)]
+		"teatro": return [_rect(-0.3, 0.7, 44.4, 36.8), _rect(-24.1, 11, 3.4, 10), PackedVector2Array(CivicModels.THEATER_TIP)]
+		"estudiantes": return [_oval(2.8, 2.8), _rect(0, -5.2, 5.8, 0.9), _rect(-5.3, -1.2, 0.7, 5.0), _rect(5.3, -1.2, 0.7, 5.0)]
+		"letras_norte": return [_rect(0, 0, 11.4, 1.9)]
+		"alberca": return [_rect(0, 0, 64.8, 41.6)]
+		"arbol_fundador": return [_oval(2.1, 2.1)]
+		"cristo": return [_oval(4.2, 4.2)]
+		"casa_cultura": return [_rect(0, -1.0, 16.2, 10.2), _rect(-2.1, 5.6, 0.5, 0.5), _rect(2.1, 5.6, 0.5, 0.5), _rect(-3.1, 7.6, 0.9, 0.9)]
 	return []
 
 

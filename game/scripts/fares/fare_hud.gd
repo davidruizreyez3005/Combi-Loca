@@ -117,6 +117,19 @@ func talking() -> bool:
 	return _talk_left > 0.0
 
 
+func talk_rank() -> int:
+	return _talk_rank
+
+
+## The voice takes this long, so the text stays at least as long.
+func talk_for(seconds: float) -> void:
+	_talk_left = maxf(_talk_left, seconds)
+
+
+func be_quiet() -> void:
+	_talk_left = 0.0
+
+
 func showing_result() -> bool:
 	return _result_left > 0.0
 
@@ -216,8 +229,8 @@ func _update(ride: FareGame.Ride) -> void:
 	_result.visible = _result_left > 0.0
 	if _talk_left <= 0.0:
 		_talk.hide()
-	# The first trips need an explanation.
-	_goal.visible = ride != null or (SaveGame.trips < 2 and _result_left <= 0.0 and not fares.waiting.is_empty())
+	# The first trips need an explanation. When the arrow points to the story, the story explains.
+	_goal.visible = ride != null or (SaveGame.trips < 2 and _result_left <= 0.0 and not fares.waiting.is_empty() and fares.beacon == Vector3.INF)
 	if ride == null:
 		_goal.text = tr("FARE_HINT")
 	else:

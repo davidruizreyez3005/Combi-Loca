@@ -128,6 +128,13 @@ MODEL_BARQUITO,El Barquito,El Barquito (the Little Ship)
 MODEL_CASTILLITO,El Castillito,El Castillito (the Little Castle)
 MODEL_CABEZA_JUAREZ,Cabeza de Juárez,Cabeza de Juárez (giant head)
 MODEL_LOCOMOTORA,Locomotora 272,Locomotive 272
+MODEL_TEATRO,Teatro José Vasconcelos,José Vasconcelos Theater
+MODEL_ESTUDIANTES,Monumento a los Estudiantes,Monument to the Students
+MODEL_LETRAS_NORTE,Letras NEZA del norte,Northern NEZA Letters
+MODEL_ALBERCA,Alberca Olímpica,Olympic Pool
+MODEL_ARBOL_FUNDADOR,Gran Árbol Fundador,Great Founding Tree
+MODEL_CRISTO,El Cristo del Panteón,The Christ of the Cemetery
+MODEL_CASA_CULTURA,Casa de Cultura Metropolitana,Metropolitana House of Culture
 MODEL_MEXIBUS,Estación del Mexi-Busote,Mexi-Busote station
 MENU_STATS,Datos de rendimiento: %s,Performance numbers: %s
 MENU_QUALITY,Gráficos: %s,Graphics: %s
@@ -357,3 +364,143 @@ POSTCARD_BARQUITO,"Lo construyeron en los setenta, pasó años abandonado y volv
 POSTCARD_CASTILLITO,Un castillo de cuento donde jugaron los niños de los noventa. Hoy es centro cultural.,A fairy-tale castle where the kids of the nineties played. Today it's a cultural center.
 POSTCARD_CABEZA_JUAREZ,"Está en Iztapalapa, pero se ve desde Neza. Se inauguró el 21 de marzo de 1976.","It stands in Iztapalapa, but you can see it from Neza. It was unveiled on March 21, 1976."
 POSTCARD_LOCOMOTORA,La 272 ya no jala vagones: descansa en el Parque del Pueblo.,Number 272 pulls no more cars: it rests in the Parque del Pueblo.
+POSTCARD_TEATRO,"El teatro de la FES Aragón, la escuela de la UNAM en Neza. Abrió sus puertas en enero de 1976.","The theater of FES Aragón, UNAM's school in Neza. It opened in January 1976."
+POSTCARD_ESTUDIANTES,"Dos estudiantes levantan un átomo: el conocimiento. Mide 4.80 metros y se inauguró en enero de 2001.","Two students lift an atom: knowledge. It is 4.80 meters tall and was unveiled in January 2001."
+POSTCARD_LETRAS_NORTE,"Neza también es Valle de Aragón, Bosques, Impulsora y Ciudad Lago. El norte también firma.","Neza is also Valle de Aragón, Bosques, Impulsora and Ciudad Lago. The north signs its name too."
+POSTCARD_ALBERCA,"En 2015 Neza estrenó la primera alberca olímpica municipal del Valle de México: 50 por 25 metros.","In 2015 Neza opened the first municipal Olympic pool in the Valley of Mexico: 50 by 25 meters."
+POSTCARD_ARBOL_FUNDADOR,"Así lo llaman: el Gran Árbol Fundador. En esta tierra salada del viejo lago, cada sombra costó trabajo.","That's its name: the Great Founding Tree. On this salty land of the old lake, every bit of shade took work."
+POSTCARD_CRISTO,"Recibe a las familias en el Panteón Municipal. Aquí se baja el volumen.","It greets the families at the Municipal Cemetery. Here we turn the music down."
+POSTCARD_CASA_CULTURA,"Lleva el nombre de Roberto Ruiz, vecino de Neza desde 1962, que tallaba en hueso figuras de milímetros.","It is named after Roberto Ruiz, a neighbor in Neza since 1962, who carved figures of a few millimeters in bone."
+STORY_MENU,Historia: %s,Story: %s
+STORY_MENU_DONE,Historia: acto 1 completo,Story: act 1 complete
+STORY_ACT_1,Acto 1 · La concesión,Act 1 · The Permit
+STORY_ABOUT,"La ruta de Doña Cuca lleva treinta y dos años dando servicio. El permiso se vence, y una empresa que se llama Movibién quiere quedarse con la calle.",Doña Cuca's route has served the barrio for thirty-two years. The permit is running out and a company called Movibién wants the street for itself.
+STORY_FREE,"La combi es tuya para dar la vuelta cuando quieras. La historia te espera donde está la estrella del mapa.",The combi is yours to drive around whenever you like. The story waits at the star on the map.
+STORY_GO,Ir allá,Go there
+STORY_AGAIN,Jugar otra vez,Play again
+STORY_QUIT,Dejar la misión,Quit the mission
+STORY_LOCKED,Primero termina la misión de antes.,Finish the mission before this one first.
+STORY_NEED,Te faltan: %s,You still need: %s
+STORY_NEED_STARS,%d estrellas de respeto,%d stars of respect
+STORY_NEED_MONEY,$%s para el trámite,$%s for the paperwork
+STORY_REWARD,Paga: $%s   ·   Vehículo: %s,Pay: $%s   ·   Vehicle: %s
+STORY_HINT,Sigue la flecha y párate en el aro. Te espera %s,Follow the arrow and stop in the ring. %s is waiting for you
+STORY_MARK,Historia,Story
+STORY_CARD_WON,¡Ya quedó!,Done deal!
+STORY_CARD_LOST,Se nos fue,That one got away
+STORY_CARD_NEXT,Seguir,Carry on
+STORY_CARD_RETRY,Otra vez,Try again
+STORY_CARD_LATER,Al rato,Later
+STORY_CARD_PAY,Paga: $%s,Pay: $%s
+STORY_CARD_COST,Trámite: -$%s,Paperwork: -$%s
+STORY_CARD_RESPETO,Respeto: +%d,Respect: +%d
+STORY_CARD_GIFT,¡Te quedas con esto: %s!,You get to keep this: %s!
+STORY_CARD_CARE,El pastel llegó al %d %%,The cake arrived %d %% whole
+STORY_CARD_UPCOMING,Sigue: %s,Next: %s
+STORY_FAIL_LATE,Se acabó el tiempo,Time ran out
+STORY_FAIL_BROKEN,El pastel no aguantó,The cake didn't make it
+STORY_FAIL_QUIET,Se apagó el ambiente,The party died down
+STORY_FAIL_LOST,Movibién levantó más pasaje,Movibién picked up more people
+STORY_NEWS_IN,¡Arriba! %d de %d,All aboard! %d of %d
+STORY_NEWS_RIVAL,Movibién ya lleva %d,Movibién has %d now
+STORY_NEWS_HARM,Pastel -%d %%,Cake -%d %%
+STORY_METER_CAKE,Pastel,Cake
+STORY_METER_MOOD,Ambiente,Party mood
+STORY_METER_CHASE,¡Pégatele!,Stay close!
+STORY_SCORE,Tú %d  ·  Movibién %d,You %d  ·  Movibién %d
+STORY_SIGN_RIVAL,Movibién,Movibién
+STORY_SIGN_RUNNER,¡El gas!,The gas truck!
+STORY_WHO_CUCA,Doña Cuca,Doña Cuca
+STORY_WHO_CHEMA,Don Chema,Don Chema
+STORY_WHO_MARI,Doña Mari,Doña Mari
+STORY_WHO_YADIRA,Yadira,Yadira
+STORY_WHO_ROLAS,El Rolas,El Rolas
+STORY_WHO_TRINI,La Trini,La Trini
+STORY_WHO_VELOZ,El Veloz,El Veloz
+STORY_WHO_GAS,El del gas,The gas man
+STORY_WHO_LALO,Tío Lalo,Uncle Lalo
+STORY_WHO_NACHO,Abuelito Nacho,Grandpa Nacho
+STORY_WHO_WINDOW,La seño de la ventanilla,The lady at the window
+STORY_BICI_TITLE,La bici prestada,The Borrowed Bike
+STORY_BICI_ABOUT,Llegó un papel del Palacio y no trae buenas noticias. Don Chema presta su bicitaxi para ir a preguntar.,"A letter came from city hall, and it isn't good news. Don Chema lends his pedal taxi to go and ask."
+STORY_BICI_1,"Chispa, llegó un papel del Palacio. Si no arreglamos el permiso de la ruta, nos lo quitan.","Chispa, a letter came from city hall. If we don't sort out the route permit, they'll take it away."
+STORY_BICI_2,Treinta y dos años dándole servicio a la banda. No se nos va a ir así nomás.,Thirty-two years serving the neighborhood. We're not letting it go just like that.
+STORY_BICI_3,"Sin permiso, la combi no puede levantar pasaje. Llévate mi bici, nomás no me la rayes.","Without a permit the combi can't pick up fares. Take my bike, just don't scratch it."
+STORY_BICI_GOAL_1,Lleva a Doña Cuca con La Trini,Take Doña Cuca to La Trini
+STORY_BICI_4,"Vamos con La Trini. Esa muchacha sí le entiende a los papeles.","Let's go see La Trini. That girl actually understands paperwork."
+STORY_BICI_GOAL_2,"Haz 3 trucos: derrapa, pasa rozando o tumba botes","Do 3 tricks: drift, near misses or smash some bins"
+STORY_BICI_5,"Son dos mil quinientos de adeudo, y papeles. Muchos papeles.","You owe two thousand five hundred, plus papers. Lots of papers."
+STORY_BICI_6,"Pues a chambear. Y a ver, enséñame qué trae esta bici, que voy bien aburrida.","Then let's get to work. And come on, show me what this bike can do, I'm bored back here."
+STORY_BICI_GOAL_3,Vayan a ver a Doña Mari,Go and see Doña Mari
+STORY_BICI_7,"¡Eso, Chispa! Ahora con Doña Mari, que dice que trae un pendiente grande.","That's it, Chispa! Now to Doña Mari, she says she's got a big problem."
+STORY_BICI_8,"Mira nomás, ni me despeiné. Hay futuro.","Look at that, not a hair out of place. There's hope for you."
+STORY_BICI_9,¡Qué bueno que llegan! Necesito a alguien con buen pulso.,Thank goodness you're here! I need somebody with steady hands.
+STORY_BICI_LOSE,"Ni modo, Chispa. La bici no muerde, dale otra vuelta.","Oh well, Chispa. The bike doesn't bite, give it another go."
+STORY_PASTEL_TITLE,El pastel de Yadira,Yadira's Cake
+STORY_PASTEL_ABOUT,"Tres pisos de merengue, un bicitaxi y las calles de Neza. Los topes no perdonan.","Three tiers of meringue, a pedal taxi and the streets of Neza. The speed bumps show no mercy."
+STORY_PASTEL_1,"¡Chispa! La Yadira cumple quince hoy y el pastel está hasta la otra colonia.","Chispa! Yadira turns fifteen today and the cake is all the way over in the next colonia."
+STORY_PASTEL_2,"Son tres pisos de puro merengue. Si llega chueco, la que se enchueca soy yo.","It's three tiers of pure meringue. If it arrives crooked, I'm the one who'll go crooked."
+STORY_PASTEL_GOAL_1,Recoge el pastel,Pick up the cake
+STORY_PASTEL_GOAL_2,Lleva el pastel entero a la fiesta,Take the cake to the party in one piece
+STORY_PASTEL_3,"Despacito, Chispa. Ese pastel vale más que la bici.","Nice and slow, Chispa. That cake is worth more than the bike."
+STORY_PASTEL_4,¡Está entero! Te aparto un pedazo de los de la orilla.,It's whole! I'm saving you a corner piece.
+STORY_PASTEL_5,"Con esto me quitaste diez años de encima. La cuadra ya te debe una.","You just took ten years off me. The whole block owes you one."
+STORY_PASTEL_LOSE,Ay no. Eso ya es gelatina.,Oh no. That's jelly now.
+STORY_GAS_TITLE,¡El gaaas!,Gaaas!
+STORY_GAS_ABOUT,"Toda la cuadra se quedó sin gas y el camión ya se peló. En mototaxi todavía se alcanza.",The whole block is out of gas and the truck already took off. A moto taxi can still catch it.
+STORY_GAS_1,"¡Se acabó el gas en toda la cuadra! Y el camión pasó volado, ni oyó los gritos.","The whole block is out of gas! And the truck flew right by, he didn't even hear us shouting."
+STORY_GAS_2,Agarra el mototaxi de mi hermana. Ese sí corre.,Take my sister's moto taxi. That thing really moves.
+STORY_GAS_GOAL_1,Alcanza al camión del gas y no te le despegues,Catch the gas truck and stay close to it
+STORY_GAS_3,"¡Córrele, Chispa, que traigo los frijoles a medias!","Run, Chispa, my beans are half cooked!"
+STORY_GAS_GOAL_2,Regresa con el tanque,Get back with the cylinder
+STORY_GAS_4,"¡Ya, ya te oí! Traigo el estéreo a todo. Ten, y ahorita les caigo con los demás.","OK, OK, I heard you! I had the stereo at full blast. Here, take this one, I'll bring the rest."
+STORY_GAS_5,¡Eso! Tráetelo para acá antes de que la vecina me gane.,That's it! Bring it here before the neighbor beats me to it.
+STORY_GAS_6,"Ya prendió. Hoy comen todos, y tú primero.","It's lit. Today everybody eats, and you go first."
+STORY_GAS_7,"Dice mi hermana que te quedes el mototaxi. A ella ya la mareó.",My sister says you can keep the moto taxi. It makes her dizzy.
+STORY_GAS_LOSE,"Ya se nos fue. Pues torta fría, ni modo.","It got away. Cold sandwiches it is, then."
+STORY_GAS_SHOUT,¡El gaaas!,Gaaas!
+STORY_BAFLES_TITLE,Que suene la calle,Let the Street Sound
+STORY_BAFLES_ABOUT,"El Rolas toca hoy y sus bafles están del otro lado. Si el ambiente se apaga en el camino, no hay baile.","El Rolas plays tonight and his speakers are on the wrong side of town. If the mood dies on the way, there's no party."
+STORY_BAFLES_1,"El baile empieza en un rato y mis bafles siguen aquí. ¿Aguanta esa combi?",The party starts soon and my speakers are still here. Can that combi take it?
+STORY_BAFLES_2,Van sonando desde aquí. El ambiente no se puede enfriar en el camino.,We play all the way there. The mood can't go cold on the road.
+STORY_BAFLES_3,"Si alguien pregunta, no es ruta: es mudanza.","If anyone asks, this isn't a route: we're moving house."
+STORY_BAFLES_GOAL_1,Lleva los bafles al baile sin que se apague el ambiente,Take the speakers to the party and keep the mood up
+STORY_BAFLES_4,"¡Hazle al loco, Chispa! Cada derrape sube el ambiente.","Go wild, Chispa! Every drift lifts the mood."
+STORY_BAFLES_5,¡Ya llegó la música! Un saludo para la combi de Doña Cuca.,The music is here! A shout-out to Doña Cuca's combi.
+STORY_BAFLES_6,"Cuando necesites ruido, me echas un grito.","Whenever you need some noise, give me a shout."
+STORY_BAFLES_LOSE,"Se enfrió, Chispa. Ya hasta los vecinos se durmieron.","It went cold, Chispa. Even the neighbors fell asleep."
+STORY_RUTA_TITLE,Duelo de pasaje,Fare Duel
+STORY_RUTA_ABOUT,"El Veloz maneja para Movibién y dice que esta calle ya tiene dueño. Cinco personas esperan: que ellas escojan.","El Veloz drives for Movibién and says this street already has an owner. Five people are waiting: let them choose."
+STORY_RUTA_1,"Esta ruta ahora es de Movibién. Puro aire acondicionado, no como tu lata.","This route belongs to Movibién now. Air conditioning and all, not like your tin can."
+STORY_RUTA_2,Cinco pasajes. El que levante tres se queda con la parada.,Five fares. Whoever picks up three keeps the stop.
+STORY_RUTA_3,"No le contestes, Chispa. Contéstale con el acelerador.","Don't answer him, Chispa. Answer him with the gas pedal."
+STORY_RUTA_GOAL_1,Levanta a 3 antes que El Veloz,Pick up 3 before El Veloz does
+STORY_RUTA_4,"¡Ahí nos vidrios, tortuga!","See ya, turtle!"
+STORY_RUTA_5,"¿Y esa carcacha de dónde agarra vuelo?",Where does that old wreck get its speed from?
+STORY_RUTA_6,Del barrio. De ahí agarra vuelo.,From the barrio. That's where.
+STORY_RUTA_LOSE,"Uy, se te enfrió el motor. Vete por la sombrita.","Aw, did your engine catch a cold? Stay in the shade."
+STORY_POZOLE_TITLE,Pozole de domingo,Sunday Pozole
+STORY_POZOLE_ABOUT,"La olla ya está hirviendo y la familia anda regada por toda Neza. Júntalos antes de que se enfríe.",The pot is boiling and the family is scattered all over Neza. Round them up before it gets cold.
+STORY_POZOLE_1,"Ya hierve el pozole y no llega nadie. Uno por el partido, otro por el micro.","The pozole is boiling and nobody's here. One has a match, the other missed the bus."
+STORY_POZOLE_2,"Tráemelos a todos, Chispa. El que llegue tarde lava los trastes.","Bring them all, Chispa. Whoever's late washes the dishes."
+STORY_POZOLE_GOAL_1,Recoge a la familia,Pick up the family
+STORY_POZOLE_GOAL_2,¡Todos a la casa!,Everybody home!
+STORY_POZOLE_3,"¿Dónde me siento? ¿Arriba? Bueno, de peores micros me he bajado.",Where do I sit? On the roof? Well. I've been on worse buses.
+STORY_POZOLE_4,"¡Písele, que mi mamá sí me pone a lavar!","Step on it, my mom really will make me do the dishes!"
+STORY_POZOLE_5,"Siéntense todos. Hoy no se habla del permiso. Hoy se come.","Sit down, everyone. No permit talk today. Today we eat."
+STORY_POZOLE_6,"Cuando llegamos aquí, esto era puro polvo. Y ya había pozole.","When we first came here, this was nothing but dust. And there was already pozole."
+STORY_POZOLE_LOSE,"Ya se enfrió. Lo caliento, pero me lavan la olla.","It got cold. I'll heat it up, but you're washing the pot."
+STORY_PERMISO_TITLE,La ventanilla,The Window
+STORY_PERMISO_ABOUT,"La ventanilla cierra a las tres y faltan tres papeles. Hay que llevar también los $2,500 del adeudo.","The window closes at three and three papers are missing. Bring the $2,500 you owe, too."
+STORY_PERMISO_1,La ventanilla cierra a las tres. Y ya casi son las tres.,The window closes at three. And it's almost three.
+STORY_PERMISO_2,"Faltan la copia, la foto tamaño infantil y el acta. Y que no se arruguen.","We're missing the photocopy, the tiny photo and the certificate. And don't wrinkle them."
+STORY_PERMISO_3,"Yo voy contigo. Treinta y dos años esperando este día, y me tocó de copiloto.",I'm coming with you. Thirty-two years waiting for this day and I get to ride along.
+STORY_PERMISO_GOAL_1,Junta los tres papeles,Get the three papers
+STORY_PERMISO_GOAL_2,¡A la ventanilla del Palacio!,To the window at city hall!
+STORY_PERMISO_4,¡Ya están! ¡Al Palacio! ¡Y sin arrugas!,That's all of them! To city hall! And no wrinkles!
+STORY_PERMISO_5,A ver. Le falta la copia de la copia.,Let's see. You're missing the copy of the copy.
+STORY_PERMISO_6,"Es broma, Doña Cuca. Yo me iba a la escuela en su combi. Firme aquí.","I'm kidding, Doña Cuca. I used to ride your combi to school. Sign here."
+STORY_PERMISO_7,¡Ya estuvo! Permiso por seis meses. Ahora hay que armar una banda.,We did it! A permit for six months. Now we need to put a crew together.
+STORY_PERMISO_8,"Disfruten sus seis meses. En Movibién no tenemos prisa.",Enjoy your six months. We're in no hurry at Movibién.
+STORY_PERMISO_LOSE,"Ya cerramos. Mañana será otro día, y otra fila.","We're closed. Tomorrow is another day, and another line."
+STORY_PERMISO_CARD,"Fin del acto 1. La ruta tiene permiso por seis meses, y el barrio ya sabe quién eres. En el acto 2 vas a armar la banda.","End of act 1. The route has a permit for six months, and the barrio knows who you are. In act 2 you put a crew together."

@@ -33,6 +33,8 @@ const LAYERS := [
 var zoom := START_ZOOM
 var middle := Vector2.ZERO
 var picked := {}
+## Where the story goes on.
+var story_at := Vector3.INF
 
 ## The same for the whole game, because it takes a moment to make.
 static var _meshes: Array[ArrayMesh] = []
@@ -82,10 +84,10 @@ func setup(places: Array, graph: RoadGraph, vehicle: ArcadeVehicle, fares: FareG
 	add_child(_marks)
 	_add_colonias()
 	_add_buttons()
-	if _fares != null and _fares.ride != null and _fares.ride.trip != null:
+	if _fares != null and _fares.course() != null and _fares.course().trip != null:
 		var spot := graph.nearest(_here())
 		if spot.edge >= 0:
-			_route = graph.route_points(_fares.ride.trip, spot, 40000.0)
+			_route = graph.route_points(_fares.course().trip, spot, 40000.0)
 	center_on_player()
 	var first := _meshes.is_empty()
 	if first:
@@ -437,12 +439,17 @@ func _draw_marks() -> void:
 			_dot(at, 13.0 if chosen_one else 9.0, UiStyle.YELLOW if chosen_one else (UiStyle.TEAL if place.id in SaveGame.postcards else UiStyle.CREAM))
 			taken.append(Vector3(at.x, at.y, 14))
 	if _fares != null:
-		if _fares.ride != null:
-			_dot(to_screen(Vector2(_fares.ride.goal.x, _fares.ride.goal.z)), 15.0, UiStyle.PINK)
+		if _fares.course() != null:
+			_dot(to_screen(Vector2(_fares.course().goal.x, _fares.course().goal.z)), 15.0, UiStyle.PINK)
 		else:
 			for person in _fares.waiting:
 				_dot(to_screen(Vector2(person.stop.x, person.stop.z)), 9.0, UiStyle.YELLOW)
 	var font := UiStyle.FONT
+	if story_at != Vector3.INF:
+		var at := to_screen(Vector2(story_at.x, story_at.z))
+		_star(at, 24.0, UiStyle.INK)
+		_star(at, 17.0, UiStyle.PINK)
+		_text(font, at + Vector2(0, -30), 0.0, tr("STORY_MARK"), 20, UiStyle.PINK.lightened(0.4), taken)
 	if zoom > 0.16:
 		for place: Dictionary in _places:
 			var at := to_screen(Vector2(place.x, place.z))
@@ -473,6 +480,13 @@ func _draw_marks() -> void:
 	for grow: float in [1.0, 0.68]:
 		_marks.draw_colored_polygon(PackedVector2Array([me + ahead * 27.0 * grow, me + ahead.rotated(2.5) * 23.0 * grow,
 			me - ahead * 8.0 * grow, me + ahead.rotated(-2.5) * 23.0 * grow]), UiStyle.INK if grow == 1.0 else UiStyle.PINK.lightened(0.25))
+
+
+func _star(at: Vector2, radius: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(at + Vector2.from_angle(TAU * i / 10.0 - PI * 0.5) * radius * (1.0 if i % 2 == 0 else 0.5))
+	_marks.draw_colored_polygon(points, color)
 
 
 func _dot(at: Vector2, radius: float, color: Color) -> void:

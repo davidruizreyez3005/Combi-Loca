@@ -33,6 +33,13 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 | El Castillito | A node in the map, in the Parque del Castillo | Which way the door looks. The dragon and the ogre are my own drawings, not copies of the real murals. |
 | Locomotive 272 | A node in the map, in the Parque del Pueblo. Shape from [the class of the locomotive](https://www.steamlocomotive.com/locobase.php?country=Mexico&wheel=2-8-0) | No open photo found: its colors, which way it points, and whether it still has its tender |
 | Cabeza de Juárez | The outline of the monument in the map, way 1172891140, in Iztapalapa. Size from [Chilango](https://www.chilango.com/agenda/otros/como-llego-la-cabeza-de-juarez-a-iztapalapa-y-que-esconde-dentro/) and [the city government](https://mexicocity.cdmx.gob.mx/venues/cabeza-de-juarez-monument-museum/?lang=es). Shape from [a photo of 2024](https://commons.wikimedia.org/wiki/File:CabezaJuarez20240330_ohs03.jpg) and [an older one](https://commons.wikimedia.org/wiki/File:Juarez_de_acero_-_panoramio.jpg). It looks to the north-north-east, toward the avenue. | It stands about 1 km outside Neza, so the real street that continues López Mateos (Juan Crisóstomo Bonilla) can now be driven up to it. The rays on the base are my own, not a copy of the mural. Is the base painted on the back too? |
+| Teatro José Vasconcelos | Way 234746622, inside FES Aragón. The outline is real. | No photo of the outside found. The whole facade is a guess. |
+| Monumento a los Estudiantes | Its place in the map. Shape from [the university's own book of its art, 2024](https://aragon.unam.mx/fes-pub/documents/libros/189.pdf): "La Plaza del Estudiante" by Mario Rendón Lozano, January 2001, two bronze students of 4.80 m with an atom | Which way they look |
+| Northern NEZA letters | Their place in the map, in the tip of the park of Valle de Aragón | No photo found: their colors, and which way they read |
+| Alberca Olímpica | Way 1327132408. Shape from [a photo](https://commons.wikimedia.org/wiki/File:Neza_ohs03.jpg), facts from [La Jornada, 2015](https://www.jornada.com.mx/2015/04/26/estados/023n3est) | Which side has the entrance |
+| Gran Árbol Fundador | Its place in the map, on the camellón of Av. Rancho Grande. Moved 0.9 m to the middle of the camellón, so it does not hang over the street | No photo found: what kind of tree it is, how big, and if it has a sign |
+| El Cristo | Its place in the map, on the roundabout inside the Panteón Municipal | No photo found: its size, its arms and which way it looks |
+| Casa de Cultura | Its place in the map. The full name honors Maestro Roberto Ruiz, the bone carver ([thesis](https://bindani.izt.uam.mx/downloads/v692t673c?locale=de), [Excélsior](https://www.excelsior.com.mx/expresiones/roberto-ruiz-1928-2008-exhiben-600-obras-del-gigante-de-la-miniatura/1727854)) | What the front looks like, and which way it faces |
 | Mexibús stations | The 44 real platforms in the map. Shape from [photos](https://commons.wikimedia.org/wiki/File:Mexibus_El_Castillo.jpg) | All use one model, without the ramps at the ends |
 
 ### Real monuments without a place yet
@@ -62,6 +69,14 @@ The 60 names come from the addresses in INEGI's business directory. The borders 
 - **Joined:** CTM Ciudad Lago is part of Ciudad Lago in the game. Do people see them as two?
 - **No colonia:** 17 % of the municipality, mostly the Bordo de Xochiaca, water and empty land.
 - Is there a colonia that you miss on the map, or a border that is clearly wrong?
+
+## Story
+
+All people, businesses and the company Movibién are invented. The street corners are real, but nobody of the story really lives there.
+
+- **Permits:** what is the office for a route permit really called, and do people go to the Palacio for it? The game only says "la ventanilla".
+- **Slang:** the `STORY_...` lines in `strings.csv` need your ear most of all.
+- **Las Torres** (Mathias Goeritz, 1982, 18 m) also stand inside FES Aragón, says the same book. Should they be the next landmark?
 
 ## Tianguis
 
@@ -103,6 +118,7 @@ The numbers and the list of doubtful places are in [map_report.md](map_report.md
 - **Calle names:** the arrow and the passengers use the street names of the map. Tell me when people call a street something else.
 - **Palms:** you asked for palms on the camellones, and street photos of López Mateos show them. On Pantitlán the photos from 2017 also show eucalyptus, casuarina and agave. The game has palms on both.
 - **Fences of the stadium and the Universidad Tecnológica:** they follow the real outlines in the map, and streets and paths are open. Their look and colors (blue and teal bars) are a guess, because no open photo shows them. What are they like?
+- **FES Aragón and the Panteón Municipal:** open inside, with a fence along their real outlines. The look of the fences and of the niches is a guess.
 - **Businesses:** the map has about 600 businesses in the municipality, so most are missing. Businesses without a building in the map are on the closest house. The other signs on the avenues are invented. The counts are in [map_report.md](map_report.md).
 - **Gas stations:** the positions are real, but all use one model, turned toward the closest street.
 - **Bordo de Xochiaca:** the empty land in the east has little in the map, so it is mostly grass and bare ground.

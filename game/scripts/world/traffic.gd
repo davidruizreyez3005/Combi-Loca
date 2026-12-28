@@ -23,6 +23,7 @@ const LAMPS := 8
 const CLOSE := 55.0
 
 class Model:
+	var id := ""
 	var mesh: ArrayMesh
 	var hull: ArrayMesh
 	var half := Vector2.ZERO
@@ -85,6 +86,11 @@ class Car:
 	var touched := 0.0
 	## Time that this car has not moved for yet.
 	var owed := 0.0
+	## A car of the story: it stays, and it follows this trip.
+	var guest := false
+	var trip: RoadGraph.Trip
+	## Does not care about lights and crossings.
+	var reckless := false
 
 var graph: RoadGraph
 var cars: Array[Car] = []
@@ -121,6 +127,7 @@ func setup(city: CityMap, roads: RoadGraph, player: ArcadeVehicle) -> void:
 		var paint := Color(info.paint as String) if info.paint != "" else Color.TRANSPARENT
 		var mesh := VehicleModels.whole(info.model, true, paint)
 		var model := Model.new()
+		model.id = info.model
 		model.mesh = mesh.build()
 		model.hull = mesh.build_hull()
 		var size := model.mesh.get_aabb().size
@@ -149,6 +156,45 @@ func setup(city: CityMap, roads: RoadGraph, player: ArcadeVehicle) -> void:
 
 func limit() -> int:
 	return int([_data.cars_on_low, _data.cars_on_medium, _data.cars_on_high][GameSettings.quality])
+
+
+## A car for the story, on the street of this place. The speed is a factor of the usual one.
+func add_guest(id: String, spot: RoadGraph.Spot, trip: RoadGraph.Trip, speed: float, reckless: bool) -> Car:
+	var car := Car.new()
+	var looks := _models[_models.find_custom(func(model: Model) -> bool: return model.id == id)]
+	car.model = Model.new()
+	car.model.id = id
+	car.model.mesh = looks.mesh
+	car.model.hull = looks.hull
+	car.model.half = looks.half
+	car.model.weight = looks.weight
+	car.model.speed = speed
+	car.guest = true
+	car.trip = trip
+	car.reckless = reckless
+	# In the direction that gets there first.
+	var way := spot.edge * 2
+	if graph.lanes(way) == 0 or (trip != null and graph._remaining_on(trip, spot, way + 1) < graph._remaining_on(trip, spot, way)):
+		way += 1
+	_extend(car, way)
+	var along := spot.along if way % 2 == 0 else graph.length[spot.edge] - spot.along
+	car.lead = clampf(along, 0.1, car.marks[-1] * 0.95)
+	_move_point(car, 0.0)
+	car.facing = car.path[car.index].direction_to(car.path[car.index + 1])
+	car.at = car.point - car.facing * 4.0
+	# Whoever stands there makes room.
+	for other in cars.duplicate():
+		if not other.guest and other.at.distance_to(car.at) < 14.0:
+			_remove(other)
+	_enter(car)
+	return car
+
+
+## Back to being one of many.
+func release_guest(car: Car) -> void:
+	car.guest = false
+	car.trip = null
+	car.reckless = false
 
 
 ## Start again around the player, for example after a jump to another place.
@@ -215,6 +261,8 @@ func _forget() -> void:
 	var here := _flat(_player.global_position)
 	for car in cars.duplicate():
 		var away: float = car.at.distance_to(here)
+		if car.guest:
+			continue
 		if away > FORGET or cars.size() > limit() or (car.stuck > 12.0 and not _in_view(car.at)):
 			_remove(car)
 
@@ -258,6 +306,10 @@ func _spawn(near: float, far: float, hide_it: bool) -> void:
 	car.wanted = car.speed
 	car.think = _rng.randf() * THINK_TIME
 	car.next_stop = _between(_data.stop_every)
+	_enter(car)
+
+
+func _enter(car: Car) -> void:
 	car.node = MeshInstance3D.new()
 	car.node.mesh = car.model.mesh
 	car.node.material_override = Toon.world()
@@ -367,6 +419,10 @@ func _cut(node: int, edge: int) -> float:
 ## Straight on is most likely, and big streets more than small ones.
 func _choose_next(car: Car) -> int:
 	var node := graph.end_of(car.way)
+	if car.trip != null:
+		var planned := graph.next_way(car.trip, node)
+		if planned >= 0 and planned != (car.way ^ 1):
+			return planned
 	var came := graph.heading(car.way, true)
 	var best := -1
 	var score := -INF
@@ -469,7 +525,7 @@ func _think(car: Car) -> void:
 			car.stuck = 0.0 if _in_view(car.at) else car.stuck
 	else:
 		car.stuck = maxf(car.stuck - THINK_TIME * 0.5, 0.0)
-	car.pushy = maxf(car.pushy - THINK_TIME, 0.0)
+	car.pushy = maxf(car.pushy - THINK_TIME, 0.0 if not car.reckless else 0.5)
 	car.aside_time = maxf(car.aside_time - THINK_TIME, 0.0)
 	if car.aside_time <= 0.0:
 		car.aside_wanted = 0.0
@@ -503,7 +559,7 @@ func _go_around(car: Car) -> void:
 
 func _may_enter(car: Car, number: int, gap: float) -> bool:
 	var gate := car.gates[number]
-	if car.pushy > 0.0:
+	if car.pushy > 0.0 or car.reckless:
 		return true
 	if graph.lights[gate.node] == 1 and graph.length[gate.way / 2] > 32.0:
 		var color := RoadGraph.light(graph.heading(gate.way, true), clock)
@@ -783,7 +839,7 @@ func _make_shadows() -> void:
 	plane.size = Vector2(1, 1)
 	_shadows.transform_format = MultiMesh.TRANSFORM_3D
 	_shadows.mesh = plane
-	_shadows.instance_count = int(_data.cars_on_high)
+	_shadows.instance_count = int(_data.cars_on_high) + 2
 	_shadows.visible_instance_count = 0
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = _shadows

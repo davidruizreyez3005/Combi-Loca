@@ -33,6 +33,10 @@ var respeto: Respeto
 var tianguis: Tianguis
 var postcards: Postcards
 var barrio_hud: BarrioHud
+var story: StoryGame
+var story_hud: StoryHud
+var _story_menu: StoryMenu
+var _card: MissionCard
 ## Seconds left with a vehicle that is only borrowed.
 var trial := 0.0
 ## The day that the streets show now.
@@ -117,6 +121,7 @@ func _ready() -> void:
 	_menu.city_map_pressed.connect(_open_map)
 	_menu.test_pressed.connect(_start_test)
 	_menu.garage_pressed.connect(_open_garage)
+	_menu.story_pressed.connect(_open_story)
 	_menu.day_pressed.connect(func() -> void: Calendar.set_day(Calendar.today() + 1))
 	_hud.map_pressed.connect(_open_map)
 	GameSettings.apply(get_tree())
@@ -125,6 +130,7 @@ func _ready() -> void:
 	if fare_hud != null:
 		fare_hud.show()
 		barrio_hud.show()
+		story_hud.show()
 	_touch.show()
 	ready_to_play = true
 	_pacer.may_change = true
@@ -172,10 +178,33 @@ func _start_fares(roads: RoadGraph) -> void:
 	add_child(shouts)
 	shouts.setup(tianguis, _vehicle)
 	_hud.fares = fares
+	_start_story()
 	radio = Radio.new()
 	add_child(radio)
 	radio.is_busy = fare_hud.talking
 	radio.spoke.connect(func(who: String, key: String) -> void: fare_hud.say(who, key))
+
+
+func _start_story() -> void:
+	story = StoryGame.new()
+	add_child(story)
+	story.change_vehicle = _drive
+	story.setup(fares, traffic, _vehicle, respeto, fare_hud)
+	story_hud = StoryHud.new()
+	$UI.add_child(story_hud)
+	$UI.move_child(story_hud, fare_hud.get_index() + 1)
+	story_hud.setup(story)
+	story_hud.hide()
+	story.started.connect(func(mission: Dictionary) -> void:
+		trial = 0.0
+		_hud.show_trial(0.0)
+		barrio_hud.tell(StoryMenu.title_of(mission), tr(story.data.title), -1, UiStyle.PINK.lightened(0.15)))
+	story.refused.connect(func(mission: Dictionary) -> void:
+		barrio_hud.tell(StoryMenu.title_of(mission), StoryMenu.need_text(story, mission), -1, UiStyle.PINK.lightened(0.15)))
+	story.ended.connect(_show_card)
+	_menu.story_text = func() -> String:
+		var now: Dictionary = story.mission if story.is_active() else story.next
+		return tr("STORY_MENU_DONE") if now.is_empty() else tr("STORY_MENU") % StoryMenu.title_of(now)
 
 
 func _process(_delta: float) -> void:
@@ -204,7 +233,7 @@ func _physics_process(_delta: float) -> void:
 	if trial > 0.0:
 		trial = maxf(trial - _delta, 0.0)
 		_hud.show_trial(trial)
-	elif _vehicle.spec.id != SaveGame.vehicle and fares != null and fares.ride == null:
+	elif _vehicle.spec.id != SaveGame.vehicle and fares != null and fares.ride == null and not story.is_active():
 		_drive(SaveGame.vehicle)
 	_vehicle.steer = Controls.steer()
 	_vehicle.throttle = Controls.strength("gas")
@@ -250,6 +279,10 @@ func _notification(what: int) -> void:
 			_close_results()
 		elif _garage != null:
 			_close_garage()
+		elif _story_menu != null:
+			_close_story()
+		elif _card != null:
+			_close_card()
 		else:
 			_set_paused(not get_tree().paused)
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
@@ -257,7 +290,7 @@ func _notification(what: int) -> void:
 
 
 func _set_paused(paused: bool) -> void:
-	if _viewer != null or _places != null or _map != null or _results != null or _garage != null:
+	if _viewer != null or _places != null or _map != null or _results != null or _garage != null or _story_menu != null or _card != null:
 		return
 	# Another day: other streets have a tianguis, so the city is built again.
 	if not paused and _day >= 0 and _day != Calendar.today():
@@ -273,6 +306,7 @@ func _set_paused(paused: bool) -> void:
 	if fare_hud != null:
 		fare_hud.visible = not paused
 		barrio_hud.visible = not paused
+		story_hud.visible = not paused
 	get_tree().paused = paused
 	if fares != null and paused:
 		fares.pops.stop()
@@ -330,6 +364,8 @@ func _open_map() -> void:
 	_menu.hide()
 	_map = MapScreen.new()
 	$UI.add_child(_map)
+	if story.giver != null and not story.is_active():
+		_map.story_at = story.giver.at
 	_map.setup(_world.places(), fares.graph, _vehicle, fares)
 	_map.chosen.connect(func(place: Dictionary) -> void:
 		_map.queue_free()
@@ -353,6 +389,8 @@ func _start_test() -> void:
 	_touch.hide()
 	fare_hud.hide()
 	barrio_hud.hide()
+	story_hud.hide()
+	story.abandon()
 	# The sharpness of the settings, also when the game lowered it before.
 	_pacer.may_change = false
 	GameSettings.apply(get_tree())
@@ -399,6 +437,8 @@ func _travel(place: Dictionary) -> void:
 ## A "jump" is a trip that the player did not drive.
 func move_to(where: Transform3D, jump := false) -> void:
 	ready_to_play = false
+	if story != null:
+		story.abandon()
 	if jump and postcards != null:
 		postcards.jumped(where.origin)
 	_pacer.may_change = false
@@ -425,8 +465,68 @@ func move_to(where: Transform3D, jump := false) -> void:
 	_pacer.may_change = _test == null
 
 
+## The chapters. From here one can go straight to the next one.
+func _open_story() -> void:
+	_menu.hide()
+	_story_menu = StoryMenu.new()
+	$UI.add_child(_story_menu)
+	_story_menu.setup(story)
+	_story_menu.closed.connect(_close_story)
+	_story_menu.quit_pressed.connect(func() -> void:
+		story.abandon()
+		_drop_story_menu()
+		_set_paused(false))
+	_story_menu.chosen.connect(func(id: String) -> void:
+		_drop_story_menu()
+		await _start_mission(id))
+
+
+func _drop_story_menu() -> void:
+	_story_menu.queue_free()
+	_story_menu = null
+
+
+func _close_story() -> void:
+	_drop_story_menu()
+	_menu.open()
+
+
+## Next to the person who gives the mission.
+func _start_mission(id: String) -> void:
+	await move_to(story.pose_at(story.place(story.find(id).at)), true)
+	_set_paused(false)
+	story.begin(id)
+
+
+func _show_card(_mission: Dictionary, won: bool, pay: Dictionary) -> void:
+	_set_paused(true)
+	_menu.hide()
+	_card = MissionCard.new()
+	$UI.add_child(_card)
+	_card.setup(story, won, pay)
+	_card.closed.connect(_close_card)
+	_card.retry_pressed.connect(func() -> void:
+		var id: String = story.mission.id
+		_drop_card()
+		await _start_mission(id))
+
+
+func _drop_card() -> void:
+	_card.queue_free()
+	_card = null
+
+
+func _close_card() -> void:
+	_drop_card()
+	story.close()
+	_set_paused(false)
+
+
 ## The vehicles of the player.
 func _open_garage() -> void:
+	# A mission brings its own vehicle.
+	if story.is_active():
+		return
 	_menu.hide()
 	_garage = GarageMenu.new()
 	$UI.add_child(_garage)

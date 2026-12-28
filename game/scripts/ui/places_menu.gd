@@ -6,7 +6,7 @@ extends Control
 signal chosen(place: Dictionary)
 signal closed
 
-const COLUMNS := 4
+const COLUMNS := 5
 
 var picked := {}
 
@@ -26,7 +26,7 @@ func setup(places: Array) -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 11)
 	center.add_child(column)
 	var title := UiStyle.label(42, UiStyle.YELLOW)
 	title.text = tr("PLACES_TITLE") % [SaveGame.postcards.size(), places.size()]
@@ -35,7 +35,7 @@ func setup(places: Array) -> void:
 	var grid := GridContainer.new()
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 9)
+	grid.add_theme_constant_override("v_separation", 7)
 	column.add_child(grid)
 	for place: Dictionary in places:
 		var won: bool = place.id in SaveGame.postcards
@@ -44,7 +44,7 @@ func setup(places: Array) -> void:
 	_fact.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_fact.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_fact.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_fact.custom_minimum_size = Vector2(1150, 92)
+	_fact.custom_minimum_size = Vector2(1190, 88)
 	column.add_child(_fact)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -68,8 +68,8 @@ func pick(place: Dictionary) -> void:
 
 
 func _add(parent: Control, text: String, color: Color, action: Callable) -> Button:
-	var button := UiStyle.button(19, color)
-	button.custom_minimum_size = Vector2(285, 56)
+	var button := UiStyle.button(16, color)
+	button.custom_minimum_size = Vector2(238, 50)
 	button.text = text
 	button.clip_text = true
 	button.pressed.connect(action)

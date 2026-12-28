@@ -16,6 +16,8 @@ static var garage: Array = ["bicitaxi", "combi"]
 static var vehicle := "combi"
 ## Landmarks that the player has visited.
 static var postcards: Array = []
+## Missions of the story that are done.
+static var story: Array = []
 
 
 static func load_file(path := PATH) -> void:
@@ -41,6 +43,7 @@ static func load_file(path := PATH) -> void:
 	if not vehicle in garage:
 		vehicle = "combi"
 	postcards = _list(file, "postcards")
+	story = _list(file, "story")
 
 
 static func _list(file: ConfigFile, field: String) -> Array:
@@ -57,6 +60,7 @@ static func save_file(path := PATH) -> void:
 	file.set_value("barrio", "garage", garage)
 	file.set_value("barrio", "vehicle", vehicle)
 	file.set_value("barrio", "postcards", postcards)
+	file.set_value("barrio", "story", story)
 	if file.save(path) != OK:
 		push_warning("The game could not be saved")
 

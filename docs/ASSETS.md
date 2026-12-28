@@ -15,7 +15,7 @@ Every asset added to the game gets a row here. Audio files also get a license fi
 | `game/assets/audio/radio/*.ogg` | Original music, written note by note in `tools/audio/make_radio.py`. The songs, the bands and the station are invented | Same as the project |
 | The instruments in that music | Samples of the [FluidR3 GM](https://packages.debian.org/fluid-soundfont-gm) sound font by Frank Wen, played with FluidSynth. The sound font itself is not in the game | MIT, text in `docs/licenses/FluidR3_GM.txt` |
 | `game/assets/audio/radio/voice/*.ogg` and the shouts in the songs | A computer voice: [Piper](https://github.com/OHF-Voice/piper1-gpl) with the voice [es_MX-ald-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_MX/ald/medium). It learned from the [recordings of a Mexican speaker](https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset), who gave them to the public domain | Recordings: Unlicense (public domain) |
-| `game/assets/audio/voices/*.ogg` | Computer voices: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voices `ef_dora` and `em_alex` | Apache License 2.0 |
+| `game/assets/audio/voices/*.ogg` | The story, passengers and street shouts. Computer voices: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voices `ef_dora` and `em_alex` | Apache License 2.0 |
 | Vehicles, people, houses, props and landmarks | Original, modeled in code in `game/scripts/` | Same as the project |
 | `game/data/world/neza/*`, `tools/osm/extracts/*` | © OpenStreetMap contributors, downloaded 27 December 2026 and baked by `tools/osm/` | Open Database License 1.0 |
 | `game/data/world/neza/colonias.json`, `tools/osm/extracts/denue_colonias.csv.gz` | Our own calculation with addresses from INEGI, DENUE 11/2026. INEGI did not make or approve it. | [Términos de Libre Uso de INEGI](https://www.inegi.org.mx/inegi/terminos.html), credit required |
@@ -56,6 +56,7 @@ The sound effects in the game today are placeholders, and the voices are compute
 | Ice cream cart | Its bells, 5 seconds. Ask the seller first. | `placeholder_paletas.wav` |
 | Church bell | A few strokes, from outside | `placeholder_church.wav` |
 | Radio host | Best of all: a person from Neza who agrees to it reads the `RADIO_POLVAREDA_...` lines of `strings.csv`, one file per line | `radio/voice/*.ogg` |
+| Story | Best with a different person for each character. Read the `STORY_...` lines of `strings.csv`, one file per line. Who says what is in `game/data/story/act1.json` | `voices/story_*.ogg` |
 | Passengers | Short shouts such as "¡Aguas!" or "¡Bajan!", by people who agree to it | `voices/*.ogg` |
 | Cash, sliding door, tick | Coins on a dashboard, a real combi door that opens and slams | `placeholder_cash.wav`, `placeholder_door.wav`, `placeholder_tick.wav` |
 

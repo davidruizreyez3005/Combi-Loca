@@ -4,7 +4,7 @@ extends RefCounted
 ## space: x runs left to right as seen from outside, y is up and +Z points away from the wall.
 
 ## How a wall looks. The same numbers are in tools/osm/bake.py.
-enum Look { BLIND, OPEN_ROOF, HOME, SCHOOL, MARKET, WAREHOUSE, CHURCH }
+enum Look { BLIND, OPEN_ROOF, HOME, SCHOOL, MARKET, WAREHOUSE, CHURCH, NICHES }
 
 const COLORS := [Color("ff8fb8"), Color("ffb347"), Color("7fd6a8"), Color("5cc0d6"),
 	Color("ffe08a"), Color("d78be0"), Color("ff7f6e"), Color("8fa8ff")]
@@ -39,6 +39,9 @@ static func building(ground: MeshBuilder, middle: MeshBuilder, near: MeshBuilder
 	elif look == Look.CHURCH:
 		paint = paint.lerp(CREAM, 0.6)
 		band = Color("a8705a")
+	elif look == Look.NICHES:
+		paint = Color("e6dcd2")
+		band = Color("b9a9a6")
 	for mesh: MeshBuilder in [ground, middle, near]:
 		mesh.transform = place
 	var center := length * 0.5
@@ -54,6 +57,7 @@ static func building(ground: MeshBuilder, middle: MeshBuilder, near: MeshBuilder
 				Look.MARKET: _market(middle, near, length, height, roll, row[7])
 				Look.WAREHOUSE: _warehouse(middle, near, length, height, band, roll, row[7])
 				Look.CHURCH: _church(middle, near, length, height, band)
+				Look.NICHES: _niches(middle, near, length, height, band, roll)
 				_: _home(middle, near, length, height, roll, row[7])
 	for mesh: MeshBuilder in [ground, middle, near]:
 		mesh.transform = Transform3D.IDENTITY
@@ -62,6 +66,19 @@ static func building(ground: MeshBuilder, middle: MeshBuilder, near: MeshBuilder
 static func _place(row: PackedFloat32Array) -> Transform3D:
 	var along := Vector3(row[2] - row[0], 0, row[3] - row[1]).normalized()
 	return Transform3D(Basis(along, Vector3.UP, Vector3(-along.z, 0, along.x)), Vector3(row[0], 0, row[1]))
+
+
+## The walls of a cemetery: rows of niches with their stone, and flowers in some of them.
+static func _niches(middle: MeshBuilder, near: MeshBuilder, length: float, height: float, band: Color, roll: int) -> void:
+	var y := 1.15
+	while y < height - 0.6:
+		_panel(middle, length * 0.5, y, length - 0.4, 0.09, 0.04, band)
+		y += 0.8
+	var many := int((length - 0.4) / 1.6)
+	for i in range(1, many):
+		_panel(near, 0.2 + i * (length - 0.4) / many, 1.15, 0.09, height - 1.75, 0.05, band)
+		if (i * 7 + roll) % 4 == 0:
+			_panel(near, 0.2 + (i + 0.5) * (length - 0.4) / many, 1.3, 0.3, 0.22, 0.08, [Color("ff9f43"), CREAM, Color("e65a8a")][i % 3])
 
 
 static func _panel(mesh: MeshBuilder, x: float, y: float, w: float, h: float, out: float, color: Color, uv := Toon.UV_WHITE) -> void:
