@@ -37,8 +37,16 @@ func put(info: Dictionary) -> void:
 		"speakers": mesh = speakers()
 		"engine": mesh = engine()
 		"muffler": mesh = muffler()
+		"generator": mesh = generator()
+		"planks": mesh = planks()
+		"tarp": mesh = tarp()
+		"bulbs": mesh = bulbs()
+		"flag": mesh = flag(_items.size())
 		_: mesh = StreetProps.build(info.model)
-	_add(mesh.to_node(Toon.world()), Vector3(info.at[0], info.at[1], info.at[2]), 0.0, info.size, info.get("leans", 0.35))
+	var node := mesh.to_node(Toon.world())
+	if info.has("text"):
+		node.add_child(flag_label(info.text))
+	_add(node, Vector3(info.at[0], info.at[1], info.at[2]), deg_to_rad(info.get("turn", 0.0)), info.size, info.get("leans", 0.35))
 
 
 ## Another person who holds on somewhere. "seats" has rows of [x, y, z, turn in degrees].
@@ -118,6 +126,89 @@ static func muffler() -> MeshBuilder:
 	mesh.cylinder(Vector3(0, 0.2, -1.1), Vector3(0, 0.2, 1.0), 0.06, 7, Color("c98a5a"), -1.0, Color("2a1f33"), true)
 	mesh.cylinder(Vector3(0, 0.2, -0.1), Vector3(0, 0.2, 0.7), 0.19, 10, steel, -1.0, steel, true)
 	return mesh
+
+
+## Makes light for a whole street, and a lot of noise.
+static func generator() -> MeshBuilder:
+	var mesh := MeshBuilder.new()
+	var dark := Color("2a1f33")
+	mesh.box(Vector3(0, 0.62, 0), Vector3(0.95, 0.8, 1.5), UiStyle.YELLOW, true)
+	mesh.box(Vector3(0, 0.12, 0), Vector3(1.1, 0.14, 1.7), dark, true)
+	mesh.box(Vector3(0, 0.62, 0), Vector3(0.97, 0.16, 1.52), UiStyle.PINK)
+	for side: float in [-1.0, 1.0]:
+		for i in 4:
+			mesh.box(Vector3(side * 0.48, 0.86, -0.42 + i * 0.16), Vector3(0.03, 0.2, 0.08), dark)
+		mesh.cylinder(Vector3(side * 0.5, 0.42, 0.5), Vector3(side * 0.53, 0.42, 0.5), 0.12, 8, UiStyle.CREAM)
+	mesh.cylinder(Vector3(0.25, 1.0, -0.5), Vector3(0.25, 1.4, -0.5), 0.07, 7, Color("8c93a8"), -1.0, dark, true)
+	mesh.box(Vector3(-0.2, 1.07, 0.3), Vector3(0.4, 0.12, 0.5), Color("8c93a8"), true)
+	return mesh
+
+
+## Boards for a platform, tied together.
+static func planks() -> MeshBuilder:
+	var mesh := MeshBuilder.new()
+	for i in 10:
+		var wood := Color("d99a5b").lightened(0.12 * (i % 3))
+		mesh.box(Vector3(-0.62 + (i % 5) * 0.31, 0.06 + (i / 5) * 0.12, (i % 3 - 1) * 0.06), Vector3(0.28, 0.1, 3.2), wood, true)
+	for z: float in [-0.9, 0.9]:
+		mesh.box(Vector3(0, 0.13, z), Vector3(1.64, 0.28, 0.08), UiStyle.PINK)
+	return mesh
+
+
+## A big rolled canvas roof.
+static func tarp() -> MeshBuilder:
+	var mesh := MeshBuilder.new()
+	mesh.cylinder(Vector3(0, 0.24, -1.5), Vector3(0, 0.24, 1.5), 0.24, 9, UiStyle.TEAL, -1.0, UiStyle.CREAM, true)
+	for z: float in [-0.9, 0.0, 0.9]:
+		mesh.cylinder(Vector3(0, 0.24, z - 0.05), Vector3(0, 0.24, z + 0.05), 0.26, 9, UiStyle.YELLOW)
+	return mesh
+
+
+## A crate full of light bulbs on a cable.
+static func bulbs() -> MeshBuilder:
+	var mesh := MeshBuilder.new()
+	mesh.box(Vector3(0, 0.25, 0), Vector3(1.1, 0.5, 0.8), Color("c17f43"), true)
+	for i in 14:
+		var angle := i * 2.4
+		var reach := 0.07 + 0.024 * i
+		mesh.ball(Vector3(cos(angle) * reach * 1.2, 0.54 + (i % 3) * 0.05, sin(angle) * reach), Vector3(0.17, 0.2, 0.17), [UiStyle.YELLOW, UiStyle.PINK, UiStyle.TEAL, UiStyle.CREAM][i % 4], 6, 4, i % 3 == 0)
+	return mesh
+
+
+## The flag of a colonia. It hangs from a pole and faces +Z.
+static func flag(number: int, pole := -1.0) -> MeshBuilder:
+	var mesh := MeshBuilder.new()
+	var color: Color = StreetKit.FLAGS[number % StreetKit.FLAGS.size()]
+	mesh.cylinder(Vector3(pole * 0.95, 0, 0), Vector3(pole * 0.95, 3.5, 0), 0.05, 6, Color("8a5a33"), -1.0, UiStyle.YELLOW, true)
+	mesh.box(Vector3(0.05, 2.85, 0), Vector3(1.96, 1.05, 0.05), color, true)
+	mesh.box(Vector3(0.05, 2.36, 0), Vector3(1.97, 0.1, 0.06), UiStyle.YELLOW)
+	mesh.box(Vector3(0.05, 3.33, 0), Vector3(1.97, 0.1, 0.06), UiStyle.YELLOW)
+	return mesh
+
+
+static func flag_label(text: String) -> Label3D:
+	var label := Label3D.new()
+	label.font = UiStyle.FONT
+	label.font_size = 56
+	label.pixel_size = 0.0055
+	label.outline_size = 16
+	label.modulate = UiStyle.CREAM
+	label.outline_modulate = UiStyle.INK
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.width = 330.0
+	label.line_spacing = -10.0
+	write_flag(label, text)
+	label.position = Vector3(0.05, 2.85, 0.05)
+	return label
+
+
+## The longest word decides how big the letters are.
+static func write_flag(label: Label3D, text: String) -> void:
+	label.text = text
+	var widest := 1.0
+	for word in text.split(" "):
+		widest = maxf(widest, UiStyle.FONT.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x + 20.0)
+	label.font_size = int(56.0 * minf(1.0, label.width / widest))
 
 
 ## A sign of the route on two legs. Gray, or painted by hand. The front faces +Z.

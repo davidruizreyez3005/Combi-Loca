@@ -1,0 +1,141 @@
+{
+	"note": "Act 3 of the story. The format is the same as in act 1, and the people, places and seats of the acts before can be used here too. The places of the flags are not written here: they are the colonias where the player has the most respeto.",
+	"title": "STORY_ACT_3",
+	"about": "STORY_ACT_3_ABOUT",
+	"rules": {
+		"neighbors": [3, 7],
+		"announce_piece": 25.0,
+		"announce_slow": 2.0,
+		"announce_fast": 14.2
+	},
+	"people": {
+		"parlante": {"figure": "chava", "voice": ["b", 1.0]}
+	},
+	"places": {
+		"stage": [127, -35],
+		"corner": [141, 77],
+		"tarp": [-290, -853],
+		"planks": [162, -826],
+		"bulbs": [128, -434],
+		"loose_1": [332, -677],
+		"loose_2": [516, -506],
+		"loose_3": [599, -1],
+		"loose_4": [288, 46],
+		"pot_1": [-308, 171],
+		"pot_2": [-240, 393],
+		"pot_3": [202, 303],
+		"depot": [619, 360],
+		"friend_1": [-308, 171],
+		"friend_2": [202, 303],
+		"friend_3": [288, 46]
+	},
+	"missions": [
+		{
+			"id": "tarima", "giver": "rolas", "at": "rolas", "vehicle": "microbus", "pay": 1200, "respeto": 80, "stars": 9, "cost": 1500, "builds": 1,
+			"intro": [["rolas", "STORY_TARIMA_1"], ["rolas", "STORY_TARIMA_2"], ["cuca", "STORY_TARIMA_3"]],
+			"steps": [
+				{"kind": "gather", "goal": "STORY_TARIMA_GOAL_1", "places": ["bulbs", "planks", "tarp"], "slack": 1.25, "keep": true, "riders": ["sonidero"],
+					"people": ["mecanica", "albanil", "don"],
+					"stack": [
+						{"model": "bulbs", "at": [0.4, 2.62, 1.5], "size": 0.95, "leans": 0.35},
+						{"model": "planks", "at": [0.42, 2.62, -0.4], "size": 0.8, "leans": 0.3},
+						{"model": "tarp", "at": [-0.5, 2.62, 0.5], "size": 1.0, "leans": 0.3}
+					],
+					"lines": [["rolas", "STORY_TARIMA_4"]]},
+				{"kind": "go", "goal": "STORY_TARIMA_GOAL_2", "places": ["stage"], "slack": 1.25, "people": ["barrendera", "abuelita", "albanil", "perro"],
+					"lines": [["vecina", "STORY_TARIMA_5"]]}
+			],
+			"outro": [["rolas", "STORY_TARIMA_6"], ["tarifa", "STORY_TARIMA_7"], ["cuca", "STORY_TARIMA_8"]],
+			"lose": ["rolas", "STORY_TARIMA_LOSE"]
+		},
+		{
+			"id": "perifoneo", "giver": "trini", "at": "trini", "vehicle": "combi", "pay": 900, "respeto": 80, "stars": 10,
+			"intro": [["trini", "STORY_PERIFONEO_1"], ["trini", "STORY_PERIFONEO_2"], ["chema", "STORY_PERIFONEO_3"]],
+			"steps": [
+				{"kind": "announce", "goal": "STORY_PERIFONEO_GOAL_1", "around": "trini", "within": 520, "need": 200, "seconds": 200, "riders": ["chava"],
+					"load": {"model": "speakers", "at": [0.0, 1.95, 0.75], "size": 0.62, "leans": 0.5},
+					"shouts": [["parlante", "STORY_PERIFONEO_SHOUT_1"], ["parlante", "STORY_PERIFONEO_SHOUT_2"], ["parlante", "STORY_PERIFONEO_SHOUT_3"]]}
+			],
+			"outro": [["trini", "STORY_PERIFONEO_4"], ["veloz", "STORY_PERIFONEO_5"]],
+			"lose": ["trini", "STORY_PERIFONEO_LOSE"]
+		},
+		{
+			"id": "planta", "giver": "bujia", "at": "shop", "vehicle": "taxi", "pay": 1200, "respeto": 80, "stars": 10, "stage": 1, "builds": 2,
+			"intro": [["bujia", "STORY_PLANTA_1"], ["bujia", "STORY_PLANTA_2"]],
+			"steps": [
+				{"kind": "catch", "goal": "STORY_PLANTA_GOAL_1", "places": ["loose_1", "loose_2", "loose_3", "loose_4"], "seconds": 135, "keep": true, "riders": ["mecanica"],
+					"runner": {"model": "pickup", "speed": 1.3, "reach": 15.0, "hold": 6.0, "shout": "STORY_PLANTA_SHOUT", "sign": "STORY_SIGN_GENERATOR",
+						"carries": {"model": "generator", "at": [0.0, 0.75, 1.25], "size": 0.9}}},
+				{"kind": "go", "goal": "STORY_PLANTA_GOAL_2", "places": ["stage"], "slack": 1.25, "people": ["abuelita", "sonidero", "albanil"],
+					"load": {"model": "generator", "at": [0.0, 1.45, 0.15], "size": 0.72, "leans": 0.4},
+					"hunter": {"model": "grua", "speed": 1.7, "reach": 12.0, "hold": 3.4},
+					"lines": [["bujia", "STORY_PLANTA_3"], ["tarifa", "STORY_PLANTA_4"]]}
+			],
+			"outro": [["bujia", "STORY_PLANTA_5"], ["cuca", "STORY_PLANTA_6"], ["bujia", "STORY_PLANTA_7"]],
+			"lose": ["bujia", "STORY_PLANTA_LOSE"]
+		},
+		{
+			"id": "olla", "giver": "cuca", "at": "home", "vehicle": "mototaxi", "pay": 1000, "respeto": 80, "stars": 11, "stage": 2,
+			"intro": [["cuca", "STORY_OLLA_1"], ["cuca", "STORY_OLLA_2"]],
+			"steps": [
+				{"kind": "gather", "goal": "STORY_OLLA_GOAL_1", "places": ["pot_1", "pot_2", "pot_3"], "slack": 1.2, "keep": true, "fragile": 0.8, "cargo": "pot",
+					"people": ["senora", "abuelita", "mama"],
+					"stack": [
+						{"model": "pozole", "at": [-0.27, 0.46, 0.72], "size": 0.62, "leans": 0.7},
+						{"model": "pozole", "at": [0.27, 0.46, 0.72], "size": 0.62, "leans": 0.7},
+						{"model": "pozole", "at": [0.0, 0.9, 0.86], "size": 0.62, "leans": 1.0}
+					],
+					"lines": [["mari", "STORY_OLLA_3"]]},
+				{"kind": "go", "goal": "STORY_OLLA_GOAL_2", "places": ["stage"], "slack": 1.25, "fragile": 0.8, "cargo": "pot", "same": true, "people": ["abuelita", "abuelito", "taquero", "perro"],
+					"lines": [["cuca", "STORY_OLLA_4"]]}
+			],
+			"outro": [["cuca", "STORY_OLLA_5"], ["nacho", "STORY_OLLA_6"]],
+			"lose": ["cuca", "STORY_OLLA_LOSE"]
+		},
+		{
+			"id": "estorbos", "giver": "vecina", "at": "trini", "vehicle": "microbus", "pay": 1300, "respeto": 90, "stars": 11, "stage": 2,
+			"intro": [["vecina", "STORY_ESTORBOS_1"], ["tarifa", "STORY_ESTORBOS_2"], ["vecina", "STORY_ESTORBOS_3"]],
+			"steps": [
+				{"kind": "go", "goal": "STORY_ESTORBOS_GOAL_1", "places": ["corner"], "slack": 1.8, "keep": true, "riders": ["barrendera"], "people": ["abuelito", "senora"]},
+				{"kind": "shove", "goal": "STORY_ESTORBOS_GOAL_2", "leave_to": "depot", "trucks": ["pickup", "grua", "pickup", "pickup", "grua"], "need": 5, "far": 7.0, "seconds": 125,
+					"lines": [["vecina", "STORY_ESTORBOS_4"]]}
+			],
+			"outro": [["vecina", "STORY_ESTORBOS_5"], ["tarifa", "STORY_ESTORBOS_6"], ["vecina", "STORY_ESTORBOS_7"]],
+			"lose": ["vecina", "STORY_ESTORBOS_LOSE"]
+		},
+		{
+			"id": "banderas", "giver": "nacho", "at": "nacho", "vehicle": "combi", "pay": 1300, "respeto": 90, "stars": 12, "stage": 2, "builds": 3,
+			"intro": [["nacho", "STORY_BANDERAS_1"], ["nacho", "STORY_BANDERAS_2"]],
+			"steps": [
+				{"kind": "gather", "goal": "STORY_BANDERAS_GOAL_1", "respected": 3, "slack": 1.2, "keep": true, "riders": ["rotulista"],
+					"people": ["luchador", "estudiante", "enfermera"],
+					"stack": [
+						{"model": "flag", "at": [-0.75, 1.9, 1.7], "size": 0.46, "leans": 0.9, "turn": 0},
+						{"model": "flag", "at": [0.9, 1.9, 1.5], "size": 0.46, "leans": 0.9, "turn": 0},
+						{"model": "flag", "at": [0.1, 1.9, -1.2], "size": 0.5, "leans": 0.9, "turn": 0}
+					],
+					"lines": [["brochas", "STORY_BANDERAS_3"]]},
+				{"kind": "go", "goal": "STORY_BANDERAS_GOAL_2", "places": ["stage"], "slack": 1.15, "people": ["barrendera", "sonidero", "don", "morrita"],
+					"lines": [["tarifa", "STORY_BANDERAS_4"]]}
+			],
+			"outro": [["brochas", "STORY_BANDERAS_5"], ["nacho", "STORY_BANDERAS_6"]],
+			"lose": ["nacho", "STORY_BANDERAS_LOSE"]
+		},
+		{
+			"id": "baile", "giver": "rolas", "at": "home", "vehicle": "combi", "pay": 3000, "respeto": 150, "stars": 12, "gift": "microbus", "last": true, "stage": 4, "night": true,
+			"intro": [["rolas", "STORY_BAILE_1"], ["rolas", "STORY_BAILE_2"], ["cuca", "STORY_BAILE_3"]],
+			"steps": [
+				{"kind": "gather", "goal": "STORY_BAILE_GOAL_1", "places": ["friend_1", "friend_2", "friend_3"], "slack": 1.75, "keep": true, "riders": ["abuelita", "sonidero"], "need": 3,
+					"people": ["mecanica", "chofer", "barrendera"],
+					"load": {"model": "speakers", "at": [0.0, 1.95, 0.75], "size": 0.62, "leans": 0.5},
+					"caravan": [{"model": "taxi", "who": "bujia"}, {"model": "combi_ruta", "who": "veloz"}, {"model": "microbus", "who": "vecina"}],
+					"lines": [["bujia", "STORY_BAILE_4"]]},
+				{"kind": "go", "goal": "STORY_BAILE_GOAL_2", "places": ["stage"], "slack": 2.1, "mood": 0.02, "keep": true, "people": ["policia"],
+					"lines": [["veloz", "STORY_BAILE_5"]]},
+				{"kind": "dance", "goal": "STORY_BAILE_GOAL_3", "cargo": "baile", "lines": [["rolas", "STORY_BAILE_6"]]}
+			],
+			"outro": [["window", "STORY_BAILE_7"], ["cuca", "STORY_BAILE_8"], ["tarifa", "STORY_BAILE_9"], ["nacho", "STORY_BAILE_10"], ["rolas", "STORY_BAILE_11"]],
+			"lose": ["rolas", "STORY_BAILE_LOSE"]
+		}
+	]
+}

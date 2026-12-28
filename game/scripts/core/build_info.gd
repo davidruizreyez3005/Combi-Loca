@@ -12,6 +12,8 @@ static func read() -> Dictionary:
 		"code": 0,
 		"commit": "local",
 		"date": "",
+		# A build for testing has a few more buttons. The one for the store has not.
+		"test": true,
 	}
 	if not FileAccess.file_exists(STAMP_PATH):
 		return info
@@ -19,6 +21,10 @@ static func read() -> Dictionary:
 	if parsed is Dictionary:
 		info.merge(parsed, true)
 	return info
+
+
+static func is_test() -> bool:
+	return bool(read().test)
 
 
 static func label() -> String:

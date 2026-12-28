@@ -32,8 +32,11 @@ func setup(story: StoryGame, won: bool, pay: Dictionary) -> void:
 	_line(column, StoryMenu.title_of(story.mission), 32)
 	if won:
 		if pay.care < 1.0:
-			_line(column, tr("STORY_CARD_CARE") % ceili(pay.care * 100.0), 26, UiStyle.TEAL.lightened(0.45))
-		_line(column, tr("STORY_CARD_PAY") % FareHud.thousands(pay.money), 30, UiStyle.YELLOW)
+			_line(column, tr("STORY_CARD_CARE" + pay.get("cargo", "")) % ceili(pay.care * 100.0), 26, UiStyle.TEAL.lightened(0.45))
+		if story.trying:
+			_line(column, tr("STORY_CARD_TRY"), 26, UiStyle.PINK.lightened(0.3))
+		else:
+			_line(column, tr("STORY_CARD_PAY") % FareHud.thousands(pay.money), 30, UiStyle.YELLOW)
 		if pay.cost > 0:
 			_line(column, tr("STORY_CARD_COST") % FareHud.thousands(pay.cost), 26, UiStyle.PINK.lightened(0.3))
 		if pay.respeto > 0:
@@ -43,7 +46,7 @@ func setup(story: StoryGame, won: bool, pay: Dictionary) -> void:
 		if story.mission.get("last", false):
 			_line(column, tr("STORY_%s_CARD" % (story.mission.id as String).to_upper()), 25)
 		for item: Dictionary in story.data.missions:
-			if not item.id in SaveGame.story:
+			if not story.trying and not item.id in SaveGame.story:
 				var need := StoryMenu.need_text(story, item)
 				_line(column, tr("STORY_CARD_UPCOMING") % StoryMenu.title_of(item) + ("" if need == "" else "\n" + need), 24)
 				break

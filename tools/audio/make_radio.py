@@ -195,9 +195,9 @@ def fill(kit, bar, turn):
     kit.note(bar * 4 + 4, CRASH, 2.0, 0.72)
 
 
-def play(tempo, key, verse, chorus, verse_tune, chorus_tune, comp, lead, answer, brass, seed):
+def play(tempo, key, verse, chorus, verse_tune, chorus_tune, comp, lead, answer, brass, seed, plan=None, shouts=True):
     """Intro, verse, chorus, drums alone, verse with an answer, chorus, and the big chorus."""
-    plan = [("intro", 4), ("verse", 8), ("chorus", 8), ("drums", 4), ("verse2", 8), ("chorus", 8), ("chorus2", 8)]
+    plan = plan or [("intro", 4), ("verse", 8), ("chorus", 8), ("drums", 4), ("verse2", 8), ("chorus", 8), ("chorus2", 8)]
     bars = sum(count for _, count in plan)
     names = ("kit", "scraper", "bass", "comp", "lead", "second", "answer", "brass")
     band = {name: Part(tempo, seed * 100 + i, drums=i < 2, loose=0.004 if name == "bass" else 0.007) for i, name in enumerate(names)}
@@ -298,7 +298,7 @@ def play(tempo, key, verse, chorus, verse_tune, chorus_tune, comp, lead, answer,
     mix += room(wet) * 0.8
 
     # The DJ greets the people over the drums, as at every street dance.
-    voices = sorted(SHOUTS.glob("shout_*.wav"))
+    voices = sorted(SHOUTS.glob("shout_*.wav")) if shouts else []
     for i, start in enumerate([1] + breaks):
         if voices:
             shout = read(voices[(seed * 2 + i) % len(voices)])
@@ -343,6 +343,18 @@ def subale():
     chorus = [(0, 19, .75), (.75, 19, .25), (1, 24, 1), (2.5, 22, .25), (2.75, 24, .25), (3, 22, .5), (3.5, 20, .5), (4, 20, .75), (4.75, 20, .25), (5, 24, 1), (6.5, 22, .25), (6.75, 24, .25), (7, 20, .5), (7.5, 19, .5),
               (8, 17, .75), (8.75, 17, .25), (9, 22, 1), (10.5, 20, .25), (10.75, 22, .25), (11, 20, .5), (11.5, 17, .5), (12, 19, .5), (12.5, 14, .5), (13, 17, .5), (13.5, 14, .5), (14, 12, 1.5)]
     return play(108, 60, ("i", "iv", "VII", "v"), ("i", "iv", "VII", "v"), verse, chorus, comp=PIANO, lead=(56, 0.8, 1.0, 0.1, 0.25), answer=ORGAN, brass=True, seed=4)
+
+
+def baile():
+    """The song of the big party, which the player plays along. The beats of the buttons are in
+    game/data/story/baile.json: a change of the tempo or of the plan has to be made there too. The
+    greetings are not in the song, because every player has other colonias."""
+    verse = [(0, 12, .5), (.5, 12, .5), (1, 15, .5), (1.5, 19, 1), (3, 17, .5), (3.5, 15, .5), (4, 17, .5), (4.5, 17, .5), (5, 20, .5), (5.5, 17, 1), (7, 15, .5), (7.5, 14, .5),
+             (8, 15, .5), (8.5, 14, .5), (9, 12, .5), (9.5, 15, 1), (11, 19, .5), (11.5, 17, .5), (12, 14, .5), (12.5, 11, .5), (13, 14, .5), (13.5, 17, .5), (14, 12, 1.5)]
+    chorus = [(0, 24, .5), (.5, 24, .5), (1, 22, .5), (1.5, 24, 1), (3, 19, .5), (3.5, 22, .5), (4, 20, .5), (4.5, 20, .5), (5, 19, .5), (5.5, 20, 1), (7, 17, .5), (7.5, 19, .5),
+              (8, 22, .5), (8.5, 22, .5), (9, 20, .5), (9.5, 22, 1), (11, 17, .5), (11.5, 20, .5), (12, 19, .5), (12.5, 17, .5), (13, 15, .5), (13.5, 14, .5), (14, 12, 1.5)]
+    return play(102, 57, ("i", "iv", "i", "v"), ("i", "iv", "VII", "v"), verse, chorus, comp=GUITAR, lead=ACCORDION, answer=ORGAN, brass=True, seed=5,
+                plan=[("intro", 4), ("verse", 8), ("chorus", 8), ("drums", 4), ("chorus2", 8)], shouts=False)
 
 
 def jingle():
@@ -408,6 +420,7 @@ JOBS = [
     ("ultima_combi", "Cumbia de la Última Combi", "Grupo Paradero", ultima_combi),
     ("paso_mojado", "Paso Mojado", "Las Hijas del Lago", paso_mojado),
     ("subale", "Súbale, Hay Lugares", "Sonora Sin Frenos", subale),
+    ("baile", "El Baile de Neza", "Sonido Chispa", baile),
     ("jingle", "La Polvareda 57", "", jingle),
     ("speaker_wall_loop", "Súbale, Hay Lugares (bafles)", "Sonora Sin Frenos", speaker_wall),
 ]

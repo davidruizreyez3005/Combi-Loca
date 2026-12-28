@@ -374,7 +374,7 @@ POSTCARD_CRISTO,"Recibe a las familias en el Panteón Municipal. Aquí se baja e
 POSTCARD_CASA_CULTURA,"Lleva el nombre de Roberto Ruiz, vecino de Neza desde 1962, que tallaba en hueso figuras de milímetros.","It is named after Roberto Ruiz, a neighbor in Neza since 1962, who carved figures of a few millimeters in bone."
 POSTCARD_LAS_TORRES,"Nueve torres de Mathias Goeritz, de 18 metros. Se inauguraron en 1982 donde antes había una palmera enorme.","Nine towers by Mathias Goeritz, 18 meters tall. They were unveiled in 1982, where a huge palm tree used to stand."
 STORY_MENU,Historia: %s,Story: %s
-STORY_MENU_DONE,Historia: actos 1 y 2 completos,Story: acts 1 and 2 complete
+STORY_MENU_DONE,Historia: completa,Story: complete
 STORY_ACT_1,Acto 1 · La concesión,Act 1 · The Permit
 STORY_ACT_1_ABOUT,"La ruta de Doña Cuca lleva treinta y dos años dando servicio. El permiso se vence, y una empresa que se llama Movibién quiere quedarse con la calle.",Doña Cuca's route has served the barrio for thirty-two years. The permit is running out and a company called Movibién wants the street for itself.
 STORY_FREE,"La combi es tuya para dar la vuelta cuando quieras. La historia te espera donde está la estrella del mapa.",The combi is yours to drive around whenever you like. The story waits at the star on the map.
@@ -691,3 +691,119 @@ MODEL_GRUA,La grúa de Movibién,The Movibién tow truck
 MODEL_MECANICA,La mecánica,The mechanic
 MODEL_ROTULISTA,El rotulista,The sign painter
 MODEL_ROCKERO,El rockero,The rocker
+STORY_ACT_3,Acto 3 · El baile,Act 3 · The Baile
+STORY_ACT_3_ABOUT,"Ya hay ruta y ya hay banda. Ahora toca armar el baile más grande que ha visto Neza, tabla por tabla y foco por foco.","There's a route and there's a crew. Now it's time to build the biggest baile Neza has ever seen, plank by plank and bulb by bulb."
+STORY_TRY,Probar ahora,Try it now
+STORY_TRY_NOTE,Versión de prueba: puedes jugar esta misión aunque no hayas llegado. No se guarda nada.,Test version: you can play this mission even if you haven't got here yet. Nothing is saved.
+STORY_CARD_TRY,Fue una prueba: no se guardó nada,This was a trial: nothing was saved
+STORY_WHO_PARLANTE,La bocina,The loudspeaker
+STORY_FAIL_BROKEN_POT,Se tiró todo el pozole,All the pozole is on the road
+STORY_METER_CAKE_POT,Pozole,Pozole
+STORY_NEWS_HARM_POT,Pozole -%d %%,Pozole -%d %%
+STORY_CARD_CARE_POT,El pozole llegó al %d %%,%d %% of the pozole made it
+STORY_CARD_CARE_BAILE,Le atinaste al %d %% de la cumbia,You hit %d %% of the cumbia
+STORY_METER_HEARD,Vecinos enterados,Neighbors who know
+STORY_METER_FAST,"¡Más despacio, no se entiende!","Slower, nobody understands a word!"
+STORY_NEWS_SHOVE,¡Ya se despertó! %d de %d,That one's awake! %d of %d
+STORY_NEWS_CARAVAN,¡Se unió a la caravana! %d de %d,Joined the caravan! %d of %d
+STORY_SIGN_GENERATOR,¡La planta!,The generator!
+STORY_SIGN_ASLEEP,Zzz...,Zzz...
+STORY_SIGN_AWAKE,"¡Ya voy, ya voy!","All right, all right!"
+BAILE_TITLE,GRAN BAILE DE NEZA,GRAN BAILE DE NEZA
+BAILE_MISS,¡Uy!,Oops!
+BAILE_GOOD,¡Eso!,Nice!
+BAILE_PERFECT,¡Sabroso!,Tasty!
+BAILE_CHEER,¡ARRIBA %s!,"%s, MAKE SOME NOISE!"
+BAILE_SALUDO_1,¡Un saludo para la gente de %s!,Greetings to the people of %s!
+BAILE_SALUDO_2,¡Que se oiga %s!,"Let's hear it, %s!"
+BAILE_SALUDO_3,¡Arriba la banda de %s!,"Hands up, %s!"
+STORY_TARIMA_TITLE,La tarima,The Stage
+STORY_TARIMA_ABOUT,"El baile ya tiene calle. Falta en dónde subirse: la lona, las tablas y los focos están en tres casas distintas. La renta cuesta $1,500.","The baile has a street. Now it needs a stage: the canvas, the planks and the lights are in three different houses. The rent is $1,500."
+STORY_TARIMA_1,"Ya apartamos la calle, Chispa: Monumento a la Revolución. Ahora falta en dónde subirnos.","We've got the street, Chispa: Monumento a la Revolución. Now we need something to stand on."
+STORY_TARIMA_2,La tarima está repartida en tres casas. La última vez que la juntamos fue para una boda.,The stage is split between three houses. The last time we put it together was for a wedding.
+STORY_TARIMA_3,"Y duró más la tarima que el matrimonio. Con cuidado, que las tablas son prestadas.","And the stage lasted longer than the marriage. Careful, those planks are borrowed."
+STORY_TARIMA_GOAL_1,"Junta la lona, las tablas y los focos","Collect the canvas, the planks and the lights"
+STORY_TARIMA_4,"Cárgale, que el microbús aguanta. El que no aguanta es el estéreo.","Load it up, the microbús can take it. The stereo is what can't."
+STORY_TARIMA_GOAL_2,Lleva todo a la calle del baile,Take it all to the baile street
+STORY_TARIMA_5,"¡Ese microbús parece mudanza de circo! Pásale, aquí te detengo el tráfico.","That microbús looks like a circus moving house! Come on in, I'll hold the traffic."
+STORY_TARIMA_6,"Mira nomás. Cuatro tablas, y ya parece el Palacio.",Look at that. Four planks and it already looks like city hall.
+STORY_TARIMA_7,¿Tienen permiso para estas tablas? Voy a tomar una foto. Muy formal.,Do you have a permit for these planks? I am going to take a photo. Very formal.
+STORY_TARIMA_8,"Tómela de frente, licenciado. De lado se ve chueca.","Take it from the front, sir. From the side it looks crooked."
+STORY_TARIMA_LOSE,"Nos ganó la noche con las tablas en la calle. Le damos otra vez, Chispa.","Night caught us with the planks still on the road. Let's go again, Chispa."
+STORY_PERIFONEO_TITLE,"¡Vecina, vecino!",Neighbors!
+STORY_PERIFONEO_ABOUT,"Un baile sin gente es un ensayo. La Trini amarró una bocina al techo de la combi: hay que pasar despacio por calles nuevas, para que se entienda.","A baile without people is a rehearsal. La Trini tied a loudspeaker to the roof: drive slowly down new streets, so people understand."
+STORY_PERIFONEO_1,"Puse un letrero en la tienda y nomás lo leyó un perro. Hay que anunciarlo a la antigua, con bocina.","I put a sign up at the shop and only a dog read it. We have to announce it the old way, with a loudspeaker."
+STORY_PERIFONEO_2,Pasa por calles donde no nos hayan oído. Y despacito: a más de cincuenta nadie entiende nada.,Drive down streets that haven't heard us yet. And slowly: over fifty nobody understands a thing.
+STORY_PERIFONEO_3,Así anuncié yo el primer día que hubo agua en la cuadra. Lloró medio mundo.,That's how I announced the first day we had running water on the block. Half the street cried.
+STORY_PERIFONEO_GOAL_1,"Avísale a los vecinos: calles nuevas, a menos de 50","Tell the neighbors: new streets, under 50"
+STORY_PERIFONEO_SHOUT_1,"¡Vecina, vecino! Este sábado, gran baile en la calle Monumento a la Revolución. Traiga a su abuelita, que ella sí baila.","Neighbors! This Saturday, a grand baile on Monumento a la Revolución street. Bring your grandma, she can actually dance."
+STORY_PERIFONEO_SHOUT_2,"¡Se le informa a la colonia! Habrá sonido, habrá luces, y habrá pozole hasta que alcance.","Attention, everybody! There will be music, there will be lights, and there will be pozole for as long as it lasts."
+STORY_PERIFONEO_SHOUT_3,"¡Ya viene, ya viene, el baile de toda Neza! La entrada es gratis. La salida, cuando se cansen.","It's coming, it's coming, the baile of all Neza! Getting in is free. You leave when you're tired."
+STORY_PERIFONEO_4,"Me quedé sin voz, y eso que era grabación. Ya se enteró hasta el señor de los tamales.","I lost my voice, and it was a recording. Even the tamales man knows now."
+STORY_PERIFONEO_5,En mi cuadra ya están planchando camisas. Nunca había visto tanto vapor junto.,On my block they're already ironing shirts. I've never seen so much steam in one place.
+STORY_PERIFONEO_LOSE,"No nos oyó ni la mitad. Dale otra vuelta, Chispa, y sin correr.","Not even half of them heard us. Go around again, Chispa, and no racing."
+STORY_PLANTA_TITLE,Sin luz no hay baile,"No Power, No Party"
+STORY_PLANTA_ABOUT,La Bujía armó una planta de luz con dos motores y mucha fe. Alguien la subió a la camioneta equivocada.,La Bujía built a generator out of two engines and a lot of faith. Somebody loaded it onto the wrong pickup.
+STORY_PLANTA_1,"Terminé la planta de luz, la dejé en la banqueta, y alguien la subió a una camioneta. ¡A la equivocada!","I finished the generator, left it on the sidewalk, and somebody loaded it onto a pickup. The wrong one!"
+STORY_PLANTA_2,El chofer trae la música a todo y no oye nada. No te le despegues hasta que nos vea.,The driver has the music all the way up and can't hear a thing. Stay on him until he sees us.
+STORY_PLANTA_GOAL_1,Alcanza la camioneta y no te le despegues,Catch the pickup and stay close to it
+STORY_PLANTA_SHOUT,"¡Ay, ay, ay! ¡Qué rolón!","Ay, ay, ay! What a tune!"
+STORY_PLANTA_3,¡Ya volteó! Dice que pensó que era un refrigerador. ¡Súbela al taxi!,He finally looked! He says he thought it was a fridge. Get it on the taxi!
+STORY_PLANTA_GOAL_2,Lleva la planta al baile sin que te enganche la grúa,Take the generator to the baile without getting towed
+STORY_PLANTA_4,"Detecto una planta de luz sin factura. Grúa, proceda, por favor.","I detect a generator without an invoice. Tow truck, please proceed."
+STORY_PLANTA_5,"Jálale a la cuerda, Chispa. ¡Eso! Mira nomás, todos los focos.","Pull the cord, Chispa. That's it! Look at that, every single bulb."
+STORY_PLANTA_6,Al principio nos colgábamos del poste de la avenida. Ahora traemos nuestra propia luz.,In the beginning we hooked our cables to the pole on the avenue. Now we bring our own light.
+STORY_PLANTA_7,"Hace ruido, huele raro y camina sola. Es mi obra maestra.","It's noisy, it smells odd and it walks by itself. It's my masterpiece."
+STORY_PLANTA_LOSE,"Se fue con mi planta y con mi rola favorita. Otra vez, Chispa.","He left with my generator and my favorite song. Again, Chispa."
+STORY_OLLA_TITLE,Olla por olla,Pot by Pot
+STORY_OLLA_ABOUT,"Sin pozole no hay baile. Son tres ollas llenas, un mototaxi y todos los topes de la colonia.","No pozole, no baile. That's three full pots, one moto taxi and every speed bump in the neighborhood."
+STORY_OLLA_1,"Va a venir media Neza, Chispa. Con una sola olla les toca de a un granito.","Half of Neza is coming, Chispa. With one pot they'd get one kernel each."
+STORY_OLLA_2,"Mis comadres ya tienen tres. Tráelas despacio: pozole que se tira, pozole que se llora.",My comadres have three more. Bring them slowly: spilled pozole is mourned pozole.
+STORY_OLLA_GOAL_1,Recoge las 3 ollas sin tirar el caldo,Pick up the 3 pots without spilling
+STORY_OLLA_3,"La mía lleva el secreto de la familia. Es el orégano, pero no le digas a nadie.","Mine has the family secret in it. It's the oregano, but don't tell anyone."
+STORY_OLLA_GOAL_2,Lleva las ollas al baile,Take the pots to the baile
+STORY_OLLA_4,"¡Ya son las tres! Ahora sí, maneja como si trajeras a tu suegra. A la que quieres.",That's all three! Now drive as if you had your mother-in-law on board. One you like.
+STORY_OLLA_5,Llegó casi todo. Lo que falta lo trae el mototaxi encima.,Almost all of it made it. The rest is all over the moto taxi.
+STORY_OLLA_6,Huele igualito al primer domingo que pasamos aquí. Nomás que ahora hay mesas.,It smells exactly like the first Sunday we spent here. Except now there are tables.
+STORY_OLLA_LOSE,"Ay, Chispa. La calle quedó oliendo riquísimo, pero nadie se la va a comer.","Oh, Chispa. The street smells wonderful now, but nobody's going to eat it."
+STORY_ESTORBOS_TITLE,Aquí no se estaciona,No Parking Here
+STORY_ESTORBOS_ABOUT,"Movibién atravesó cinco camionetas en la calle del baile, con todo y chofer dormido. Tú traes un microbús para despertarlos.","Movibién parked five trucks across the baile street, sleeping drivers included. You have a microbús to wake them up with."
+STORY_ESTORBOS_1,"Amanecieron cinco camionetas atravesadas en la calle del baile, con el chofer bien dormido.","Five trucks turned up this morning, parked across the baile street, with the drivers fast asleep."
+STORY_ESTORBOS_2,Es estacionamiento estratégico. No hay ningún letrero que lo prohíba.,It is strategic parking. There is no sign that forbids it.
+STORY_ESTORBOS_3,"Tampoco hay letrero contra los microbuses. Un empujoncito, Chispa. Con cariño.","There's no sign against microbuses either. A little push, Chispa. With love."
+STORY_ESTORBOS_GOAL_1,Ve a la calle del baile,Go to the baile street
+STORY_ESTORBOS_4,"¡Ahí están! Éntrales con vuelo, que tienen el sueño pesado.","There they are! Take a run-up, they're heavy sleepers."
+STORY_ESTORBOS_GOAL_2,Empuja las camionetas hasta que se vayan,Push the trucks until they leave
+STORY_ESTORBOS_5,¡Eso! Se fueron hasta sin desayunar.,That's it! They left without even having breakfast.
+STORY_ESTORBOS_6,Perdí cinco camionetas contra un microbús. No sé cómo se escribe eso en el reporte.,I lost five trucks to a microbús. I don't know how to put that in the report.
+STORY_ESTORBOS_7,"Póngale «bienvenido al barrio», licenciado. Y quédese, que sobró un tamal.","Write ""welcome to the barrio"", sir. And stay, there's a tamal left."
+STORY_ESTORBOS_LOSE,Ya se volvieron a dormir. Y yo que traía tamales para festejar.,They've gone back to sleep. And I'd brought tamales to celebrate.
+STORY_BANDERAS_TITLE,Una bandera por colonia,A Flag for Every Colonia
+STORY_BANDERAS_ABOUT,Las colonias donde ya te conocen quieren estar en el baile. Ve por las banderas de las tres que más te respetan.,The colonias that know you want to be at the baile. Fetch the flags of the three that respect you the most.
+STORY_BANDERAS_1,"Cuando llegamos, cada cuadra venía de otro pueblo: de Oaxaca, de Puebla, de Michoacán. Nos juntó el lodo.","When we came here, every block was from a different town: Oaxaca, Puebla, Michoacán. The mud brought us together."
+STORY_BANDERAS_2,Hoy que nos junte la música. Ve por las banderas de las colonias donde ya te conocen.,Today let the music do it. Go and get the flags of the colonias that already know you.
+STORY_BANDERAS_GOAL_1,Recoge las banderas de tus colonias,Pick up the flags of your colonias
+STORY_BANDERAS_3,"Las rotulé yo, una por una. Si alguna trae una falta de ortografía, esa no es mía.","I painted them myself, one by one. If one has a spelling mistake, that one isn't mine."
+STORY_BANDERAS_GOAL_2,Lleva las banderas al baile,Take the flags to the baile
+STORY_BANDERAS_4,Disculpe. ¿Podría llevar yo también una bandera? Es gris. Es la única que tengo.,Excuse me. Could I bring a flag as well? It is gray. It is the only one I have.
+STORY_BANDERAS_5,"Présteme esa bandera, licenciado. Con tantito rosa se compone.","Lend me that flag, sir. A touch of pink will fix it."
+STORY_BANDERAS_6,"Mira cuántas, Chispa. Y pensar que aquí no había ni pasto donde clavarlas.","Look how many, Chispa. And to think there wasn't even grass here to plant them in."
+STORY_BANDERAS_LOSE,"Se nos fue el viento, Chispa. Pero las banderas saben esperar.","We lost the wind, Chispa. But flags know how to wait."
+STORY_BAILE_TITLE,El baile,The Baile
+STORY_BAILE_ABOUT,"La tarima, la luz, el pozole, las banderas y toda la banda. Esta noche baila Neza, y el Sonido eres tú.","The stage, the lights, the pozole, the flags and the whole crew. Tonight Neza dances, and you are the sound system."
+STORY_BAILE_1,"Llegó la noche, Chispa. Ya viene toda Neza para acá, y nosotros todavía no llegamos.","Tonight's the night, Chispa. All of Neza is on its way, and we aren't even there yet."
+STORY_BAILE_2,Junta a los nuestros en caravana. Que la ciudad nos vea pasar.,Get our people together in a caravan. Let the city see us go by.
+STORY_BAILE_3,"Treinta y dos años en esta ruta, y es la primera vez que me arreglo para subirme a la combi.","Thirty-two years on this route, and it's the first time I've dressed up to get in the combi."
+STORY_BAILE_GOAL_1,Junta la caravana,Get the caravan together
+STORY_BAILE_4,"¡Vamos detrás de ti! Si se me cae una pieza, era de adorno.","We're right behind you! If a part falls off, it was only decoration."
+STORY_BAILE_GOAL_2,¡Todos al baile! Que no se apague el ambiente,Everybody to the baile! Keep the mood up
+STORY_BAILE_5,¡Ya se ven las luces! Nunca me había dado tanto gusto llegar en segundo lugar.,I can see the lights! I've never been so happy to come second.
+STORY_BAILE_6,"Sube la combi a la tarima, Chispa. Esta noche el Sonido eres tú.","Put the combi on the stage, Chispa. Tonight you're the sound system."
+STORY_BAILE_GOAL_3,Toca cada botón cuando llegue a su círculo,Hit each button when it reaches its circle
+STORY_BAILE_7,Buenas noches. Vengo de la ventanilla. Hoy no les falta ningún papel: les traigo el permiso. Permanente.,Good evening. I'm from the window. Today you're not missing any papers: I brought your permit. Permanent.
+STORY_BAILE_8,"Treinta y dos años esperando ese papel. Y mira, me vino a encontrar bailando.","Thirty-two years waiting for that piece of paper. And look, it found me dancing."
+STORY_BAILE_9,"Ya mandé mi renuncia. Por correo, muy formal. ¿Alguien me enseña el paso?","I have sent in my resignation. By email, very formal. Could someone teach me the step?"
+STORY_BAILE_10,Decían que aquí no había nada. Sí había: estábamos nosotros.,They used to say there was nothing here. There was: we were here.
+STORY_BAILE_11,"Un saludo para Chispa, y para toda la gente de Neza. ¡Que no pare la música!","This one's for Chispa, and for all the people of Neza. Don't stop the music!"
+STORY_BAILE_LOSE,"Se nos enfrió la pista, Chispa. Tómate un agua, y volvemos a conectar.","The dance floor went cold, Chispa. Have some water, and we'll plug in again."
+STORY_BAILE_CARD,"Fin de la historia. La ruta tiene permiso permanente y el microbús ya es tuyo. Gracias por manejar con nosotros. El barrio sigue abierto: quedan pasajes, estrellas y colonias por conocer.","The end of the story. The route has a permanent permit and the microbús is yours. Thank you for driving with us. The barrio stays open: there are fares, stars and colonias left to discover."

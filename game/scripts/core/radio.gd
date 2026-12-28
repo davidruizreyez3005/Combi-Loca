@@ -26,6 +26,12 @@ var is_busy := func() -> bool: return false
 
 ## Louder while El Sonido pushes.
 var boost := false
+## Another music plays, for example the one of the baile.
+var hushed := false:
+	set(value):
+		if value and not hushed:
+			_silence()
+		hushed = value
 var _station := {}
 var _music := AudioStreamPlayer.new()
 var _voice := AudioStreamPlayer.new()
@@ -104,7 +110,7 @@ func current_song() -> String:
 
 
 func _process(delta: float) -> void:
-	if not GameSettings.radio:
+	if not GameSettings.radio or hushed:
 		return
 	# The music goes down while the host or a passenger talks.
 	var quiet: bool = _voice.playing or is_busy.call()

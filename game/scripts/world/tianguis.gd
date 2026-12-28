@@ -66,6 +66,8 @@ var _city: CityMap
 var _player: ArcadeVehicle
 ## The market of each edge of today.
 var _today := {}
+## Streets that the story closes.
+var _also := []
 var _rows := {}
 var _close: Array[Stall] = []
 var _look := 0.0
@@ -96,6 +98,19 @@ static func is_covered(at: Vector2) -> bool:
 	return _covered.has(Vector2i(floori(at.x / PARKED_CELL), floori(at.y / PARKED_CELL)))
 
 
+static func _cover(covered: Dictionary, graph: RoadGraph, edge: int) -> void:
+	var line := graph.line_of(edge * 2)
+	var reach := graph.width[edge] * 0.5 + 0.6
+	for k in range(1, line.size()):
+		var steps := ceili(line[k - 1].distance_to(line[k]) / 2.0)
+		var side := line[k - 1].direction_to(line[k]).orthogonal()
+		for step in steps + 1:
+			var middle := line[k - 1].lerp(line[k], float(step) / maxi(steps, 1))
+			for part in 7:
+				var at := middle + side * reach * (part / 3.0 - 1.0)
+				covered[Vector2i(floori(at.x / PARKED_CELL), floori(at.y / PARKED_CELL))] = true
+
+
 ## Before the city is built: which streets are closed today.
 func prepare(graph: RoadGraph) -> void:
 	_graph = graph
@@ -108,18 +123,17 @@ func prepare(graph: RoadGraph) -> void:
 			continue
 		for edge in markets[i].edges:
 			_today[edge] = i
-			var line := graph.line_of(edge * 2)
-			var reach := graph.width[edge] * 0.5 + 0.6
-			for k in range(1, line.size()):
-				var steps := ceili(line[k - 1].distance_to(line[k]) / 2.0)
-				var side := line[k - 1].direction_to(line[k]).orthogonal()
-				for step in steps + 1:
-					var middle := line[k - 1].lerp(line[k], float(step) / maxi(steps, 1))
-					for part in 7:
-						var at := middle + side * reach * (part / 3.0 - 1.0)
-						covered[Vector2i(floori(at.x / PARKED_CELL), floori(at.y / PARKED_CELL))] = true
+			_cover(covered, graph, edge)
+	# Nobody parks where the baile will be.
+	_cover(covered, graph, Baile.edge_of(graph))
 	_covered = covered
-	graph.set_closed(_today.keys())
+	graph.set_closed(_today.keys() + _also)
+
+
+## The story needs a street for itself, or gives it back.
+func close_also(edges: Array) -> void:
+	_also = edges
+	_graph.set_closed(_today.keys() + _also)
 
 
 func setup(city: CityMap, player: ArcadeVehicle) -> void:

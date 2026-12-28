@@ -23,6 +23,9 @@ case "$MODE" in
   release-aab) PRESET="Android AAB"; FLAG=--export-release; OUT="neza-release.aab" ;;
   *) die "unknown mode: $MODE" ;;
 esac
+# Test builds let the player try missions that are not open yet.
+TEST_BUILD=false
+[ "$MODE" = debug ] || [ "$MODE" = fast ] && TEST_BUILD=true
 
 [ -x "$GODOT_BIN" ] && [ -x "$JAVA_HOME/bin/java" ] && [ -d "$BUILD_TOOLS_DIR" ] \
   || die "run tools/build/setup_toolchain.sh first"
@@ -69,8 +72,8 @@ sed -i -e "s|^version/code=.*|version/code=$VERSION_CODE|" \
   -e "s|^version/name=.*|version/name=\"$VERSION_NAME\"|" "$PRESETS_FILE"
 mkdir -p "$(dirname "$STAMP_FILE")"
 COMMIT="$(git -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || echo local)"
-printf '{"version": "%s", "code": %s, "commit": "%s", "date": "%s"}\n' \
-  "$VERSION_NAME" "$VERSION_CODE" "$COMMIT" "$(date -u +%F)" >"$STAMP_FILE"
+printf '{"version": "%s", "code": %s, "commit": "%s", "date": "%s", "test": %s}\n' \
+  "$VERSION_NAME" "$VERSION_CODE" "$COMMIT" "$(date -u +%F)" "$TEST_BUILD" >"$STAMP_FILE"
 
 rm -f "${BUILD_DIR:?}/${OUT:?}"
 run_godot --import

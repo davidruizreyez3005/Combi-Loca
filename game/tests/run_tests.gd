@@ -1,5 +1,6 @@
 extends SceneTree
-## Headless test runner. Groups: basics, driving, city, models, whole, fares, barrio, story, missions. Without a group it
+## Headless test runner. Groups: basics, driving, city, models, whole, fares, barrio, story,
+## missions, crew, yard, stage, baile. Without a group it
 ## runs all of them. Run it with tools/build/run_tests.sh, which also fails
 ## the build on script errors that would not change the exit code.
 
@@ -61,6 +62,10 @@ func _run() -> void:
 		await _test_story(["chispazo", "rotulos", "grua"], 3)
 	if runs.call("yard"):
 		await _test_story(["tocada", "arrancones", "faena", "banda"], 4)
+	if runs.call("stage"):
+		await _test_story(["tarima", "perifoneo", "planta"], 5)
+	if runs.call("baile"):
+		await _test_story(["olla", "estorbos", "banderas", "baile"], 6)
 	_check(_checks > 0, "some tests ran")
 	if _failures == 0:
 		print("ALL TESTS PASSED (%d checks)" % _checks)
@@ -1431,13 +1436,75 @@ func _test_story_data() -> void:
 			_check(known.call("STORY_" + (item.id as String).to_upper() + part), item.id + part)
 		_check(item.vehicle in VehicleSpec.IDS and data.places.has(item.at) and data.people.has(item.giver), item.id + " can start")
 		for step: Dictionary in item.steps:
-			lines += step.get("lines", [])
+			lines += step.get("lines", []) + step.get("shouts", [])
 			_check(known.call(step.goal), step.goal + " has a text")
 			_check((step.get("places", []) as Array).all(func(name: String) -> bool: return data.places.has(name)), step.goal + " has its places")
 			_check(step.get("riders", []).is_empty() and step.kind not in ["race", "gather"] or data.seats.has(item.vehicle), step.goal + " has seats")
 		for line: Array in lines:
 			_check(data.people.has(line[0]) and known.call(line[1]), "%s has a speaker and a text" % line[1])
 			_check(ResourceLoader.exists(StoryGame.VOICE_PATH % [(line[1] as String).to_lower(), data.people[line[0]].voice[0]]), "%s has a voice" % line[1])
+
+
+## What is new in act 3: a mission that is only tried, a street for the story, and the dance.
+func _test_baile(main: Node) -> void:
+	var story: StoryGame = main.story
+	var baile := story.baile
+	var car: ArcadeVehicle = main._vehicle
+	var street := Baile.edge_of(main.fares.graph)
+	_check(main.fares.graph.name_of(main.fares.graph.street[street]) == "Calle Monumento a la Revolución", "the baile has its street")
+	_check(baile.level == 0 and baile._parts.is_empty(), "an ordinary day has no stage")
+	_check(not story.is_open(story.find("baile")), "the baile is still closed")
+	var saved := SaveGame.story.duplicate()
+	var money := SaveGame.money
+	await main._start_mission("baile", true)
+	main.set_physics_process(false)
+	_check(baile.level == 4 and baile.friends.size() >= 5 and baile.friends[0].id in ["evolucion", "benito_juarez", "maravillas"], "the colonias that know the player come to the baile (%s)" % ", ".join(baile.friends.map(func(one: Colonias.Colonia) -> String: return one.id)))
+	var behind := baile.global_transform * Vector3(0, 0, -25)
+	var front := story.place("stage").at
+	var way: float = main.fares.graph.remaining(main.fares.graph.trip_to(Vector2(front.x, front.z)), main.fares.graph.nearest(Vector2(behind.x, behind.z)))
+	_check(way > 150.0 and way < 5000.0, "the way to the baile goes around the stage (%.0f m)" % way)
+	for i in 60 * 40:
+		await physics_frame
+		story._hud.be_quiet()
+		story._queue.clear()
+		if story.state == StoryGame.State.STEP:
+			break
+	_check(main.traffic.cars.all(func(other: Traffic.Car) -> bool: return other.guest or main.fares.graph.nearest(other.at).edge != street), "no traffic on the street of the baile")
+	for i in 3:
+		story._pick_up(story._left[0])
+		await physics_frame
+	_check(story.step_number == 1 and story._friends.size() == 3 and story._friends.all(func(friend: Array) -> bool: return friend[3]), "three friends join the caravan")
+	for i in 60 * 6:
+		await physics_frame
+	_check(story._friends.filter(func(friend: Array) -> bool: return friend[0] != null).size() >= 2, "and drive with the player")
+	story._next_step()
+	_check(baile.dancing and car.freeze and story._friends.is_empty() and main.radio.hushed, "the combi goes up on the stage")
+	# Nobody touches a button.
+	for i in 60 * 60:
+		await physics_frame
+		if not baile.dancing:
+			break
+	_check(story.reason == "STORY_FAIL_QUIET" and baile.time > 12.0, "without music the people go home (after %.0f s)" % baile.time)
+	story.abandon()
+	await physics_frame
+	_check(not car.freeze and not main.radio.hushed and baile.level == 0 and main.get_viewport().get_camera_3d() == main._camera, "and the player drives again")
+	_check(SaveGame.story == saved and SaveGame.money == money, "trying a mission saves nothing")
+	# The notes: right on the beat, a bit late, and the wrong button.
+	baile.start_dance()
+	baile.set_process(false)
+	var note := baile.notes[0]
+	baile.time = note.at + 0.02
+	_check(baile.press((note.lane + 1) % 3) <= 0 and note.grade == -1, "the wrong button hits nothing")
+	_check(baile.press(note.lane) == 2 and baile.combo == 1, "right on the beat")
+	note = baile.notes[1]
+	baile.time = note.at + 0.2
+	_check(baile.press(note.lane) == 1, "a bit late still counts")
+	baile.set_process(true)
+	story.abandon()
+	baile.close()
+	_check(absf(baile._song.stream.get_length() - baile._end) < 4.0, "the notes are as long as the song")
+	for colonia: Colonias.Colonia in main.respeto.colonias.all:
+		_check(ResourceLoader.exists(Baile.CHEER_PATH % colonia.id), "a greeting for " + colonia.name)
 
 
 ## What is new in act 2: the signs, the tow trucks and the man who wants to be first.
@@ -1573,6 +1640,8 @@ func _test_story(ids: Array, part: int) -> void:
 		SaveGame.respeto = {"evolucion": 400, "benito_juarez": 400, "maravillas": 400}
 		if part == 3:
 			await _test_crew(main)
+		if part == 6:
+			await _test_baile(main)
 	else:
 		for id: String in ["bici", "pastel", "gas"]:
 			SaveGame.story.append(id)
@@ -1625,8 +1694,12 @@ func _test_story(ids: Array, part: int) -> void:
 		_check(story.next.id == "chispazo" and story.next.act == 1, "act 1 is complete, and act 2 begins")
 	elif part == 3:
 		_check("taxi" in SaveGame.garage, "the taxi stays with the player")
-	else:
-		_check(story.next.is_empty() and story.giver == null, "act 2 is complete")
+	elif part == 4:
+		_check(story.next.id == "tarima" and story.next.act == 2, "act 2 is complete, and act 3 begins")
+	elif part == 6:
+		_check(story.next.is_empty() and story.giver == null, "the story is complete")
+		_check("microbus" in SaveGame.garage, "the microbús stays with the player")
+		_check(car.global_position.distance_to(story.baile.global_position) < 60.0 and not car.freeze and story.baile._night_wanted == 0.0, "after the baile it is an ordinary day in the same street")
 	SaveGame.story = []
 	main.queue_free()
 	await process_frame

@@ -99,7 +99,14 @@ func _process(delta: float) -> void:
 	_refresh = 0.1
 	var running := story.state == StoryGame.State.STEP
 	_clock.visible = running and story.clock > 0.0
-	_goal.visible = running
+	var dancing: bool = running and story.step.kind == "dance"
+	# Only until the first notes: then the stage needs the space.
+	_goal.visible = running and not (dancing and story.baile.time > 4.5)
+	var top := UiStyle.safe_margins(get_viewport()).y
+	_goal.position.y = top + (40.0 if dancing else 96.0)
+	_back.position.y = top + (8.0 if dancing else 136.0)
+	_bar.position.y = _back.position.y + 4.0
+	_meter_name.position.y = _back.position.y - 2.0
 	_news.visible = _news_left > 0.0
 	_hint.visible = story._fares.beacon != Vector3.INF and not story.is_active() and story._fares.ride == null
 	if _hint.visible:
@@ -120,7 +127,7 @@ func goal_text() -> String:
 	var need := int(story.step.get("need", story._plans[story.step_number].places.size()))
 	match story.step.kind:
 		"race": out = tr("STORY_SCORE") % [story.count, story.rival_count]
-		"tricks", "gather", "paint": out += "  ·  %d/%d" % [story.count, need]
+		"tricks", "gather", "paint", "announce", "shove": out += "  ·  %d/%d" % [story.count, need]
 	if story._fares.errand != null:
 		out += "  ·  " + FareHud.distance_text(story._fares.meters_left)
 	if story.step.has("racer"):

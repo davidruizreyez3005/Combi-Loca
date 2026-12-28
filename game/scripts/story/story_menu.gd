@@ -4,6 +4,8 @@ extends Control
 
 ## Go to the person who gives this mission.
 signal chosen(id: String)
+## Play a mission that is not open yet, without saving. Only in test builds.
+signal tried(id: String)
 signal quit_pressed
 signal closed
 
@@ -128,7 +130,10 @@ func pick(id: String) -> void:
 		_need.text = ""
 		return
 	_go.text = tr("STORY_AGAIN" if done else "STORY_GO")
-	_go.visible = _story.is_open(item)
+	var may_try := not _story.is_open(item) and BuildInfo.is_test()
+	_go.visible = _story.is_open(item) or may_try
+	if may_try:
+		_go.text = tr("STORY_TRY")
 	if done:
 		_need.text = ""
 	elif id != _story.next.get("id", ""):
@@ -136,11 +141,15 @@ func pick(id: String) -> void:
 	else:
 		var need := need_text(_story, item)
 		_need.text = need if need != "" else tr("STORY_FREE")
+	if may_try:
+		_need.text += "\n" + tr("STORY_TRY_NOTE")
 
 
 func _act() -> void:
 	if _story.is_active():
 		quit_pressed.emit()
+	elif not _story.is_open(_story.find(picked)):
+		tried.emit(picked)
 	else:
 		chosen.emit(picked)
 

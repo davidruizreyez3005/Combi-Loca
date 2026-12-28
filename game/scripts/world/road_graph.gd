@@ -58,6 +58,9 @@ var places := PackedFloat32Array()
 
 ## 1 for a street that has a tianguis today.
 var closed := PackedByteArray()
+## A street with something across it that nobody can pass, and where on the street it stands.
+var wall_edge := -1
+var wall_along := 0.0
 ## What a meter of each street costs on a route.
 var effort := PackedFloat32Array()
 
@@ -280,9 +283,9 @@ func trip_to(target: Vector2, most := INF) -> Trip:
 	var each := effort[edge]
 	# Waves of 20 m: the closest crossings first.
 	var waves := {}
-	if ahead[edge] > 0:
+	if ahead[edge] > 0 and not (edge == wall_edge and trip.spot.along > wall_along):
 		_reach(trip, waves, from[edge], trip.spot.along * each)
-	if back[edge] > 0:
+	if back[edge] > 0 and not (edge == wall_edge and trip.spot.along < wall_along):
 		_reach(trip, waves, to[edge], (length[edge] - trip.spot.along) * each)
 	var wave := 0
 	var empty := 0
@@ -299,7 +302,7 @@ func trip_to(target: Vector2, most := INF) -> Trip:
 			for i in range(_ways_start[node], _ways_start[node + 1]):
 				var way := _ways[i]
 				# This way leaves the crossing, so the other direction arrives.
-				if lanes(way ^ 1) > 0:
+				if lanes(way ^ 1) > 0 and way / 2 != wall_edge:
 					_reach(trip, waves, end_of(way), here + length[way / 2] * effort[way / 2])
 	return trip
 
@@ -322,7 +325,9 @@ func _remaining_on(trip: Trip, spot: Spot, way: int) -> float:
 	var each := effort[edge]
 	var left := length[edge] - spot.along if way % 2 == 0 else spot.along
 	var out := left * each + trip.cost[end_of(way)]
-	if edge == trip.spot.edge:
+	if edge == wall_edge and (spot.along < wall_along) == (way % 2 == 0):
+		out = INF
+	if edge == trip.spot.edge and not (edge == wall_edge and (spot.along < wall_along) != (trip.spot.along < wall_along)):
 		var straight := trip.spot.along - spot.along if way % 2 == 0 else spot.along - trip.spot.along
 		if straight >= 0.0:
 			out = minf(out, straight * each)
@@ -380,7 +385,9 @@ func next_way(trip: Trip, node: int) -> int:
 			continue
 		var edge := way / 2
 		var cost: float = trip.cost[end_of(way)] + length[edge] * effort[edge]
-		if edge == trip.spot.edge:
+		if edge == wall_edge:
+			cost = INF
+		if edge == trip.spot.edge and not (edge == wall_edge and (way % 2 == 0) != (trip.spot.along < wall_along)):
 			cost = minf(cost, (trip.spot.along if way % 2 == 0 else length[edge] - trip.spot.along) * effort[edge])
 		if cost < cheapest:
 			cheapest = cost

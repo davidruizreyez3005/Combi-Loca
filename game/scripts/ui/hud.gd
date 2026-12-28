@@ -102,6 +102,13 @@ func _layout() -> void:
 	_state.position = Vector2(area.x * 0.5 - 200, area.y * 0.16)
 
 
+## On the stage nobody needs the speed or the radio.
+func show_driving(seen: bool) -> void:
+	for node: Control in [_speed, _revs, _map, _street]:
+		node.visible = seen
+	_radio.visible = seen and not GameSettings.practice
+
+
 ## The seconds that are left with a borrowed vehicle.
 func show_trial(seconds: float) -> void:
 	var whole := ceili(seconds)

@@ -165,10 +165,12 @@ func send_to(goal: Vector3, turn: float, trip: RoadGraph.Trip) -> void:
 	_start_course()
 
 
-## The errand is a vehicle that moves.
-func move_errand(at: Vector3) -> void:
+## The errand is a vehicle that moves. The arrow points at it, or along the streets to it.
+func move_errand(at: Vector3, direct := true) -> void:
 	errand.goal = at
 	_goal_marker.position = at
+	if not direct:
+		return
 	_aim = at
 	meters_left = _vehicle.global_position.distance_to(at)
 

@@ -35,6 +35,7 @@ var postcards: Postcards
 var barrio_hud: BarrioHud
 var story: StoryGame
 var story_hud: StoryHud
+var dance_hud: DanceHud
 var _story_menu: StoryMenu
 var _card: MissionCard
 ## Seconds left with a vehicle that is only borrowed.
@@ -196,7 +197,15 @@ func _start_story() -> void:
 	story = StoryGame.new()
 	add_child(story)
 	story.change_vehicle = _drive
-	story.setup(fares, traffic, _vehicle, respeto, fare_hud)
+	story.close_streets = func(edges: Array) -> void:
+		fares.finish_search()
+		tianguis.close_also(edges)
+	story.setup(fares, traffic, _vehicle, respeto, fare_hud, _world)
+	dance_hud = DanceHud.new()
+	$UI.add_child(dance_hud)
+	$UI.move_child(dance_hud, fare_hud.get_index())
+	dance_hud.setup(story.baile)
+	story.dance_changed.connect(_on_dance_changed)
 	story_hud = StoryHud.new()
 	$UI.add_child(story_hud)
 	$UI.move_child(story_hud, fare_hud.get_index() + 1)
@@ -222,7 +231,7 @@ func _process(_delta: float) -> void:
 	if sky != null:
 		sky.global_position = _camera.global_position
 	if fares != null:
-		_visual.beat = fares.sonido.beat
+		_visual.beat = maxf(fares.sonido.beat, story.baile.beat * 0.8)
 		radio.boost = fares.sonido.active
 
 
@@ -235,7 +244,7 @@ func _physics_process(_delta: float) -> void:
 	# On a roof, or on its side: no wheel on the street and no way out.
 	if _vehicle.air_time > 2.2 and _vehicle.linear_velocity.length() < 3.0:
 		_recover()
-	if _test != null:
+	if _test != null or is_on_stage():
 		return
 	if trial > 0.0:
 		trial = maxf(trial - _delta, 0.0)
@@ -302,6 +311,23 @@ func _notification(what: int) -> void:
 		_set_paused(true)
 
 
+## The combi stands between the speakers, and the camera looks at it from the crowd.
+func is_on_stage() -> bool:
+	return story != null and story.baile.is_on_stage()
+
+
+func _on_dance_changed() -> void:
+	var up := is_on_stage()
+	_touch.release_all()
+	_touch.visible = not up and not get_tree().paused
+	barrio_hud.visible = _touch.visible
+	_hud.show_driving(not up)
+	radio.hushed = up
+	if not up:
+		_camera.make_current()
+		_camera.snap()
+
+
 func _set_paused(paused: bool) -> void:
 	if _viewer != null or _places != null or _map != null or _results != null or _garage != null or _story_menu != null or _card != null:
 		return
@@ -314,11 +340,11 @@ func _set_paused(paused: bool) -> void:
 	if paused and _test != null:
 		_test.stop()
 	_touch.release_all()
-	_touch.visible = not paused
+	_touch.visible = not paused and not is_on_stage()
 	_hud.visible = not paused
 	if fare_hud != null:
 		fare_hud.visible = not paused
-		barrio_hud.visible = not paused
+		barrio_hud.visible = not paused and not is_on_stage()
 		story_hud.visible = not paused
 	get_tree().paused = paused
 	if fares != null and paused:
@@ -330,6 +356,9 @@ func _set_paused(paused: bool) -> void:
 
 
 func _recover() -> void:
+	if is_on_stage():
+		_set_paused(false)
+		return
 	_vehicle.recover()
 	_camera.snap()
 	_set_paused(false)
@@ -492,6 +521,9 @@ func _open_story() -> void:
 	_story_menu.chosen.connect(func(id: String) -> void:
 		_drop_story_menu()
 		await _start_mission(id))
+	_story_menu.tried.connect(func(id: String) -> void:
+		_drop_story_menu()
+		await _start_mission(id, true))
 
 
 func _drop_story_menu() -> void:
@@ -505,10 +537,13 @@ func _close_story() -> void:
 
 
 ## Next to the person who gives the mission.
-func _start_mission(id: String) -> void:
+func _start_mission(id: String, only_try := false) -> void:
+	story.abandon()
+	# Before the ramps and the buckets look for a street.
+	story.prepare_street(story.find(id))
 	await move_to(story.pose_at(story.place(story.find(id).at)), true)
 	_set_paused(false)
-	story.begin(id)
+	story.begin(id, only_try)
 
 
 func _show_card(_mission: Dictionary, won: bool, pay: Dictionary) -> void:
@@ -520,8 +555,9 @@ func _show_card(_mission: Dictionary, won: bool, pay: Dictionary) -> void:
 	_card.closed.connect(_close_card)
 	_card.retry_pressed.connect(func() -> void:
 		var id: String = story.mission.id
+		var only_try := story.trying
 		_drop_card()
-		await _start_mission(id))
+		await _start_mission(id, only_try))
 
 
 func _drop_card() -> void:
@@ -588,5 +624,8 @@ func _close_viewer() -> void:
 	_viewer = null
 	_world.show()
 	_vehicle.show()
-	_camera.make_current()
+	if is_on_stage():
+		story.baile.look()
+	else:
+		_camera.make_current()
 	_menu.open()

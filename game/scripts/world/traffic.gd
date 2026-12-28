@@ -254,7 +254,7 @@ func _physics_process(delta: float) -> void:
 		_meet_player(car, step)
 		_show(car)
 		_place_shadow(i, car)
-	_shadows.visible_instance_count = cars.size()
+	_shadows.visible_instance_count = mini(cars.size(), _shadows.instance_count)
 	_lamp_wait -= delta
 	if _lamp_wait <= 0.0:
 		_lamp_wait = 0.2
@@ -854,7 +854,8 @@ func _make_shadows() -> void:
 	plane.size = Vector2(1, 1)
 	_shadows.transform_format = MultiMesh.TRANSFORM_3D
 	_shadows.mesh = plane
-	_shadows.instance_count = int(_data.cars_on_high) + 2
+	# Some more for the story.
+	_shadows.instance_count = int(_data.cars_on_high) + 10
 	_shadows.visible_instance_count = 0
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = _shadows

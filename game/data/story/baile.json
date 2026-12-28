@@ -1,0 +1,14 @@
+{
+	"note": "The song of the baile. Every text is one bar of eight half beats: P is PITO, S is SONIDO, D is DERRAPE, and a point is a rest. 'cheers' are the bars where a colonia is greeted. The song is made by tools/audio/make_radio.py with the same tempo.",
+	"song": "baile",
+	"tempo": 102,
+	"bars": [
+		"........", "........", "P...S...", "D...S...",
+		"P...S...", "D...S...", "P.P.S...", "D.D.S...", "P...S.S.", "D...S.S.", "P.S.D...", "D.S.P...",
+		"P.S.P.S.", "D.S.D...", "P.S.P.S.", "DD..S...", "P.P.D.D.", "S.S.P...", "P.S.D.S.", "SS..D...",
+		"S.......", "S...S...", "P.P.P.P.", "DDD.S...",
+		"P.S.D.S.", "P.S.D...", "PP..S.S.", "DD..S.S.", "P.S.P.D.", "S.S.D...", "PP..DD..", "P.S.SS..",
+		"S......."
+	],
+	"cheers": [1, 5, 9, 13, 17, 20, 25, 29]
+}

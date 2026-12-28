@@ -4,7 +4,7 @@ An arcade driving game set in the real streets of Ciudad Nezahualcóyotl.
 Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
 **Now:** pick up passengers, beat the clock and earn tips with style, in the traffic of the whole
-municipality, with six radio stations of our own. Play the fourteen missions of acts 1 and 2 of the story. Drive five vehicles
+municipality, with six radio stations of our own. Play the whole story: 21 missions in three acts. Drive five vehicles
 on every mapped street of Neza, earn the respeto of 60 real colonias, cross 60 real tianguis on their real day,
 and collect the postcards of 32 landmarks. The pause menu also has the practice block and a viewer with every model. About 600 real businesses and public places
 stand where the map has them, with parody names such as Banco Maya, Xoox and Pemás.
@@ -51,14 +51,23 @@ Act 1, *La concesión*: Doña Cuca's route is about to lose its permit. You are 
 Act 2, *La banda*: you put a crew together (a mechanic, a sign painter, a rock host), and Movibién pushes back with
 gray paint, tow trucks and El Veloz.
 
+Act 3, *El baile*: plank by plank and bulb by bulb, the barrio builds the biggest baile in Neza on Calle Monumento a la
+Revolución. What you bring stays on the street from one mission to the next, and the colonias where you have the most
+respeto send their flags. At the end your vehicle is on the stage, and you play the cumbia: three lanes, three buttons
+(**PITO**, **SONIDO**, **DERRAPE**). The whole left, middle and right of the screen work as buttons. On a keyboard or a
+gamepad they are the same buttons as in the street.
+
 - The next person of the story waits in a pink ring. The map marks the place with a star. Stop there to start.
 - **Historia** in the pause menu shows all the chapters, what each one still needs, and a button to go straight there.
   Missions you finished can be played again for part of the pay.
 - Every mission brings its own vehicle. Some need stars of respeto or money first, so carry passengers in between.
 - If it goes wrong, try again right away or later. You never lose anything.
+- **Only in test builds:** *Probar ahora* starts a mission that is not open yet, to look at it. Nothing is saved, and you
+  get no money, respeto or stars for it. A release build does not have this button.
 
 The missions are in [game/data/story](game/data/story), one file for each act: people, places, vehicles, pay and `slack`,
-which is how much time there is. The lines are the `STORY_...` rows of the text file.
+which is how much time there is. The lines are the `STORY_...` rows of the text file. The notes of the dance are in
+[baile.json](game/data/story/baile.json), one short text for each bar of the song.
 
 ## Radio
 

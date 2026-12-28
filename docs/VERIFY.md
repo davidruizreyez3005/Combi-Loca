@@ -78,6 +78,9 @@ All people, businesses and the company Movibién are invented. The street corner
 - **Permits:** what is the office for a route permit really called, and do people go to the Palacio for it? The game only says "la ventanilla".
 - **Slang:** the `STORY_...` lines in `strings.csv` need your ear most of all.
 - **The garden** of the faena, the rooftop, the workshop and the yard of act 2 are invented places on real corners. Is there a real garden that neighbors fixed themselves?
+- **The baile of act 3** is on Calle Monumento a la Revolución, a real street of the map in Evolución. The party there is invented: I found no source for a baile on that block. Where would a really big baile be in Neza?
+- **The greetings** use the names of the colonias in the directory of INEGI. Do people say them like that, for example "Metropolitana Segunda Sección"?
+- **"Decían que aquí no había nada"** and Don Nacho's lines about people from Oaxaca, Puebla and Michoacán, the mud, the shared water and the cables on the pole: is that how the old neighbors tell it?
 - **Faena:** do people in Neza call the community work on Sundays that?
 
 ## Radio

@@ -42,8 +42,8 @@ PEOPLE_OUT = ROOT / "game/assets/audio/voices"
 SHOUTS_OUT = Path(__file__).resolve().parent / "shouts"
 
 # How to say things that are not written the way they sound.
-NUMBERS = {"57": "cincuenta y siete", "88": "ochenta y ocho", "101": "ciento uno", "104": "ciento cuatro", "92": "noventa y dos", "1210": "mil doscientos diez", "3000": "tres mil"}
-SAY = [("MC ", "eme ce "), ("slam", "eslam"), ("fanzines", "fánsins"), ("Crew", "Cru"), ("Lírika", "Lírica"), ("high energy", "jai énerlli"), ("manche", "manche"), ("Ámonos", "Ámonos"), ("Strike", "Estráic"), ("Mamááá", "Mamáaa"), ("...", ",")]
+NUMBERS = {"57": "cincuenta y siete", "88": "ochenta y ocho", "101": "ciento uno", "104": "ciento cuatro", "92": "noventa y dos", "1210": "mil doscientos diez", "3000": "tres mil", "1857": "mil ochocientos cincuenta y siete"}
+SAY = [("1a ", "primera "), ("2a ", "segunda "), ("3a ", "tercera "), ("«", ""), ("»", ""), ("MC ", "eme ce "), ("slam", "eslam"), ("fanzines", "fánsins"), ("Crew", "Cru"), ("Lírika", "Lírica"), ("high energy", "jai énerlli"), ("manche", "manche"), ("Ámonos", "Ámonos"), ("Strike", "Estráic"), ("Mamááá", "Mamáaa"), ("...", ",")]
 
 # Over the drums of the songs, and for the jingle. Nobody needs to read these.
 OWN = {"line_bye_abuelita": "f", "line_bye_mama": "f", "line_bye_quinceanera": "f", "line_bye_tamalero": "m", "line_bye_sonidero": "m", "line_bye_luchador": "m"}
@@ -82,6 +82,8 @@ SHOUT = "asetrate={rate}*0.97,aresample=44100,highpass=f=160,equalizer=f=2600:t=
 STUDIO = "asetrate={rate}*{pitch},aresample=44100,atempo={back},highpass=f=120,equalizer=f=200:t=q:w=1:g=3,equalizer=f=3000:t=q:w=1:g=5,acompressor=threshold=-24dB:ratio=5:attack=4:release=90:makeup=7dB,alimiter=limit=0.85:level=false,apad=pad_dur=0.15"
 KITCHEN = STUDIO + ",highpass=f=280,lowpass=f=4200"
 CROWD = "asetrate={rate}*{pitch},aresample=44100,atempo={back},highpass=f=200,chorus=0.7:0.9:35|55|80|110:0.6|0.6|0.5|0.4:0.4|0.7|0.5|0.6:2|2.6|1.7|3,acompressor=threshold=-24dB:ratio=5:attack=3:release=80:makeup=8dB"
+# A loudspeaker on the roof of a combi.
+HORN = "aresample=32000,highpass=f=420,lowpass=f=3600,equalizer=f=1700:t=q:w=1:g=8,acompressor=threshold=-28dB:ratio=8:attack=2:release=60:makeup=10dB,aecho=0.8:0.5:85|190:0.3|0.16,alimiter=limit=0.88:level=false"
 PERSON = "aresample=32000,highpass=f=170,equalizer=f=2800:t=q:w=1:g=5,acompressor=threshold=-24dB:ratio=5:attack=3:release=80:makeup=8dB,alimiter=limit=0.88:level=false"
 
 
@@ -93,14 +95,14 @@ def lines():
 def story_lines():
     """Every line of the story, and whether a woman or a man says it."""
     found, people = {}, {}
-    for path in sorted(STORY.glob("*.json")):
+    for path in sorted(STORY.glob("act*.json")):
         act = json.loads(path.read_text(encoding="utf8"))
         # Act 2 also uses the people of act 1.
         people.update(act["people"])
         for mission in act["missions"]:
             lines = [*mission["intro"], *mission["outro"], mission["lose"]]
             for step in mission["steps"]:
-                lines += step.get("lines", [])
+                lines += step.get("lines", []) + step.get("shouts", [])
                 if "runner" in step:
                     found[step["runner"]["shout"]] = "m"
             found.update({key: people[who]["voice"][0] for who, key in lines})
@@ -221,10 +223,14 @@ def main():
         for number, words in song["lines"].items():
             singer = cast[song.get("voices", {}).get(number, song["voice"])]
             jobs.append((singer, words, SHOUTS_OUT / ("_".join(part for part in ("song", name, number) if part) + ".wav"), singer.effect(CROWD if name == "gang" else STUDIO)))
+    # The one on the stage greets every colonia that takes part in the baile.
+    colonias = json.loads((ROOT / "game/data/world/neza/colonias.json").read_text(encoding="utf8"))["colonias"]
+    for number, colonia in enumerate(colonias):
+        jobs.append((man, text[f"BAILE_SALUDO_{number % 3 + 1}"] % colonia["name"], PEOPLE_OUT / f"saludo_{colonia['id']}.ogg", SHOUT.replace("*0.97", "")))
     for key, letter in story_lines().items():
         # Two hosts of the radio also appear in person.
-        who = {"m": man, "f": woman, "r": cast["rockero"], "p": cast["punk"]}[letter]
-        jobs.append((who, text[key], PEOPLE_OUT / f"{key.lower()}_{letter}.ogg", PERSON if letter in "mf" else who.effect(STUDIO)))
+        who = {"m": man, "f": woman, "r": cast["rockero"], "p": cast["punk"], "b": woman}[letter]
+        jobs.append((who, text[key], PEOPLE_OUT / f"{key.lower()}_{letter}.ogg", HORN if letter == "b" else PERSON if letter in "mf" else who.effect(STUDIO)))
     for key, words in text.items():
         if key.startswith(("RADIO_POLVAREDA_LINE", "RADIO_POLVAREDA_SONG")):
             jobs.append((host, words, HOST_OUT / f"{key.lower()}.ogg", HOST))
