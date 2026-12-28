@@ -31,6 +31,7 @@ var ramps: Ramps
 var radio: Radio
 var respeto: Respeto
 var tianguis: Tianguis
+var rain: Rain
 var postcards: Postcards
 var barrio_hud: BarrioHud
 var story: StoryGame
@@ -181,6 +182,7 @@ func _start_fares(roads: RoadGraph) -> void:
 	shouts.setup(tianguis, _vehicle)
 	_hud.fares = fares
 	_start_story()
+	_start_rain()
 	radio = Radio.new()
 	add_child(radio)
 	radio.is_busy = fare_hud.talking
@@ -191,6 +193,28 @@ func _start_fares(roads: RoadGraph) -> void:
 			var name := tr(Radio.name_key(id))
 			barrio_hud.tell(name.get_slice(" · ", 0), tr(Radio.name_key(id) + "_KIND"), -1, UiStyle.TEAL.lightened(0.45), true))
 	radio.spoke.connect(func(who: String, key: String) -> void: fare_hud.say(who, key))
+
+
+func _start_rain() -> void:
+	rain = Rain.new()
+	add_child(rain)
+	# The missions were made for dry streets, and the numbers of the phone test too.
+	rain.is_held = func() -> bool: return story.is_active() or _test != null
+	rain.flooded_changed.connect(func(depths: Dictionary) -> void:
+		fares.finish_search()
+		fares.graph.set_flooded(depths)
+		fares.find_detour())
+	rain.setup(_vehicle, _camera)
+	rain.began.connect(func() -> void: barrio_hud.tell(tr("RAIN_BEGAN"), tr("RAIN_BEGAN_HINT"), -1, Color("9fd8ff")))
+	rain.ended.connect(func() -> void:
+		if not rain.is_held.call():
+			barrio_hud.tell(tr("RAIN_ENDED"), tr("RAIN_ENDED_HINT") if rain.water > 0.2 else "", -1, UiStyle.YELLOW, true))
+	rain.entered.connect(func(name: String, depth: float) -> void:
+		if name != "":
+			barrio_hud.tell(tr("FLOOD_NAME") % name, tr("FLOOD_HINT") % roundi(depth * 100.0), -1, Color("9fd8ff"), true))
+	rain.entered.connect(fares.on_flooded)
+	rain.splashed.connect(fares.on_splashed)
+	fares.rain = rain
 
 
 func _start_story() -> void:
@@ -433,6 +457,7 @@ func _start_test() -> void:
 	barrio_hud.hide()
 	story_hud.hide()
 	story.abandon()
+	rain.stop_now()
 	# The sharpness of the settings, also when the game lowered it before.
 	_pacer.may_change = false
 	GameSettings.apply(get_tree())
@@ -539,6 +564,7 @@ func _close_story() -> void:
 ## Next to the person who gives the mission.
 func _start_mission(id: String, only_try := false) -> void:
 	story.abandon()
+	rain.stop_now()
 	# Before the ramps and the buckets look for a street.
 	story.prepare_street(story.find(id))
 	await move_to(story.pose_at(story.place(story.find(id).at)), true)

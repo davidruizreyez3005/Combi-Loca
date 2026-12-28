@@ -81,6 +81,8 @@ var drift_hop := 0.0
 ## Seconds for the tires to let go and to bite again.
 var drift_enter_time := 0.0
 var drift_exit_time := 0.0
+## Meters of water in which it still drives well.
+var wade := 0.0
 var extra_gravity := 0.0
 var body_roll := 0.0
 var body_pitch := 0.0

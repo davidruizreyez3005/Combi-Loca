@@ -9,6 +9,7 @@ const TOON_SHADER: Shader = preload("res://shaders/toon.gdshader")
 const GROUND_SHADER: Shader = preload("res://shaders/ground.gdshader")
 const OUTLINE_SHADER: Shader = preload("res://shaders/outline.gdshader")
 const SHADOW_SHADER: Shader = preload("res://shaders/ground_shadow.gdshader")
+const WATER_SHADER: Shader = preload("res://shaders/water.gdshader")
 const SKY_SHADER: Shader = preload("res://shaders/sky.gdshader")
 
 ## Atlas areas in UV space. The layout is documented in tools/art/build_atlas.js.
@@ -33,12 +34,19 @@ const LIGHT := {
 	"shade_tint": [Color("a88bb8"), Color("544a94")], "fog_color": [HORIZON, Color("4a3a80")],
 	"horizon": [HORIZON, Color("5b4390")], "middle": [Color("ff9d8a"), Color("3a2f74")], "top": [Color("6f8fd8"), Color("1c1a48")],
 }
+## Under the clouds of the rainy season.
+const CLOUDS := {
+	"lit_tint": Color("cfd6ea"), "mid_tint": Color("aab0d2"), "shade_tint": Color("8086b6"), "fog_color": Color("98a2c4"),
+	"horizon": Color("98a2c4"), "middle": Color("7884b0"), "top": Color("515c8c"),
+}
 ## What stands in the light of the stage.
 const PARTY := {"lit_tint": Color("fff0d2"), "mid_tint": Color("eeb7c4"), "shade_tint": Color("b48ad0")}
 
 static var _materials := {}
 ## From 0, the usual afternoon, to 1.
 static var night := 0.0
+## From 0, dry, to 1, pouring.
+static var rain := 0.0
 
 
 static func _cell(x: float, y: float, width: float, height: float) -> Rect2:
@@ -128,8 +136,15 @@ static func set_night(amount: float) -> void:
 		_light(key)
 
 
+## The clouds come, and the streets get wet.
+static func set_rain(amount: float) -> void:
+	rain = amount
+	for key: String in _materials:
+		_light(key)
+
+
 static func sky_color() -> Color:
-	return (LIGHT.horizon[0] as Color).lerp(LIGHT.horizon[1], night)
+	return (LIGHT.horizon[0] as Color).lerp(CLOUDS.horizon, rain).lerp(LIGHT.horizon[1], night)
 
 
 static func _light(key: String) -> void:
@@ -143,9 +158,12 @@ static func _light(key: String) -> void:
 		elif PARTY.has(name) and key == "paint":
 			# The vehicles shine a little.
 			evening = evening.lerp(PARTY[name], 0.35)
-		material.set_shader_parameter(name, (LIGHT[name][0] as Color).lerp(evening, night))
+		material.set_shader_parameter(name, (LIGHT[name][0] as Color).lerp(CLOUDS[name], rain).lerp(evening, night))
 	if key == "sky":
 		material.set_shader_parameter("night", night)
+		material.set_shader_parameter("clouds", rain)
+	elif key == "ground":
+		material.set_shader_parameter("wet", rain)
 
 
 static func outline() -> ShaderMaterial:
@@ -165,6 +183,13 @@ static func sky() -> ShaderMaterial:
 		"horizon": HORIZON, "middle": Color("ff9d8a"), "top": Color("6f8fd8"),
 		"sun_direction": SUN.normalized(),
 	})
+
+
+## The flooded streets. "level" is how high the water stands, in meters.
+static func water() -> ShaderMaterial:
+	var material := _material("water", WATER_SHADER, {"horizon": HORIZON, "fog_color": HORIZON})
+	material.render_priority = 1
+	return material
 
 
 static func _toon(key: String, gloss: float) -> ShaderMaterial:

@@ -13,6 +13,9 @@ const CELL := 125.0
 const EFFORT := [1.0, 1.0, 1.0, 1.0, 1.0, 1.15, 1.4]
 ## Streets with a tianguis today: routes go around them when that is not much longer.
 const CLOSED_EFFORT := 2.6
+## More for each meter of water: 40 cm make a street 3 times as long. Whoever goes through
+## anyway may find a shortcut.
+const WATER_EFFORT := 5.0
 ## The streets of Neza run in two directions, 27 degrees off the compass.
 const GRID_TURN := deg_to_rad(27.0)
 const GREEN_TIME := 9.0
@@ -33,6 +36,8 @@ class Trip:
 	var spot: Spot
 	var target := Vector2.ZERO
 	var cost := PackedFloat32Array()
+	## The effort of the streets when this was measured. The rain changes it later.
+	var effort := PackedFloat32Array()
 
 var nodes := PackedVector2Array()
 var lights := PackedByteArray()
@@ -58,6 +63,8 @@ var places := PackedFloat32Array()
 
 ## 1 for a street that has a tianguis today.
 var closed := PackedByteArray()
+## Meters of water on each street, from the rain.
+var flooded := PackedFloat32Array()
 ## A street with something across it that nobody can pass, and where on the street it stands.
 var wall_edge := -1
 var wall_along := 0.0
@@ -129,12 +136,25 @@ func _add_edge(values: PackedFloat32Array, i: int) -> void:
 func set_closed(edges: Array) -> void:
 	closed.resize(kind.size())
 	closed.fill(0)
-	effort.resize(kind.size())
-	for edge in kind.size():
-		effort[edge] = EFFORT[kind[edge]]
 	for edge: int in edges:
 		closed[edge] = 1
-		effort[edge] *= CLOSED_EFFORT
+	_update_effort()
+
+
+## Meters of water by street, or nothing when it is dry. Again, nobody may be measuring a route.
+func set_flooded(depths: Dictionary) -> void:
+	flooded.resize(kind.size())
+	flooded.fill(0.0)
+	for edge: int in depths:
+		flooded[edge] = depths[edge]
+	_update_effort()
+
+
+func _update_effort() -> void:
+	flooded.resize(kind.size())
+	effort.resize(kind.size())
+	for edge in kind.size():
+		effort[edge] = EFFORT[kind[edge]] * (CLOSED_EFFORT if closed[edge] == 1 else 1.0) * (1.0 + WATER_EFFORT * flooded[edge])
 
 
 ## For every crossing, the ways that leave it, also those against the arrow.
@@ -274,13 +294,14 @@ func name_of(index: int) -> String:
 func trip_to(target: Vector2, most := INF) -> Trip:
 	var trip := Trip.new()
 	trip.target = target
+	trip.effort = effort
 	trip.spot = nearest(target)
 	trip.cost.resize(nodes.size())
 	trip.cost.fill(INF)
 	if trip.spot.edge < 0:
 		return trip
 	var edge := trip.spot.edge
-	var each := effort[edge]
+	var each := trip.effort[edge]
 	# Waves of 20 m: the closest crossings first.
 	var waves := {}
 	if ahead[edge] > 0 and not (edge == wall_edge and trip.spot.along > wall_along):
@@ -303,7 +324,7 @@ func trip_to(target: Vector2, most := INF) -> Trip:
 				var way := _ways[i]
 				# This way leaves the crossing, so the other direction arrives.
 				if lanes(way ^ 1) > 0 and way / 2 != wall_edge:
-					_reach(trip, waves, end_of(way), here + length[way / 2] * effort[way / 2])
+					_reach(trip, waves, end_of(way), here + length[way / 2] * trip.effort[way / 2])
 	return trip
 
 
@@ -322,7 +343,7 @@ func _remaining_on(trip: Trip, spot: Spot, way: int) -> float:
 	if spot.edge < 0 or lanes(way) == 0:
 		return INF
 	var edge := way / 2
-	var each := effort[edge]
+	var each := trip.effort[edge]
 	var left := length[edge] - spot.along if way % 2 == 0 else spot.along
 	var out := left * each + trip.cost[end_of(way)]
 	if edge == wall_edge and (spot.along < wall_along) == (way % 2 == 0):
@@ -384,11 +405,11 @@ func next_way(trip: Trip, node: int) -> int:
 		if lanes(way) == 0:
 			continue
 		var edge := way / 2
-		var cost: float = trip.cost[end_of(way)] + length[edge] * effort[edge]
+		var cost: float = trip.cost[end_of(way)] + length[edge] * trip.effort[edge]
 		if edge == wall_edge:
 			cost = INF
 		if edge == trip.spot.edge and not (edge == wall_edge and (way % 2 == 0) != (trip.spot.along < wall_along)):
-			cost = minf(cost, (trip.spot.along if way % 2 == 0 else length[edge] - trip.spot.along) * effort[edge])
+			cost = minf(cost, (trip.spot.along if way % 2 == 0 else length[edge] - trip.spot.along) * trip.effort[edge])
 		if cost < cheapest:
 			cheapest = cost
 			best = way

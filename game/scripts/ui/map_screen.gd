@@ -15,6 +15,7 @@ const STREETS_FROM := 0.055
 const NAMES_FROM := 0.42
 const FINGER := 46.0
 const TIANGUIS := Color("ff6f91")
+const FLOODED := Color("2f9bff")
 ## What a colonia looks like with 0 to 4 stars.
 const RESPETO := [Color("5a4168"), Color("6b4a63"), Color("86544f"), Color("a7653f"), Color("c98a2c")]
 const BORDER := Color("33203f")
@@ -228,6 +229,12 @@ func _add_streets() -> void:
 			edges.append_array(Array(market.edges))
 		if not edges.is_empty():
 			_add_layer(_to_mesh(_line_arrays(_graph, edges, 11.0)), 2.6, TIANGUIS)
+	if _fares != null and _fares.rain != null and _fares.rain.is_flooded():
+		_add_layer(_to_mesh(_line_arrays(_graph, _fares.rain.depths().keys(), 11.0)), 2.2, FLOODED)
+		var note := UiStyle.label(24, FLOODED.lightened(0.45))
+		note.text = tr("MAP_FLOODS")
+		note.position = _title.position + Vector2(0, 54)
+		add_child(note)
 	_update_view()
 
 

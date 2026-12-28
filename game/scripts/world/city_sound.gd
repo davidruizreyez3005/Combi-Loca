@@ -65,9 +65,9 @@ func _process(delta: float) -> void:
 		_look = 0.5
 		_green = clampf(_city.trees_near(at) / MANY_TREES, 0.0, 1.0)
 		_follow_music(_city.closest_source(at, "sound_wall", MUSIC_REACH))
-	# The birds are quiet when the engine is loud.
+	# The birds are quiet when the engine is loud, and in the rain.
 	var calm := 1.0 - 0.6 * clampf(absf(_vehicle.forward_speed) / 15.0, 0.0, 1.0)
-	var volume := linear_to_db(maxf(_green * calm * 0.16, 0.0005))
+	var volume := linear_to_db(maxf(_green * calm * 0.16 * (1.0 - Toon.rain), 0.0005))
 	_birds_volume = move_toward(_birds_volume, volume, delta * 24.0)
 	VehicleAudio.set_volume(_birds, _birds_volume)
 	_next -= delta

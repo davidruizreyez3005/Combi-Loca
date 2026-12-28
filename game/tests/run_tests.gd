@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless test runner. Groups: basics, driving, city, models, whole, fares, barrio, story,
-## missions, crew, yard, stage, baile. Without a group it
+## missions, crew, yard, stage, baile, rain. Without a group it
 ## runs all of them. Run it with tools/build/run_tests.sh, which also fails
 ## the build on script errors that would not change the exit code.
 
@@ -18,6 +18,8 @@ func _initialize() -> void:
 func _run() -> void:
 	# Mondays have tianguis too, and the result must not depend on the real day.
 	Calendar.set_day(1)
+	# The weather neither. The rain has its own group.
+	GameSettings.weather = Rain.Weather.DRY
 	var asked := OS.get_cmdline_user_args()
 	var runs := func(group: String) -> bool: return asked.is_empty() or group in asked
 	if runs.call("basics"):
@@ -66,6 +68,9 @@ func _run() -> void:
 		await _test_story(["tarima", "perifoneo", "planta"], 5)
 	if runs.call("baile"):
 		await _test_story(["olla", "estorbos", "banderas", "baile"], 6)
+	if runs.call("rain"):
+		_test_rain_data()
+		await _test_rain()
 	_check(_checks > 0, "some tests ran")
 	if _failures == 0:
 		print("ALL TESTS PASSED (%d checks)" % _checks)
@@ -1703,3 +1708,207 @@ func _test_story(ids: Array, part: int) -> void:
 	SaveGame.story = []
 	main.queue_free()
 	await process_frame
+
+
+func _test_rain_data() -> void:
+	var zones := Rain.load_zones()
+	_check(zones.size() == 14, "the 14 flood zones of the city atlas are on the map")
+	var graph := RoadGraph.load_file()
+	for zone in zones:
+		_check(zone.depth >= 0.2 and zone.depth <= 0.5, "%s: the depth is one of the atlas" % zone.name)
+		_check(not zone.edges.is_empty(), "%s has streets" % zone.name)
+		var lost := 0
+		for edge in zone.edges:
+			lost += int(not zone.box.grow(320.0).has_point(graph.points[graph.first[edge]]))
+		_check(lost == 0, "%s: its streets are there (%d are not)" % [zone.name, lost])
+		_check(Geometry2D.is_point_in_polygon(zone.middle, zone.outline), "%s has a middle" % zone.name)
+		var wide := Rain._offset(zone.outline, Rain.SHORE_OUT)
+		var narrow := Rain._offset(zone.outline, -Rain.SHORE_IN)
+		for i in zone.outline.size():
+			_check(not Geometry2D.is_point_in_polygon(wide[i], zone.outline), "%s: the shore begins outside" % zone.name)
+			_check(Geometry2D.is_point_in_polygon(narrow[i], zone.outline), "%s: and it ends inside" % zone.name)
+	for id: String in VehicleSpec.IDS:
+		_check(VehicleSpec.load_id(id).wade > 0.2, id + " can cross water")
+	_check(VehicleSpec.load_id("microbus").wade > VehicleSpec.load_id("combi").wade and VehicleSpec.load_id("combi").wade > VehicleSpec.load_id("taxi").wade,
+			"a tall vehicle goes better through water")
+
+
+## The best speed after some seconds on the longest street of a zone, inside of the zone.
+func _speed_on(main: Node, zone: Rain.Zone, edge: int, id: String) -> float:
+	var car: ArcadeVehicle = main._vehicle
+	car.change(VehicleSpec.load_id(id))
+	car.place(_pose_on(main.fares.graph, edge, 0.2))
+	car.throttle = 1.0
+	var best := 0.0
+	for i in 60 * 7:
+		await physics_frame
+		if Rain._shore(zone, Vector2(car.global_position.x, car.global_position.z)) == 1.0 and i > 60:
+			best = maxf(best, car.forward_speed)
+	car.throttle = 0.0
+	return best
+
+
+func _test_rain() -> void:
+	seed(6)
+	var main := await _start_game(false)
+	if main == null:
+		return
+	main.set_physics_process(false)
+	var rain: Rain = main.rain
+	var graph: RoadGraph = main.fares.graph
+	var car: ArcadeVehicle = main._vehicle
+	var zone: Rain.Zone = rain.zones[5]
+	var middle := Vector3(zone.middle.x, 0.0, zone.middle.y)
+	_check(zone.name == "Agua Azul", "the sixth zone is Agua Azul")
+	_check(rain.depth_at(middle) == 0.0 and car.wet == 0.0 and not rain._drops.visible, "without rain the streets are dry")
+	# The longest street of the zone, with and without water.
+	var edge := zone.edges[0]
+	for other in zone.edges:
+		if graph.length[other] > graph.length[edge]:
+			edge = other
+	await main.move_to(_pose_on(graph, edge, 0.2))
+	main.set_physics_process(false)
+	main.traffic.set_physics_process(false)
+	for guest in main.traffic.cars.duplicate():
+		main.traffic._remove(guest)
+	var dry := {}
+	for id: String in ["taxi", "combi", "microbus"]:
+		dry[id] = await _speed_on(main, zone, edge, id)
+	var before := graph.effort[edge]
+	rain.pour_now()
+	GameSettings.weather = Rain.Weather.POURING
+	_check(absf(rain.depth_at(middle) - zone.depth) < 0.01, "the water is as deep as the atlas says")
+	_check(rain.depth_at(middle + Vector3.UP * 1.5) == 0.0, "there is no water on a ramp")
+	_check(rain.depth_at(Vector3(zone.box.end.x + 50.0, 0, zone.middle.y)) == 0.0, "there is no water next to the zone")
+	var last := 0.0
+	var smooth := true
+	for i in 40:
+		var now := rain.depth_at(Vector3(lerpf(zone.box.position.x - 5.0, zone.middle.x, i / 39.0), 0, zone.middle.y))
+		smooth = smooth and now >= last - 0.001 and now - last < 0.25
+		last = now
+	_check(smooth and last > 0.3, "at the shore it gets deeper bit by bit")
+	_check(graph.flooded[edge] > 0.0 and graph.effort[edge] > before * 1.5, "routes would rather go around")
+	_check(rain.is_flooded() and rain.depths().size() > 500, "the map can show %d flooded streets" % rain.depths().size())
+	var waves := []
+	rain.splashed.connect(func(_at: Vector3, first: bool) -> void: waves.append(first))
+	var wet := {}
+	for id: String in ["taxi", "combi", "microbus"]:
+		wet[id] = await _speed_on(main, zone, edge, id)
+	print("Speeds dry and in the water: ", dry, " ", wet)
+	_check(wet.combi > 7.0 and wet.combi < dry.combi * 0.72, "water slows the combi down, but it gets through")
+	_check(wet.taxi > 5.0 and wet.taxi / dry.taxi < wet.microbus / dry.microbus, "the microbus does better than the taxi")
+	_check(waves.size() > 3 and waves.has(true) and waves.has(false), "fast through the water makes waves (%d)" % waves.size())
+	_check(car.wet > 0.9 and car.water > 0.1, "the vehicle knows about the water")
+	_check(rain._drops.visible and zone.surface.visible, "one can see rain and water")
+	_check(rain.zones.filter(func(z: Rain.Zone) -> bool: return z.surface.visible).size() <= 4, "far water is not drawn")
+	await _test_detour(main, zone)
+	_test_rain_pay(main)
+	# A mission begins: dry, but not in one second.
+	rain.is_held = func() -> bool: return true
+	for i in 60 * 14:
+		await physics_frame
+	_check(rain.fall == 0.0 and rain.water == 0.0 and graph.flooded[edge] == 0.0 and absf(graph.effort[edge] - before) < 0.001, "a mission gets dry streets")
+	rain.is_held = func() -> bool: return false
+	GameSettings.weather = Rain.Weather.SOMETIMES
+	rain.pouring = false
+	rain._wait = 0.5
+	var news := []
+	rain.began.connect(func() -> void: news.append("began"))
+	rain.ended.connect(func() -> void: news.append("ended"))
+	for i in 60 * 14:
+		await physics_frame
+	_check(rain.pouring and rain.water > 0.0, "sometimes it rains by itself")
+	rain._wait = 0.2
+	for i in 60:
+		await physics_frame
+	_check(news == ["began", "ended"], "and then it stops: %s" % [news])
+	GameSettings.weather = Rain.Weather.DRY
+	rain.stop_now()
+	_check(Toon.rain == 0.0, "the sun is back")
+	# The wet street makes the way to a stop longer.
+	var ways := []
+	for damp: float in [0.0, 1.0]:
+		car.change(VehicleSpec.load_id("combi"))
+		car.place(_pose_on(graph, edge, 0.2))
+		for i in 30:
+			await physics_frame
+		car.linear_velocity = -car.global_basis.z * 20.0
+		var from := car.global_position
+		car.brake = 1.0
+		for i in 60 * 3:
+			car.wet = damp
+			await physics_frame
+			if car.forward_speed < 0.6:
+				break
+		car.brake = 0.0
+		ways.append(car.global_position.distance_to(from))
+	_check(ways[1] > ways[0] * 1.1, "a wet street is slippery: %.1f m to stop, dry %.1f m" % [ways[1], ways[0]])
+	main.queue_free()
+	await process_frame
+
+
+## A passenger on board when the water comes: another way, and the time for it.
+func _test_detour(main: Node, zone: Rain.Zone) -> void:
+	var rain: Rain = main.rain
+	var fares: FareGame = main.fares
+	var graph := fares.graph
+	rain.stop_now()
+	var side := (zone.outline[2] - zone.outline[1]).normalized()
+	var from := graph.nearest(zone.middle - side * 450.0, 200.0)
+	var to := graph.nearest(zone.middle + side * 450.0, 200.0)
+	var wet_meters := func(trip: RoadGraph.Trip) -> float:
+		var sum := 0.0
+		var line := graph.route_points(trip, from, 6000.0)
+		for i in range(1, line.size()):
+			if Geometry2D.is_point_in_polygon(line[i].lerp(line[i - 1], 0.5), zone.outline):
+				sum += line[i].distance_to(line[i - 1])
+		return sum
+	var ride := FareGame.Ride.new()
+	ride.kind = "don"
+	ride.goal = Vector3(to.point.x, 0, to.point.y)
+	ride.trip = graph.trip_to(to.point)
+	ride.time = 100.0
+	ride.price = 40
+	var dry: float = wet_meters.call(ride.trip)
+	var old := ride.trip
+	var left := graph.remaining(old, from)
+	main._vehicle.place(Transform3D(Basis.IDENTITY, Vector3(from.point.x, 0.4, from.point.y)))
+	fares.ride = ride
+	fares.time_left = 100.0
+	rain.pour_now()
+	_check(absf(graph.remaining(old, from) - left) < 0.01, "a route that was measured before the rain stays right")
+	for i in 240:
+		await physics_frame
+		OS.delay_usec(500)
+		if ride.trip != old:
+			break
+	_check(ride.trip != old, "the water makes a new route")
+	var wet: float = wet_meters.call(ride.trip)
+	print("Meters through the water: %.0f before, %.0f after; clock %.1f" % [dry, wet, fares.time_left])
+	_check(dry > 100.0 and wet < dry * 0.6, "the new route avoids the water")
+	_check(fares.time_left > 100.0 - 4.5, "the clock gives time for it")
+	fares.reset()
+
+
+func _test_rain_pay(main: Node) -> void:
+	var fares: FareGame = main.fares
+	var graph := fares.graph
+	var here := Vector2(main._vehicle.global_position.x, main._vehicle.global_position.z)
+	var rows := graph.stops_near(here, 200.0)
+	_check(not rows.is_empty(), "there is a corner for a passenger")
+	if rows.is_empty():
+		return
+	var prices := []
+	for hard: float in [0.0, 1.0]:
+		main.rain.fall = hard
+		var person := FareGame.Ride.new()
+		person.kind = "don"
+		person.stop = Vector3(graph.stops[rows[0]], 0, graph.stops[rows[0] + 1])
+		person.goal = person.stop + Vector3(420, 0, 0)
+		person.trip = graph.trip_to(Vector2(person.goal.x, person.goal.z))
+		var many := fares.waiting.size()
+		fares._accept(person)
+		if fares.waiting.size() > many:
+			prices.append([person.price, person.time])
+	_check(prices.size() == 2 and prices[1][0] > prices[0][0] * 1.15 and prices[1][1] > prices[0][1], "in the rain they pay more and wait longer: %s" % [prices])
+	fares.reset()

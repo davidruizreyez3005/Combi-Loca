@@ -5,6 +5,8 @@ extends Node3D
 
 const MARK_COUNT := 160
 const MARK_SPACING := 0.45
+const DRY_DUST := Color("fff0dc")
+const WET_DUST := Color("cfdcee")
 
 var _vehicle: ArcadeVehicle
 var _body: Node3D
@@ -106,7 +108,10 @@ func _physics_process(delta: float) -> void:
 			and (_vehicle.is_drifting or absf(_vehicle.slip_speed) > 3.0) \
 			and _vehicle.linear_velocity.length() > 4.0
 	_dust.emitting = sliding or _vehicle.gearbox.revving or (_vehicle.boost and _vehicle.grounded_wheels >= 2)
-	if sliding:
+	(_dust.material_override as StandardMaterial3D).albedo_color = DRY_DUST.lerp(WET_DUST, _vehicle.wet)
+	# Water leaves no marks, and there is no dust in it.
+	_dust.emitting = _dust.emitting and _vehicle.water < 0.05
+	if sliding and _vehicle.water < 0.05:
 		_add_marks()
 	else:
 		_last_mark = Vector3.INF
@@ -162,7 +167,7 @@ func _make_dust() -> void:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.albedo_color = Color("fff0dc")
+	material.albedo_color = DRY_DUST
 	material.billboard_keep_scale = true
 	_dust.material_override = material
 	_dust.amount = 18

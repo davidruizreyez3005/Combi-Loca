@@ -444,6 +444,7 @@ func _choose_next(car: Car) -> int:
 			value -= 6.0
 		if graph.closed[way / 2] == 1:
 			value -= 9.0
+		value -= graph.flooded[way / 2] * 5.0
 		if value > score:
 			score = value
 			best = way
@@ -489,6 +490,9 @@ func _think(car: Car) -> void:
 	var reach := car.at.distance_to(car.point)
 	var front := car.lead - reach + car.model.half.y
 	var fast := car.limits[car.index] * car.model.speed
+	# Slowly through the water.
+	if graph.flooded[car.way / 2] > 0.0 and not car.guest:
+		fast *= 0.55
 	# Slow down before a corner, not in it.
 	for i in range(car.index + 1, car.limits.size()):
 		var gap := maxf(car.marks[i] - front, 0.0)

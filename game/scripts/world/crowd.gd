@@ -18,6 +18,9 @@ const HOP_TIME := 0.45
 const SAFE := 1.5
 ## Space around the middle of a person.
 const BODY := 0.45
+## Of five people, how many have an umbrella with them.
+const PREPARED := 3
+const UMBRELLAS := [Color("ff5a7a"), Color("ffc93c"), Color("2fb5a8"), Color("7b5cd6"), Color("ff8a3d"), Color("3f7fe0")]
 
 class Figure:
 	var node: Node3D
@@ -43,6 +46,7 @@ var jumps := 0
 var crowded := false
 
 var _meshes: Array = []
+var _umbrellas: MultiMeshInstance3D
 var _timer := 0.0
 var _turn := 0
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -85,6 +89,53 @@ func update(delta: float, at: Vector3, people: Callable, vehicle: ArcadeVehicle)
 			continue
 		_move(figure, figure.owed, vehicle)
 		figure.owed = 0.0
+	_hold_umbrellas()
+
+
+## In the rain, over the heads of those who thought of it.
+func _hold_umbrellas() -> void:
+	if Toon.rain < 0.35:
+		if _umbrellas != null:
+			_umbrellas.hide()
+		return
+	if _umbrellas == null:
+		_umbrellas = _make_umbrellas()
+		add_child(_umbrellas)
+	_umbrellas.show()
+	var many := 0
+	for figure in figures:
+		if not figure.used or absi(hash(figure.spot)) % 5 >= PREPARED or many >= _umbrellas.multimesh.instance_count:
+			continue
+		var head: float = (_meshes[figure.kind][0] as ArrayMesh).get_aabb().end.y
+		_umbrellas.multimesh.set_instance_transform(many, figure.node.transform.orthonormalized() * Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0.12, head + 0.02, -0.1)))
+		_umbrellas.multimesh.set_instance_color(many, UMBRELLAS[absi(hash(figure.spot)) / 5 % UMBRELLAS.size()])
+		many += 1
+	_umbrellas.multimesh.visible_instance_count = many
+
+
+static func _make_umbrellas() -> MultiMeshInstance3D:
+	var mesh := MeshBuilder.new()
+	var sides := 8
+	for i in sides:
+		var a := Vector3(sin(TAU * i / sides), 0, cos(TAU * i / sides))
+		var b := Vector3(sin(TAU * (i + 1) / sides), 0, cos(TAU * (i + 1) / sides))
+		var tint := Color.WHITE if i % 2 == 0 else Color(0.82, 0.82, 0.86)
+		var top := Vector3(0, 0.34, 0)
+		mesh.triangle(top, a * 0.62, b * 0.62, tint)
+		mesh.triangle(top - Vector3.UP * 0.03, b * 0.62, a * 0.62, Color(0.5, 0.46, 0.58))
+	mesh.cylinder(Vector3(0, -0.85, 0), Vector3(0, 0.42, 0), 0.022, 4, Color(0.3, 0.26, 0.36))
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = mesh.build()
+	many.instance_count = 28
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	node.material_override = Toon.world()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(-9000, -1, -12000), Vector3(18000, 30, 24000))
+	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	return node
 
 
 func _choose(at: Vector3, people: Dictionary) -> void:

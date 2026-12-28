@@ -807,3 +807,31 @@ STORY_BAILE_10,Decían que aquí no había nada. Sí había: estábamos nosotros
 STORY_BAILE_11,"Un saludo para Chispa, y para toda la gente de Neza. ¡Que no pare la música!","This one's for Chispa, and for all the people of Neza. Don't stop the music!"
 STORY_BAILE_LOSE,"Se nos enfrió la pista, Chispa. Tómate un agua, y volvemos a conectar.","The dance floor went cold, Chispa. Have some water, and we'll plug in again."
 STORY_BAILE_CARD,"Fin de la historia. La ruta tiene permiso permanente y el microbús ya es tuyo. Gracias por manejar con nosotros. El barrio sigue abierto: quedan pasajes, estrellas y colonias por conocer.","The end of the story. The route has a permanent permit and the microbús is yours. Thank you for driving with us. The barrio stays open: there are fares, stars and colonias left to discover."
+MENU_WEATHER,Lluvia: %s,Rain: %s
+WEATHER_SOMETIMES,a veces,sometimes
+WEATHER_RAIN,siempre,always
+WEATHER_DRY,nunca,never
+RAIN_BEGAN,¡Se soltó el agua!,Here comes the rain!
+RAIN_BEGAN_HINT,"Resbala, y se van a encharcar calles. Con lluvia pagan más.","It's slippery, and streets will flood. Fares pay more in the rain."
+RAIN_ENDED,Ya escampó,The rain is over
+RAIN_ENDED_HINT,El agua tarda un rato en bajar.,The water takes a while to drain.
+FLOOD_NAME,Encharcado: %s,Flooded: %s
+FLOOD_HINT,%d cm de agua. En el mapa sale en azul.,%d cm of water. It is blue on the map.
+MAP_FLOODS,En azul: calles con agua,In blue: streets under water
+STYLE_SPLASH,¡Chapuzón!,Big splash!
+POP_SPLASH_1,¡SPLASH!,SPLASH!
+POP_SPLASH_2,¡CHAPUZÓN!,KERSPLASH!
+POP_SPLASH_3,¡AGUAS!,HEADS UP!
+POP_SOAK_1,¡Mi ropa!,My clothes!
+POP_SOAK_2,"¡Oiga, despacio!","Hey, slow down!"
+POP_SOAK_3,¡Ya me bañé hoy!,I already showered today!
+LINE_RAIN_1,¡Qué bueno que se paró! Traigo agua hasta en los calcetines.,Thank goodness you stopped! I've got water in my socks.
+LINE_RAIN_2,"Súbale a la ventana, chofer, que se mete el agua.","Roll up the window, driver, the rain is getting in."
+LINE_RAIN_3,Dijeron que iba a chispear. ¡Esto no es chispear!,They said it would drizzle. This is no drizzle!
+LINE_RAIN_4,Ya tenía la ropa tendida... y ya se lavó otra vez.,My laundry was out to dry... and now it's been washed again.
+LINE_FLOOD_1,"Despacito, chofer, que aquí se hace laguna.","Nice and slow, driver, this turns into a lagoon."
+LINE_FLOOD_2,Antes todo esto era lago. ¡Y todavía se acuerda!,All of this used to be a lake. And it still remembers!
+LINE_FLOOD_3,"Oiga, ¿y los salvavidas dónde vienen?","Say, where do you keep the life jackets?"
+LINE_FLOOD_4,"Péguele al centro, que ahí está más bajito.","Stay in the middle, it's shallower there."
+LINE_SPLASH_1,¡Ándele! ¡Como en Acapulco!,There we go! Just like Acapulco!
+LINE_SPLASH_2,¡Esa ola sí estuvo buena!,Now that was a good wave!

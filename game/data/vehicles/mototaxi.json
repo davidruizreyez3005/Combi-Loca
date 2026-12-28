@@ -45,6 +45,7 @@
 	"drift_hop": 1.1,
 	"drift_enter_time": 0.1,
 	"drift_exit_time": 0.38,
+	"wade": 0.3,
 	"extra_gravity": 6.0,
 	"body_roll": 0.022,
 	"body_pitch": 0.018,

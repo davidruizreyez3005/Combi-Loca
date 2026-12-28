@@ -1,0 +1,14 @@
+{
+	"note": "The rain. Times are in seconds. The flooded places are in data/world/neza/floods.json, from the risk atlas of the city.",
+	"first": [150.0, 300.0],
+	"pause": [300.0, 540.0],
+	"rains": [130.0, 190.0],
+	"fade": 7.0,
+	"fill": 50.0,
+	"drain": 120.0,
+	"thunder": [16.0, 38.0],
+	"splash_speed": 9.0,
+	"splash_every": 0.9,
+	"soak_reach": 6.0,
+	"soak_pause": 4.0
+}

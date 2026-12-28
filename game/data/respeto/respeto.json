@@ -9,6 +9,7 @@
 	"combo_most": 12,
 	"late": -8,
 	"stall": -3,
+	"soak": -2,
 	"postcard": 25,
 	"postcard_pay": 150,
 	"postcard_near": 42.0,

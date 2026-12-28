@@ -69,6 +69,7 @@ func _ready() -> void:
 		GameSettings.steering = (GameSettings.steering + 1) % 3 as GameSettings.Steering)
 	_add(right, "sound", UiStyle.TEAL, func() -> void: GameSettings.sound = not GameSettings.sound)
 	_add(right, "radio", UiStyle.TEAL, Radio.turn_dial)
+	_add(right, "weather", UiStyle.YELLOW.darkened(0.25), func() -> void: GameSettings.weather = (GameSettings.weather + 1) % 3)
 	_add(right, "language", UiStyle.TEAL, func() -> void:
 		GameSettings.language = "en" if GameSettings.language == "es" else "es")
 	_add(middle, "test", UiStyle.PINK, test_pressed.emit)
@@ -109,6 +110,7 @@ func apply_settings() -> void:
 		"garage": tr("MENU_GARAGE"),
 		"story": story_text.call(),
 		"day": tr("MENU_DAY") % tr(Calendar.name_key()),
+		"weather": tr("MENU_WEATHER") % tr(["WEATHER_SOMETIMES", "WEATHER_RAIN", "WEATHER_DRY"][GameSettings.weather]),
 		"map": tr("MENU_TO_CITY" if GameSettings.practice else "MENU_TO_PRACTICE"),
 		"models": tr("MENU_MODELS"),
 		"stats": tr("MENU_STATS") % (on if GameSettings.show_stats else off),
@@ -121,7 +123,7 @@ func apply_settings() -> void:
 	for key: String in texts:
 		(_buttons[key] as Button).text = texts[key]
 	_record.text = tr("MENU_RECORD") % [SaveGame.trips, SaveGame.best_trip, SaveGame.best_streak, SaveGame.best_combo]
-	for key: String in ["places", "city_map", "test", "garage", "day", "story"]:
+	for key: String in ["places", "city_map", "test", "garage", "day", "story", "weather"]:
 		(_buttons[key] as Button).visible = not GameSettings.practice
 	if visible:
 		_info.text = DeviceReport.text().replace("\n", "   ")
@@ -132,7 +134,7 @@ func _add(parent: Control, key: String, color: Color, action: Callable) -> void:
 	button.custom_minimum_size = Vector2(372, 56)
 	button.pressed.connect(func() -> void:
 		action.call()
-		if key in ["stats", "quality", "steering", "sound", "radio", "language"]:
+		if key in ["stats", "quality", "steering", "sound", "radio", "language", "weather"]:
 			GameSettings.apply(get_tree())
 			GameSettings.save_file())
 	parent.add_child(button)

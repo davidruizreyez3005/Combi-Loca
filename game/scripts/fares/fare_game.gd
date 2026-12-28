@@ -87,6 +87,12 @@ var pops := Pops.new()
 var ramps: Ramps
 var respeto: Respeto
 var tianguis: Tianguis
+var rain: Rain
+## The way of the ride, measured again because of the water.
+var _detour := -1
+var _detour_trip: RoadGraph.Trip
+var _detour_ride: Ride
+var _soaked := 0.0
 var _bumped := -10
 var _wall_hit := 0.0
 var _smash_wait := 0.0
@@ -129,17 +135,50 @@ func setup(city: CityMap, roads: RoadGraph, vehicle: ArcadeVehicle, camera: Came
 func _exit_tree() -> void:
 	if not pops.is_inside_tree():
 		pops.free()
-	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
+	finish_search()
 
 
 ## Before the streets change, for example on another day: nobody may be measuring a route.
 func finish_search() -> void:
+	if _detour >= 0:
+		WorkerThreadPool.wait_for_task_completion(_detour)
+		_detour = -1
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 		_next = null
+
+
+## The streets have changed: measure the way of this ride again. If it is longer now, the
+## passenger understands, and the clock gives the time back.
+func find_detour() -> void:
+	if ride == null or ride.trip == null or _detour >= 0:
+		return
+	_detour_ride = ride
+	var goal := Vector2(ride.goal.x, ride.goal.z)
+	_detour = WorkerThreadPool.add_task(func() -> void: _detour_trip = graph.trip_to(goal), false, "Detour")
+
+
+func _take_detour() -> void:
+	if not WorkerThreadPool.is_task_completed(_detour):
+		return
+	WorkerThreadPool.wait_for_task_completion(_detour)
+	_detour = -1
+	if ride == null or ride != _detour_ride:
+		return
+	var spot := graph.nearest(Vector2(_vehicle.global_position.x, _vehicle.global_position.z))
+	var before := graph.remaining(ride.trip, spot)
+	var after := graph.remaining(_detour_trip, spot)
+	if after == INF:
+		return
+	ride.trip = _detour_trip
+	_best_left = INF
+	_since_best = 0.0
+	_look = 0.0
+	if before != INF and after > before + 60.0:
+		var more := (after - before) / (float(rules.pace) * _vehicle.spec.pace)
+		time_left += more
+		time_won.emit(more)
 
 
 ## A story mission begins: everybody who waits goes home.
@@ -223,6 +262,9 @@ func _physics_process(delta: float) -> void:
 	if _search <= 0.0:
 		_search = 0.25
 		_find_people()
+	if _detour >= 0:
+		_take_detour()
+	_soaked -= delta
 	_look -= delta
 	if _look <= 0.0:
 		_look = LOOK_TIME
@@ -396,8 +438,13 @@ func _accept(person: Ride) -> void:
 	if person.meters > trip_range().y * 2.6 or person.meters < 150.0:
 		return
 	var share := _vehicle.spec.pay * (1.0 + (respeto.pay_share(respeto.at(person.stop)) if respeto != null else 0.0))
+	var raining := rain != null and rain.fall > 0.5
+	if raining:
+		share *= float(rules.rain_pay)
 	person.price = roundi((float(rules.price_base) + float(rules.price_per_km) * person.meters / 1000.0) * share)
 	var pace := float(rules.pace) * _vehicle.spec.pace * minf(1.0 + streak * float(rules.pace_per_streak), rules.pace_most)
+	if raining:
+		pace *= float(rules.rain_pace)
 	person.time = float(rules.time_base) + person.meters / pace
 	person.figure = _make_figure(person.kind)
 	person.figure.position = person.stop
@@ -462,6 +509,9 @@ func _board(person: Ride) -> void:
 	_hang_rider(person.kind)
 	boarded.emit(person)
 	var own := "LINE_HELLO_" + person.kind.to_upper()
+	if rain != null and rain.fall > 0.4 and randf() < 0.55:
+		_say("LINE_RAIN")
+		return
 	_say(own if randf() < 0.7 and not Speech.keys(own).is_empty() else "LINE_HELLO")
 
 
@@ -666,6 +716,28 @@ func on_wrecked(at: Vector3) -> void:
 	_smash_wait = 0.35
 	if respeto != null:
 		respeto.gain(respeto.here, respeto.rules.stall)
+
+
+## A wave to both sides. People on the sidewalk do not like that part.
+func on_splashed(at: Vector3, first: bool) -> void:
+	_trick("STYLE_SPLASH", rules.style.splash, first)
+	if first:
+		pops.pop(at + Vector3.UP * 1.8, tr("POP_SPLASH_%d" % (1 + randi() % 3)), Color("9fd8ff"), 1.2)
+		_remark("LINE_SPLASH")
+	if _soaked > 0.0:
+		return
+	for figure in _city.crowd.figures:
+		if figure.used and figure.node.global_position.distance_to(at) < float(rain.rules.soak_reach):
+			_soaked = rain.rules.soak_pause
+			pops.pop(figure.node.global_position + Vector3.UP * 2.0, tr("POP_SOAK_%d" % (1 + randi() % 3)), UiStyle.PINK, 0.9)
+			if respeto != null:
+				respeto.gain(respeto.here, respeto.rules.soak)
+			return
+
+
+func on_flooded(name: String, _depth: float) -> void:
+	if name != "" and ride != null:
+		_say("LINE_FLOOD")
 
 
 func _on_crash(impact: float) -> void:

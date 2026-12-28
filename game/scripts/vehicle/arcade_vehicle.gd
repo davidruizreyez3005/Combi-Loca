@@ -15,6 +15,9 @@ const LAYER_PROP := 4
 const LAYER_POST := 16
 const FLIP_SECONDS := 1.5
 const FLIP_DRIFT_SECONDS := 0.3
+## How hard water holds the vehicle back, for each (m/s)², and the most it can do.
+const WATER_DRAG := 0.038
+const WATER_MOST := 13.0
 
 var spec: VehicleSpec
 ## Driver input: throttle and brake 0..1, steer -1 (left) to 1 (right).
@@ -41,6 +44,10 @@ var local_acceleration := Vector3.ZERO
 ## Potholes as Vector3(x, z, radius); set by the world.
 var potholes: Array[Vector3] = []
 var pothole_depth := 0.16
+
+## Set by the rain: how wet the street is, from 0 to 1, and how deep the water here, in meters.
+var wet := 0.0
+var water := 0.0
 
 var _box := BoxShape3D.new()
 var _shape := CollisionShape3D.new()
@@ -210,19 +217,21 @@ func _drive(delta: float, pull: float) -> void:
 		push = -signf(forward_speed) * minf(spec.brake_deceleration, absf(forward_speed) / delta)
 	elif brake > 0.0:
 		if forward_speed > 0.5:
-			push -= brake * minf(spec.brake_deceleration, forward_speed / delta)
+			push -= brake * minf(spec.brake_deceleration * (1.0 - 0.25 * wet), forward_speed / delta)
 		elif forward_speed > -spec.reverse_speed:
 			push -= brake * spec.acceleration * 0.7
 	if throttle == 0.0 and brake == 0.0:
 		push -= signf(forward_speed) * minf(spec.coast_deceleration, absf(forward_speed) / delta)
+	if water > 0.02:
+		push -= signf(forward_speed) * minf(WATER_DRAG * clampf(water / spec.wade, 0.0, 1.6) * forward_speed * forward_speed, WATER_MOST)
 	apply_central_force(forward * push * mass)
 
 	_update_drift(delta)
 	var loose := _drift_blend
 
 	# Tires cancel sideways speed, up to a limit.
-	var wanted := slip_speed * (1.0 - exp(-spec.grip * delta))
-	var limit := spec.max_lateral_acceleration * delta
+	var wanted := slip_speed * (1.0 - exp(-spec.grip * (1.0 - 0.35 * wet) * delta))
+	var limit := spec.max_lateral_acceleration * (1.0 - 0.22 * wet) * delta
 	apply_central_impulse(-right * clampf(wanted, -limit, limit) * mass * (1.0 - loose))
 
 	# Steering sets a turn rate: tight when slow, limited by grip when fast.

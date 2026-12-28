@@ -332,6 +332,47 @@ def fanfare():
     return out
 
 
+def rain():
+    """Rain on the street and on tin roofs: a hiss, and many small drops close by."""
+    length = 4.0
+    out = 0.5 * looped_noise(length, 900, 9000) + 0.35 * looped_noise(length, 200, 900)
+    for start in RNG.random(420) * length:
+        t = seconds(0.02)
+        tone = np.sin(2 * np.pi * RNG.uniform(1800, 6500) * t) * np.exp(-RNG.uniform(180, 420) * t)
+        loop_at(out, start, RNG.uniform(0.05, 0.32) * tone)
+    return out
+
+
+def wade():
+    """Wheels that push through deep water: a deep swash with bubbles."""
+    length = 2.0
+    t = seconds(length)
+    out = looped_noise(length, 150, 1100) * (1 + 0.4 * np.sin(2 * np.pi * 3 * t)) + 0.4 * looped_noise(length, 1100, 5000) * (1 + 0.5 * np.sin(2 * np.pi * 4 * t + 1))
+    for start in RNG.random(34) * length:
+        h = seconds(0.06)
+        loop_at(out, start, 0.3 * np.sin(2 * np.pi * (RNG.uniform(260, 700) * h + 2600 * h * h)) * np.sin(np.pi * h / h[-1]))
+    return out
+
+
+def splash():
+    """A wave to both sides, and what falls back."""
+    t = seconds(0.95)
+    out = looped_noise(0.95, 300, 7500) * (1 - np.exp(-60 * t)) * np.exp(-4.6 * t)
+    out += 0.8 * np.sin(2 * np.pi * (150 * t - 70 * t * t)) * np.exp(-13 * t)
+    for start in 0.25 + RNG.random(26) * 0.55:
+        h = seconds(0.03)
+        loop_at(out, start, 0.14 * np.sin(2 * np.pi * RNG.uniform(900, 3200) * h) * np.exp(-130 * h))
+    return fade(out, 0.004, 0.15)
+
+
+def thunder():
+    """Far away: a crack without edges, and a long roll."""
+    length = 4.2
+    t = seconds(length)
+    roll = np.interp(t, (0, 0.12, 0.5, 0.9, 1.4, 2.0, 2.7, 4.2), (0, 1, 0.45, 0.8, 0.35, 0.5, 0.2, 0))
+    return (looped_noise(length, 28, 150) + 0.35 * looped_noise(length, 150, 520)) * roll
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for name, rate in (("low", 40), ("mid", 88), ("high", 168)):
@@ -363,3 +404,7 @@ if __name__ == "__main__":
     save("pedals_loop", pedals(), 0.5)
     save("bell", bell(), 0.6)
     save("fanfare", fanfare(), 0.6)
+    save("rain_loop", rain(), 0.6)
+    save("wade_loop", wade(), 0.6)
+    save("splash", splash(), 0.7)
+    save("thunder", thunder(), 0.8)
