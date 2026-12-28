@@ -478,7 +478,7 @@ func _make_wake() -> void:
 	for i in rings:
 		var a := TAU * i / rings
 		var b := TAU * (i + 1) / rings
-		var strong := [0.75, 0.75, 0.0, 0.0]
+		var strong := [0.34, 0.34, 0.0, 0.0]
 		var spots := [Vector3(sin(a) * 0.86, 0, cos(a) * 0.86), Vector3(sin(b) * 0.86, 0, cos(b) * 0.86), Vector3(sin(b) * 1.24, 0, cos(b) * 1.12), Vector3(sin(a) * 1.24, 0, cos(a) * 1.12)]
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			points.append(spots[k])
@@ -489,7 +489,7 @@ func _make_wake() -> void:
 	colors = PackedColorArray()
 	for side: float in [-1.0, 1.0]:
 		var spots := [Vector3(side * 0.92, 0, 0.5), Vector3(side * 1.05, 0, 0.45), Vector3(side * 2.3, 0, 2.2), Vector3(side * 2.05, 0, 2.2)]
-		var strong := [0.55, 0.55, 0.0, 0.0]
+		var strong := [0.4, 0.4, 0.0, 0.0]
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			points.append(spots[k])
 			colors.append(Color(1, 1, 1, strong[k]))
