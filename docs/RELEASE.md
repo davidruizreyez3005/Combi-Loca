@@ -36,9 +36,16 @@ The AAB is the file for Google Play.
 
 The app id is `com.nezapurobarrio.game`. It cannot change after the first upload to Google Play.
 
-## Optional: update test builds without uninstalling
+## Update test builds without uninstalling
 
-Make a second, separate key and save its Base64 text as the secret `DEBUG_KEYSTORE_BASE64`.
+The test builds need one key that never changes. It lives in the secret `DEBUG_KEYSTORE_BASE64`.
+Save it once under **Settings > Secrets and variables > Actions > New repository secret**. The value is
+the whole Base64 text of the keystore. Keep a copy of the key outside this repository.
+
+The build log shows the fingerprint of the key under **Load the debug keystore**. The key made for this
+project starts with `82:59:84:90:01:EA`.
+
+If you lose it, make a new one. Then you have to uninstall the game once more, which deletes the saved game.
 It must use these exact values, because the build expects them:
 
 ```bash

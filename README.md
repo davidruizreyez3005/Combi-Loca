@@ -126,7 +126,7 @@ If you cannot see the artifact, turn on "Desktop site" in the browser menu.
 
 Builds from different places are signed with different test keys, and Android refuses to
 mix them. Uninstall the old version and install the new one. This deletes your saved game.
-To avoid it for GitHub builds, add the optional debug key in [docs/RELEASE.md](docs/RELEASE.md).
+To avoid it for GitHub builds, save the test key once, as in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Correct the slang
 
