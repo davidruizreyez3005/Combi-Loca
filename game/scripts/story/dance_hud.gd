@@ -108,7 +108,7 @@ func _draw() -> void:
 	if baile.combo > 3:
 		_text("x%d" % baile.combo, side + Vector2(0, 80), 1.8, UiStyle.TEAL.lightened(0.45))
 	if _cheer_left > 0.0:
-		_text(tr("BAILE_CHEER") % _cheer.to_upper(), Vector2(size.x * 0.5, size.y * 0.47), minf(2.1, 0.4 + (3.0 - _cheer_left) * 8.0), UiStyle.YELLOW)
+		_text(tr("BAILE_CHEER") % _cheer.to_upper(), Vector2(size.x * 0.5, size.y * 0.31), minf(1.7, 0.4 + (3.0 - _cheer_left) * 8.0), UiStyle.YELLOW)
 
 
 func _disc(center: Vector2, radius: float, color: Color) -> void:

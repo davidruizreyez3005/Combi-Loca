@@ -1008,7 +1008,7 @@ func _run_caravan(delta: float) -> void:
 		if not friend[3]:
 			if car != null:
 				car.pause = 3.0
-			elif _target == _plans[step_number].places[i] and mine < 140.0:
+			elif step.has("caravan") and _target == _plans[step_number].places[i] and mine < 140.0:
 				_park_friend(friend, _target, spot, mine)
 			continue
 		if car != null and (car.at.distance_to(here) > CARAVAN_LOST or (car.stuck > 4.0 and car.at.distance_to(here) > 45.0)):
