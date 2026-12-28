@@ -90,8 +90,9 @@ func _process(delta: float) -> void:
 		if hurry != _hurry:
 			_hurry = hurry
 			_clock.add_theme_color_override("font_color", UiStyle.PINK if hurry else UiStyle.CREAM)
-	if story.meter >= 0.0 and _back.visible:
-		_bar.size = Vector2(BAR.x * story.meter, BAR.y)
+	var gauge := story.gauge()
+	if not gauge.is_empty() and _back.visible:
+		_bar.size = Vector2(BAR.x * float(gauge[0]), BAR.y)
 	_refresh -= delta
 	if _refresh > 0.0:
 		return
@@ -103,14 +104,13 @@ func _process(delta: float) -> void:
 	_hint.visible = story._fares.beacon != Vector3.INF and not story.is_active() and story._fares.ride == null
 	if _hint.visible:
 		_hint.text = tr("STORY_HINT") % tr("STORY_WHO_" + (story.next.giver as String).to_upper())
-	var metered := running and story.meter >= 0.0
+	var metered := not gauge.is_empty()
 	_back.visible = metered
 	_bar.visible = metered
 	_meter_name.visible = metered
 	if metered:
-		_meter_name.text = tr("STORY_METER_CAKE" if story.step.has("fragile") else "STORY_METER_MOOD" if story.step.has("mood") else "STORY_METER_CHASE")
-		var good: bool = story.step.kind == "catch" or story.meter > 0.35
-		_bar.color = UiStyle.TEAL if good else UiStyle.PINK
+		_meter_name.text = tr(gauge[1])
+		_bar.color = UiStyle.TEAL if gauge[2] else UiStyle.PINK
 	if running:
 		_goal.text = goal_text()
 
@@ -120,7 +120,9 @@ func goal_text() -> String:
 	var need := int(story.step.get("need", story._plans[story.step_number].places.size()))
 	match story.step.kind:
 		"race": out = tr("STORY_SCORE") % [story.count, story.rival_count]
-		"tricks", "gather": out += "  ·  %d/%d" % [story.count, need]
+		"tricks", "gather", "paint": out += "  ·  %d/%d" % [story.count, need]
 	if story._fares.errand != null:
 		out += "  ·  " + FareHud.distance_text(story._fares.meters_left)
+	if story.step.has("racer"):
+		out = "%s  ·  %s: %s" % [out, tr("STORY_WHO_" + (story.step.racer.who as String).to_upper()), FareHud.distance_text(story.rival_left)]
 	return out

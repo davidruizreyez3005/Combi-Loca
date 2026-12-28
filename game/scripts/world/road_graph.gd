@@ -267,7 +267,8 @@ func name_of(index: int) -> String:
 
 ## Measure the way to a place from everywhere, by the rules of the road. It takes a moment, so
 ## the game does this in a worker thread. It only reads the network.
-func trip_to(target: Vector2) -> Trip:
+## "most" stops the search at that many meters, which makes it quick.
+func trip_to(target: Vector2, most := INF) -> Trip:
 	var trip := Trip.new()
 	trip.target = target
 	trip.spot = nearest(target)
@@ -285,7 +286,7 @@ func trip_to(target: Vector2) -> Trip:
 		_reach(trip, waves, to[edge], (length[edge] - trip.spot.along) * each)
 	var wave := 0
 	var empty := 0
-	while empty < 200:
+	while empty < 200 and wave * 20.0 < most:
 		if not waves.has(wave):
 			wave += 1
 			empty += 1

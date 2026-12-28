@@ -68,7 +68,7 @@ func _ready() -> void:
 	_add(right, "steering", UiStyle.TEAL, func() -> void:
 		GameSettings.steering = (GameSettings.steering + 1) % 3 as GameSettings.Steering)
 	_add(right, "sound", UiStyle.TEAL, func() -> void: GameSettings.sound = not GameSettings.sound)
-	_add(right, "radio", UiStyle.TEAL, func() -> void: GameSettings.radio = not GameSettings.radio)
+	_add(right, "radio", UiStyle.TEAL, Radio.turn_dial)
 	_add(right, "language", UiStyle.TEAL, func() -> void:
 		GameSettings.language = "en" if GameSettings.language == "es" else "es")
 	_add(middle, "test", UiStyle.PINK, test_pressed.emit)
@@ -115,7 +115,7 @@ func apply_settings() -> void:
 		"quality": tr("MENU_QUALITY") % tr(["QUALITY_LOW", "QUALITY_MEDIUM", "QUALITY_HIGH"][GameSettings.quality]),
 		"steering": tr("MENU_STEERING") % tr(["STEER_PAD", "STEER_ARROWS", "STEER_TILT"][GameSettings.steering]),
 		"sound": tr("MENU_SOUND") % (on if GameSettings.sound else off),
-		"radio": tr("MENU_RADIO") % (on if GameSettings.radio else off),
+		"radio": tr("MENU_RADIO") % (tr(Radio.name_key(GameSettings.station)).get_slice(" · ", 0) if GameSettings.radio else off),
 		"language": tr("MENU_LANGUAGE"),
 	}
 	for key: String in texts:

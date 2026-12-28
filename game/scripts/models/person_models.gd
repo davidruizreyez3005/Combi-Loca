@@ -32,6 +32,9 @@ const LOOKS := {
 	"mariachi": {"skin": 1, "width": 1.15, "hair": "2a1c33", "style": "short", "top": "2a1c33", "bottom": "skirtless", "legs": "2a1c33", "shoes": "2a1c33", "extra": ["sombrero", "tie", "guitar", "mustache"]},
 	"repartidor": {"skin": 2, "hair": "2a1c33", "style": "short", "top": "8b5cf6", "bottom": "skirtless", "legs": "2a1c33", "shoes": "4dffd2", "extra": ["hardhat", "delivery_box"]},
 	"mama": {"skin": 2, "hair": "6b2f1a", "style": "long", "top": "5cc0d6", "bottom": "skirtless", "legs": "2f5d8a", "shoes": "fff3d6", "extra": ["baby", "earrings"]},
+	"mecanica": {"skin": 1, "width": 1.02, "hair": "2a1c33", "style": "bun", "top": "2f7fd1", "bottom": "skirtless", "legs": "2f7fd1", "shoes": "2a1c33", "extra": ["bandana", "belt", "wrench"]},
+	"rotulista": {"skin": 0, "width": 1.12, "hair": "d9d3e0", "style": "short", "top": "ffd23f", "bottom": "skirtless", "legs": "5a4a6e", "shoes": "8a5a33", "extra": ["cap", "apron", "glasses", "mustache", "paintbrush"]},
+	"rockero": {"skin": 2, "height": 1.05, "width": 0.98, "hair": "3a2030", "style": "long", "top": "2f4a6e", "bottom": "skirtless", "legs": "2a1c33", "shoes": "2a1c33", "extra": ["shades", "bandana", "guitar"]},
 }
 
 
@@ -62,7 +65,7 @@ static func build(id: String, simple := false) -> MeshBuilder:
 		var shoulder := Vector3(side * (0.14 + 0.05 * wide), 1.16, 0)
 		var elbow := shoulder + Vector3(side * 0.09, -0.24, -0.02)
 		var hand := elbow + Vector3(side * 0.02, -0.17, -0.12)
-		if side > 0 and ("microphone" in extra or "bouquet" in extra or "balloons" in extra or "guitar" in extra or "broom" in extra):
+		if side > 0 and ("microphone" in extra or "bouquet" in extra or "balloons" in extra or "guitar" in extra or "broom" in extra or "wrench" in extra or "paintbrush" in extra):
 			hand = Vector3(0.12, 1.08, -0.3)
 			elbow = Vector3(0.34, 0.95, -0.08)
 		mesh.cylinder(shoulder, elbow, 0.065, 6, top, 0.055, top, true)
@@ -127,6 +130,10 @@ static func _head(mesh: MeshBuilder, skin: Color, hair: Color, style: String, ex
 		var hat: Array[Vector2] = [Vector2(0.0, 0.15), Vector2(0.38, 0.17), Vector2(0.36, 0.19), Vector2(0.21, 0.19),
 			Vector2(0.18, 0.34), Vector2(0.1, 0.36), Vector2(0.0, 0.34)]
 		mesh.lathe(Vector3.ZERO, hat, 12, Color("f4e3c0"))
+	if "bandana" in extra:
+		var band: Array[Vector2] = [Vector2(0.0, 0.08), Vector2(0.232, 0.08), Vector2(0.232, 0.17), Vector2(0.0, 0.17)]
+		mesh.lathe(Vector3(0, 0, 0.02), band, 12, Color("e8323f"))
+		mesh.box(Vector3(0.05, 0.1, 0.28), Vector3(0.07, 0.16, 0.05), Color("e8323f"))
 	if "badge_cap" in extra:
 		var crown: Array[Vector2] = [Vector2(0.0, 0.12), Vector2(0.235, 0.12), Vector2(0.24, 0.2), Vector2(0.3, 0.3), Vector2(0.0, 0.34)]
 		mesh.lathe(Vector3.ZERO, crown, 12, Color("1b2a4a"))
@@ -212,6 +219,14 @@ static func _extras(mesh: MeshBuilder, extra: Array, wide: float) -> void:
 	if "broom" in extra:
 		mesh.cylinder(Vector3(0.16, 0.1, -0.42), Vector3(0.1, 1.35, -0.24), 0.02, 5, Color("c17f43"))
 		mesh.cylinder(Vector3(0.17, 0.0, -0.44), Vector3(0.155, 0.3, -0.4), 0.17, 7, Color("ffd23f"), 0.05, Color("ffd23f"), true)
+	if "wrench" in extra:
+		mesh.cylinder(Vector3(0.12, 0.95, -0.32), Vector3(0.12, 1.42, -0.3), 0.032, 6, Color("d9d3e0"), -1.0, Color("d9d3e0"), true)
+		for side: float in [-1.0, 1.0]:
+			mesh.box(Vector3(0.12 + side * 0.065, 1.5, -0.3), Vector3(0.05, 0.16, 0.06), Color("d9d3e0"), true)
+	if "paintbrush" in extra:
+		mesh.cylinder(Vector3(0.12, 0.92, -0.32), Vector3(0.12, 1.3, -0.3), 0.025, 6, Color("c17f43"), -1.0, Color("c17f43"), true)
+		mesh.box(Vector3(0.12, 1.34, -0.3), Vector3(0.12, 0.08, 0.06), Color("d9d3e0"), true)
+		mesh.box(Vector3(0.12, 1.44, -0.3), Vector3(0.12, 0.14, 0.05), Color("ec2f8c"), true)
 	if "skateboard" in extra:
 		mesh.box(Vector3(-0.36, 0.62, -0.1), Vector3(0.05, 0.85, 0.22), Color("4dffd2"), true)
 		for y: float in [0.35, 0.9]:

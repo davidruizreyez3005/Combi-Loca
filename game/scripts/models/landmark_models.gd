@@ -58,6 +58,7 @@ static func build(id: String, coarse := false) -> MeshBuilder:
 		"arbol_fundador": CivicModels.founder_tree(mesh)
 		"cristo": CivicModels.christ(mesh)
 		"casa_cultura": CivicModels.culture_house(mesh)
+		"las_torres": CivicModels.towers(mesh)
 	return mesh
 
 
@@ -96,6 +97,7 @@ static func solids(id: String) -> Array[PackedVector2Array]:
 		"arbol_fundador": return [_oval(2.1, 2.1)]
 		"cristo": return [_oval(4.2, 4.2)]
 		"casa_cultura": return [_rect(0, -1.0, 16.2, 10.2), _rect(-2.1, 5.6, 0.5, 0.5), _rect(2.1, 5.6, 0.5, 0.5), _rect(-3.1, 7.6, 0.9, 0.9)]
+		"las_torres": return [_oval(4.6, 4.6)]
 	return []
 
 

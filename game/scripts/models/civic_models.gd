@@ -284,3 +284,28 @@ static func culture_house(mesh: MeshBuilder) -> void:
 	MonumentModels._head(mesh, Vector3(0, 0.85, 0.03), stone, stone.darkened(0.35))
 	mesh.lathe(Vector3(0, 1.05, -0.02), [Vector2(0.25, 0), Vector2(0.2, 0.2), Vector2(0.27, 0.32), Vector2(0.0, 0.42)] as Array[Vector2], 8, stone)
 	mesh.transform = Transform3D.IDENTITY
+
+
+## "Las Torres" by Mathias Goeritz, 1982: nine towers of three sides that make a star. The point
+## of each one looks out in dark gray, and the side to the middle is orange. After a photo and
+## the elevation in the university's own book: 18 m tall, 9.3 m across below and 7.2 m on top.
+static func towers(mesh: MeshBuilder) -> void:
+	for i in 9:
+		var out := Vector2.from_angle(PI / 2 + TAU * i / 9)
+		var side := out.orthogonal() * 0.5
+		var rings: Array[PackedVector3Array] = []
+		for level: Array in [[0.0, 4.65], [18.0, 3.6]]:
+			var y: float = level[0]
+			var tip := out * float(level[1])
+			var a := out * 2.0 + side
+			var b := out * 2.0 - side
+			rings.append(PackedVector3Array([Vector3(a.x, y, a.y), Vector3(tip.x, y, tip.y), Vector3(b.x, y, b.y)]))
+		mesh.prism(rings[0], rings[1], Color("7d7480"), true, Color("9a909c"))
+		# The orange side, a finger in front of the concrete.
+		var near := out * 1.97
+		var edge := side * 0.97
+		mesh.quad(Vector3(near.x + edge.x, 0, near.y + edge.y), Vector3(near.x - edge.x, 0, near.y - edge.y),
+				Vector3(near.x - edge.x, 17.95, near.y - edge.y), Vector3(near.x + edge.x, 17.95, near.y + edge.y), Color("ff5a2b"))
+		# A lamp at the foot of every tower.
+		var lamp := out.rotated(TAU / 18) * 5.2
+		mesh.box(Vector3(lamp.x, 0.16, lamp.y), Vector3(0.45, 0.32, 0.45), DARK.lightened(0.15))

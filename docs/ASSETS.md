@@ -13,6 +13,8 @@ Every asset added to the game gets a row here. Audio files also get a license fi
 | `game/assets/fonts/LilitaOne-Regular.ttf` | Google Fonts, license next to the file | SIL Open Font License 1.1 |
 | `game/assets/audio/placeholder_*.wav` | PLACEHOLDERS synthesized by `tools/audio/make_placeholders.py` | Same as the project |
 | `game/assets/audio/radio/*.ogg` | Original music, written note by note in `tools/audio/make_radio.py`. The songs, the bands and the station are invented | Same as the project |
+| The songs of the other five stations | Original music and words, in `tools/audio/make_stations.py` and `tools/audio/lyrics.json`. The bands and stations are invented | Same as the project |
+| `radio_banqueta_*`, `radio_azotea_*`, `radio_barda_*`, `radio_estrobo_*`, `radio_comadre_*` in `radio/voice/`, and the voices in those songs | Computer voices: mixtures of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) voices, so they sound like nobody in particular. The mixtures are in `tools/audio/make_voices.py` | Apache License 2.0 |
 | The instruments in that music | Samples of the [FluidR3 GM](https://packages.debian.org/fluid-soundfont-gm) sound font by Frank Wen, played with FluidSynth. The sound font itself is not in the game | MIT, text in `docs/licenses/FluidR3_GM.txt` |
 | `game/assets/audio/radio/voice/*.ogg` and the shouts in the songs | A computer voice: [Piper](https://github.com/OHF-Voice/piper1-gpl) with the voice [es_MX-ald-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_MX/ald/medium). It learned from the [recordings of a Mexican speaker](https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset), who gave them to the public domain | Recordings: Unlicense (public domain) |
 | `game/assets/audio/voices/*.ogg` | The story, passengers and street shouts. Computer voices: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voices `ef_dora` and `em_alex` | Apache License 2.0 |
@@ -34,7 +36,8 @@ content from it.
 Files that `tools/audio/make_voices.py` needs, all from Hugging Face:
 `rhasspy/piper-voices` (`es/es_MX/ald/medium/es_MX-ald-medium.onnx` and its `.json`), and
 `onnx-community/Kokoro-82M-v1.0-ONNX` (`onnx/model_quantized.onnx` saved as `kokoro.onnx`, `voices/ef_dora.bin`
-and `voices/em_alex.bin`).
+and `voices/em_alex.bin`). The hosts and singers also need `em_santa`, `am_fenrir`, `am_michael`, `af_bella`, `if_sara`, `pf_dora`
+and `bf_emma` from the same `voices/` folder.
 
 ## Sounds to record
 
@@ -55,8 +58,8 @@ The sound effects in the game today are placeholders, and the voices are compute
 | Camotes | The steam whistle of the cart. Ask the seller first. | `placeholder_camotes.wav` |
 | Ice cream cart | Its bells, 5 seconds. Ask the seller first. | `placeholder_paletas.wav` |
 | Church bell | A few strokes, from outside | `placeholder_church.wav` |
-| Radio host | Best of all: a person from Neza who agrees to it reads the `RADIO_POLVAREDA_...` lines of `strings.csv`, one file per line | `radio/voice/*.ogg` |
-| Story | Best with a different person for each character. Read the `STORY_...` lines of `strings.csv`, one file per line. Who says what is in `game/data/story/act1.json` | `voices/story_*.ogg` |
+| Radio host | Best of all: a person from Neza who agrees to it reads the `RADIO_POLVAREDA_...` lines of `strings.csv`, one file per line. The other five stations need a person each, too | `radio/voice/*.ogg` |
+| Story | Best with a different person for each character. Read the `STORY_...` lines of `strings.csv`, one file per line. Who says what is in `game/data/story/` | `voices/story_*.ogg` |
 | Passengers | Short shouts such as "¡Aguas!" or "¡Bajan!", by people who agree to it | `voices/*.ogg` |
 | Cash, sliding door, tick | Coins on a dashboard, a real combi door that opens and slams | `placeholder_cash.wav`, `placeholder_door.wav`, `placeholder_tick.wav` |
 

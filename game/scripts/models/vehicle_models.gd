@@ -24,6 +24,7 @@ const WHEELS := {
 	"pickup": [[-0.78, -1.45, 0.35, 0.24], [0.78, -1.45, 0.35, 0.24], [-0.78, 1.4, 0.35, 0.24], [0.78, 1.4, 0.35, 0.24]],
 	"microbus": [[-0.95, -2.0, 0.44, 0.3], [0.95, -2.0, 0.44, 0.3], [-0.95, 1.9, 0.44, 0.3], [0.95, 1.9, 0.44, 0.3]],
 	"gas_truck": [[-0.86, -1.9, 0.42, 0.28], [0.86, -1.9, 0.42, 0.28], [-0.86, 1.6, 0.42, 0.34], [0.86, 1.6, 0.42, 0.34]],
+	"grua": [[-0.86, -1.75, 0.42, 0.28], [0.86, -1.75, 0.42, 0.28], [-0.86, 1.45, 0.42, 0.34], [0.86, 1.45, 0.42, 0.34]],
 	"mototaxi": [[0.0, -1.05, 0.29, 0.13], [-0.55, 0.75, 0.29, 0.15], [0.55, 0.75, 0.29, 0.15]],
 	"bicitaxi": [[0.0, -1.0, 0.36, 0.06], [-0.55, 0.65, 0.36, 0.06], [0.55, 0.65, 0.36, 0.06]],
 }
@@ -40,6 +41,7 @@ static func body(id: String, paint := Color.TRANSPARENT) -> MeshBuilder:
 		"pickup": _pickup(mesh, paint if paint.a > 0.0 else Color("ff8a3d"))
 		"microbus": _microbus(mesh)
 		"gas_truck": _gas_truck(mesh)
+		"grua": _tow_truck(mesh)
 		"mototaxi": _mototaxi(mesh, paint if paint.a > 0.0 else Color("ffd23f"))
 		"bicitaxi": _bicitaxi(mesh)
 	return mesh
@@ -291,6 +293,33 @@ static func _gas_truck(mesh: MeshBuilder) -> void:
 	# Loudspeaker horn on the roof.
 	mesh.cylinder(Vector3(0, 2.36, -1.55), Vector3(0, 2.4, -2.2), 0.08, 10, CREAM, 0.3, DARK, true)
 	mesh.box(Vector3(0, 2.2, -1.6), Vector3(0.12, 0.24, 0.12), DARK)
+
+
+## The tow truck of Movibién: white and violet, very clean, with a long arm and a hook.
+static func _tow_truck(mesh: MeshBuilder) -> void:
+	CarShell.add(mesh, [[0.45, 0.9, -2.7, -0.75, 0.16], [0.65, 0.98, -2.83, -0.7, 0.2], [1.25, 0.98, -2.81, -0.7, 0.22],
+			[1.95, 0.88, -2.45, -0.72, 0.2], [2.1, 0.78, -2.3, -0.8, 0.24]], [DARK, VIOLET, CREAM, CREAM],
+			[0.0, 0.12, 0.85, 1.0], [0.0, 0.05, 0.95, 1.0], 2, GLASS, 0.05)
+	mesh.box(Vector3(0, 0.66, 0.95), Vector3(1.8, 0.26, 3.5), DARK, true)
+	mesh.box(Vector3(0, 0.95, 0.75), Vector3(2.0, 0.42, 2.9), VIOLET, true, CREAM)
+	for side: float in [-1.0, 1.0]:
+		mesh.box(Vector3(side * 1.01, 0.95, 0.75), Vector3(0.03, 0.14, 2.7), Color("4dffd2"))
+		mesh.box(Vector3(side * 0.62, 1.32, 0.1), Vector3(0.5, 0.36, 0.7), CHROME, true)
+		var lamp := Vector3(side * 0.68, 0.98, -2.78)
+		mesh.cylinder(lamp, lamp + Vector3(0, 0, -0.1), 0.17, 10, CHROME, -1.0, LAMP, true)
+		mesh.box(Vector3(side * 0.85, 0.95, 2.22), Vector3(0.24, 0.16, 0.06), RED)
+		CarShell.wheel_arch(mesh, side * 0.99, 0.44, -1.75, 0.54)
+		# The arm: two beams that meet behind the truck.
+		mesh.cylinder(Vector3(side * 0.42, 1.15, 0.7), Vector3(side * 0.1, 2.45, 2.75), 0.09, 6, YELLOW, -1.0, YELLOW, true)
+	mesh.cylinder(Vector3(-0.2, 2.45, 2.75), Vector3(0.2, 2.45, 2.75), 0.13, 8, DARK)
+	mesh.cylinder(Vector3(0, 2.42, 2.75), Vector3(0, 1.35, 2.85), 0.025, 5, DARK)
+	mesh.cylinder(Vector3(0, 1.35, 2.85), Vector3(0, 1.12, 2.85), 0.07, 6, RED, -1.0, RED, true)
+	mesh.box(Vector3(0, 1.08, 2.95), Vector3(0.1, 0.1, 0.28), RED, true)
+	mesh.box(Vector3(0, 0.62, -2.88), Vector3(1.9, 0.2, 0.14), CHROME, true)
+	# Lights on the roof.
+	mesh.box(Vector3(0, 2.17, -1.5), Vector3(1.3, 0.1, 0.3), DARK, true)
+	for i in 4:
+		mesh.box(Vector3(-0.48 + i * 0.32, 2.29, -1.5), Vector3(0.26, 0.16, 0.26), YELLOW if i % 2 == 0 else Color("ff8a3d"))
 
 
 ## Three wheels, a small engine and a painted cabin.

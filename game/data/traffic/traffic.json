@@ -16,7 +16,8 @@
 		{"model": "microbus", "paint": "", "share": 4, "weight": 3200, "speed": 0.95, "stops": true},
 		{"model": "gas_truck", "paint": "", "share": 1, "weight": 3600, "speed": 0.7},
 		{"model": "mototaxi", "paint": "ffd23f", "share": 3, "weight": 420, "speed": 0.8, "only_small": true},
-		{"model": "bicitaxi", "paint": "", "share": 2, "weight": 220, "speed": 0.42, "only_small": true}
+		{"model": "bicitaxi", "paint": "", "share": 2, "weight": 220, "speed": 0.42, "only_small": true},
+		{"model": "grua", "paint": "", "share": 0, "weight": 3400, "speed": 1.0}
 	],
 	"stop_every": [14.0, 40.0],
 	"stop_time": [2.0, 4.5]

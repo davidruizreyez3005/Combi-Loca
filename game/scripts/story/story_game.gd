@@ -1,7 +1,8 @@
 class_name StoryGame
 extends Node3D
 ## The story: people of the barrio who need something, and the missions they give. Every mission is
-## a list of steps in data/story/act1.json, and every line that somebody says is in the text file.
+## a list of steps in data/story, one file for each act, and every line that somebody says is in
+## the text file.
 ##
 ## Kinds of steps:
 ##   go      drive to one place before the clock runs out
@@ -9,6 +10,9 @@ extends Node3D
 ##   race    pick up more people than the rival
 ##   catch   stay close to a vehicle that drives away
 ##   tricks  do some tricks, wherever
+##   paint   stop next to gray signs until they have color, faster than the truck that paints them gray
+## A step can also have a "racer" who wants to be the first one there, and a "hunter" who tows
+## the player away when it stays close for too long.
 
 signal started(mission: Dictionary)
 signal step_changed
@@ -21,13 +25,21 @@ signal news(text: String, good: bool)
 
 enum State { FREE, INTRO, STEP, OUTRO }
 
-const DATA_PATH := "res://data/story/act1.json"
+const ACTS := ["res://data/story/act1.json", "res://data/story/act2.json"]
 const VOICE_PATH := "res://assets/audio/voices/%s_%s.ogg"
 const RANK := 5
 ## Who drives away does not want to hear the rest.
 const SKIP_TALK := 30.0
 const GIVER_VIEW := 260.0
 const RIVAL_REACH := 13.0
+const RACER_REACH := 24.0
+## The tow truck looks for its way through this many meters, and starts again behind the player
+## when it is farther away than the second number.
+const HUNT_WAY := 500.0
+const HUNT_LOST := 170.0
+const HUNT_BEHIND := 60.0
+## Nobody gets towed in the first seconds.
+const HUNT_GRACE := 11.0
 
 ## A place of the story, on a real corner.
 class Place:
@@ -38,6 +50,8 @@ class Place:
 	## The people who wait there, and the ring in front of them.
 	var people: Array[Node3D] = []
 	var marker: Node3D
+	## A sign to paint.
+	var board: Node3D
 
 ## What a step needs, measured before it starts.
 class Plan:
@@ -54,6 +68,10 @@ var clock := 0.0
 var meter := -1.0
 var count := 0
 var rival_count := 0
+## How close the tow truck is to taking the vehicle, from 0 to 1.
+var heat := 0.0
+## Meters that the racer still has to go.
+var rival_left := 0.0
 var replay := false
 ## Why the last mission failed: a text key.
 var reason := ""
@@ -83,6 +101,12 @@ var _target: Place
 var _guest: Traffic.Car
 var _guest_goal: Place
 var _guest_stop := 0.0
+var _hunters: Array[Traffic.Car] = []
+var _hunt_look := 0.0
+var _hunt_time := 0.0
+## Signs that have color now, and the seconds of work on the next one.
+var _painted: Array[Place] = []
+var _work := 0.0
 var _began_at := Vector3.ZERO
 var _look := 0.0
 var _met := false
@@ -119,7 +143,16 @@ func setup(fares: FareGame, traffic: Traffic, vehicle: ArcadeVehicle, respeto: R
 
 
 static func load_data() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	var out := {"acts": [], "missions": [], "people": {}, "seats": {}, "places": {}, "rules": {}}
+	for path: String in ACTS:
+		var act: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		for part: String in ["people", "seats", "places", "rules"]:
+			(out[part] as Dictionary).merge(act.get(part, {}))
+		for item: Dictionary in act.missions:
+			item.act = out.acts.size()
+		out.missions.append_array(act.missions)
+		out.acts.append({"title": act.title, "about": act.about, "missions": act.missions})
+	return out
 
 
 func _exit_tree() -> void:
@@ -141,6 +174,25 @@ func find(id: String) -> Dictionary:
 		if item.id == id:
 			return item
 	return {}
+
+
+func act_of(item: Dictionary) -> Dictionary:
+	return data.acts[item.get("act", 0)]
+
+
+## The bar below the goal: [from 0 to 1, text key, going well], or nothing.
+func gauge() -> Array:
+	if state != State.STEP:
+		return []
+	if heat > 0.02:
+		return [heat, "STORY_METER_TOW", heat < 0.4]
+	if meter < 0.0:
+		return []
+	if step.has("fragile"):
+		return [meter, "STORY_METER_CAKE", meter > 0.35]
+	if step.has("mood"):
+		return [meter, "STORY_METER_MOOD", meter > 0.35]
+	return [meter, "STORY_METER_PAINT" if step.kind == "paint" else "STORY_METER_CHASE", true]
 
 
 ## The corner where a place of the story is.
@@ -258,6 +310,7 @@ func _next_step() -> void:
 	var plan := _plans[step_number]
 	count = 0
 	rival_count = 0
+	heat = 0.0
 	if step.has("seconds"):
 		clock = step.seconds
 	elif not plan.places.is_empty():
@@ -275,6 +328,16 @@ func _next_step() -> void:
 			_target = plan.places[0]
 			_add_people(_target, step.get("people", []))
 			_fares.send_to(_target.at, _target.turn, _target.trip)
+			if step.has("racer"):
+				_invite_racer()
+		"paint":
+			for goal in plan.places:
+				_set_board(goal, false)
+				_add_people(goal, [], UiStyle.TEAL, UiStyle.YELLOW)
+				_left.append(goal)
+			_work = 0.0
+			_aim_at_closest()
+			_invite_painter(plan)
 		"gather", "race":
 			for i in plan.places.size():
 				_add_people(plan.places[i], [step.people[i % step.people.size()]], UiStyle.TEAL, UiStyle.YELLOW)
@@ -285,6 +348,11 @@ func _next_step() -> void:
 		"catch":
 			meter = 0.0
 			_invite_runner(plan)
+	if step.has("hunter"):
+		_hunt_look = 0.0
+		_hunt_time = 0.0
+		for i in int(step.hunter.get("many", 1)):
+			_send_hunter(i)
 	step_changed.emit()
 
 
@@ -301,6 +369,12 @@ func _clear_step() -> void:
 		_traffic.release_guest(_guest)
 		_guest = null
 		_guest_goal = null
+	for car in _hunters:
+		_drop_sign(car)
+		_traffic.release_guest(car)
+	_hunters.clear()
+	heat = 0.0
+	_painted.clear()
 	if not step.get("keep", false):
 		load.take_off()
 
@@ -357,6 +431,9 @@ func abandon() -> void:
 	step = {}
 	_clear_step()
 	load.take_off()
+	for plan in _plans:
+		for goal in plan.places:
+			_set_board(goal, false, true)
 	state = State.FREE
 	mission = {}
 	meter = -1.0
@@ -456,6 +533,8 @@ func _run_step(delta: float) -> void:
 		meter = clampf(meter, 0.0, 1.0)
 		if meter <= 0.0:
 			_finish(false, "STORY_FAIL_QUIET")
+	if state == State.STEP and not _hunters.is_empty():
+		_run_hunt(delta)
 	if state != State.STEP:
 		return
 	match step.kind:
@@ -464,6 +543,10 @@ func _run_step(delta: float) -> void:
 				if step.has("fragile"):
 					_care = meter
 				_next_step()
+			elif step.has("racer"):
+				_run_racer(delta)
+		"paint":
+			_run_paint(delta)
 		"gather", "race":
 			_look -= delta
 			if _look <= 0.0:
@@ -482,8 +565,11 @@ func _run_step(delta: float) -> void:
 func _pick_up(goal: Place) -> void:
 	count += 1
 	var plan := _plans[step_number]
-	load.seat(step.people[plan.places.find(goal) % step.people.size()], data.seats[_vehicle.spec.id])
-	news.emit(tr("STORY_NEWS_IN") % [count, int(step.get("need", plan.places.size()))], true)
+	if step.has("stack"):
+		load.put(step.stack[(count - 1) % step.stack.size()])
+	else:
+		load.seat(step.people[plan.places.find(goal) % step.people.size()], data.seats[_vehicle.spec.id])
+	news.emit(tr("STORY_NEWS_ITEM" if step.has("stack") else "STORY_NEWS_IN") % [count, int(step.get("need", plan.places.size()))], true)
 	_left.erase(goal)
 	_drop_people(goal)
 	if count >= int(step.get("need", plan.places.size())):
@@ -587,6 +673,161 @@ func _run_chase(delta: float) -> void:
 		_next_step()
 
 
+# Who gets there first -----------------------------------------------------------
+
+func _invite_racer() -> void:
+	var from := place(step.racer.at)
+	_guest_goal = _target
+	_guest = _traffic.add_guest(step.racer.model, _graph.nearest(Vector2(from.at.x, from.at.z)), _target.trip, step.racer.speed, true)
+	_add_sign(_guest, tr("STORY_WHO_" + (step.racer.who as String).to_upper()), Color("b18cff"))
+	_look = 0.0
+
+
+func _run_racer(delta: float) -> void:
+	_look -= delta
+	if _look <= 0.0:
+		_look = 0.5
+		var spot := _graph.nearest(_guest.at)
+		if spot.edge >= 0:
+			rival_left = _graph.remaining(_target.trip, spot)
+		# Whoever is behind tries harder, so it stays a race until the end.
+		_guest.model.speed = float(step.racer.speed) * clampf(1.0 + (rival_left - _fares.meters_left) / 300.0, 0.7, 1.5)
+	if _guest.at.distance_to(Vector2(_target.at.x, _target.at.z)) < RACER_REACH:
+		_guest.pause = 8.0
+		_finish(false, "STORY_FAIL_BEATEN")
+
+
+# The signs ----------------------------------------------------------------------
+
+## A new sign in gray or in color, or none.
+func _set_board(where: Place, painted: bool, gone := false) -> void:
+	if where.board != null:
+		where.board.queue_free()
+		where.board = null
+	if gone:
+		return
+	where.board = StoryLoad.board(painted)
+	# People look along -Z and the sign along +Z.
+	where.board.position = where.at
+	where.board.rotation.y = where.turn + PI
+	add_child(where.board)
+
+
+func _invite_painter(plan: Plan) -> void:
+	_guest_goal = plan.places[-1]
+	var from := place(step.painter.at)
+	_guest = _traffic.add_guest(step.painter.model, _graph.nearest(Vector2(from.at.x, from.at.z)), _guest_goal.trip, step.painter.speed, true)
+	_add_sign(_guest, tr("STORY_SIGN_PAINTER"), Color("d6d1dc"))
+	_guest_stop = 0.0
+
+
+func _run_paint(delta: float) -> void:
+	_look -= delta
+	if _look <= 0.0:
+		_look = 0.4
+		_aim_at_closest()
+	var here: Place = null
+	for goal in _left:
+		if _fares._is_stopped_at(goal.at):
+			here = goal
+	_work = _work + delta if here != null else 0.0
+	meter = _work / float(step.hold) if here != null else -1.0
+	if meter >= 1.0:
+		_work = 0.0
+		meter = -1.0
+		count += 1
+		_left.erase(here)
+		_painted.append(here)
+		_drop_people(here)
+		_set_board(here, true)
+		news.emit(tr("STORY_NEWS_PAINT") % [count, int(step.need)], true)
+		if count >= int(step.need):
+			_next_step()
+			return
+		_aim_at_closest()
+	_run_painter(delta)
+
+
+## The other truck drives to a sign with color, stops there and paints it gray.
+func _run_painter(delta: float) -> void:
+	var places := _plans[step_number].places
+	if not _guest_goal in _painted:
+		var best: Place = null
+		for goal in _painted:
+			if best == null or _guest.at.distance_to(Vector2(goal.at.x, goal.at.z)) < _guest.at.distance_to(Vector2(best.at.x, best.at.z)):
+				best = goal
+		if best != null:
+			_guest_goal = best
+			_guest_stop = 0.0
+	var ring := FareGame._ring_of(_guest_goal.at, _guest_goal.turn)
+	_guest.trip = _guest_goal.trip
+	if _guest.at.distance_to(Vector2(ring.x, ring.z)) > RIVAL_REACH:
+		return
+	if not _guest_goal in _painted:
+		# Nothing to cover here: a round through the neighborhood.
+		_guest_goal = places[(places.find(_guest_goal) + 1) % places.size()]
+		return
+	_guest.pause = 0.3
+	_guest_stop += delta
+	if _guest_stop > float(step.painter.stop):
+		_guest_stop = 0.0
+		count -= 1
+		_painted.erase(_guest_goal)
+		_left.append(_guest_goal)
+		_set_board(_guest_goal, false)
+		_add_people(_guest_goal, [], UiStyle.TEAL, UiStyle.YELLOW)
+		news.emit(tr("STORY_NEWS_GRAY"), false)
+		_aim_at_closest()
+
+
+# The tow trucks -----------------------------------------------------------------
+
+func _send_hunter(number: int) -> void:
+	# Behind the player, on the street with the shortest way to them.
+	var way := _way_here()
+	var spot: RoadGraph.Spot = null
+	var shortest := INF
+	for side: float in [0.0, -0.5, 0.5, -1.0, 1.0, -1.5, 1.5]:
+		var at := _vehicle.global_position + _vehicle.global_basis.z.rotated(Vector3.UP, side) * (HUNT_BEHIND + number * 60.0)
+		var here := _graph.nearest(Vector2(at.x, at.z))
+		if here.edge < 0 or here.point.distance_to(Vector2(_vehicle.global_position.x, _vehicle.global_position.z)) < HUNT_BEHIND * 0.6:
+			continue
+		var meters := _graph.remaining(way, here) + absf(side) * 15.0
+		if spot == null or meters < shortest:
+			spot = here
+			shortest = meters
+	if spot == null:
+		return
+	var car := _traffic.add_guest(step.hunter.model, spot, way, step.hunter.speed, true)
+	_add_sign(car, tr("STORY_SIGN_HUNTER"), UiStyle.PINK)
+	_hunters.append(car)
+
+
+func _way_here() -> RoadGraph.Trip:
+	return _graph.trip_to(Vector2(_vehicle.global_position.x, _vehicle.global_position.z), HUNT_WAY)
+
+
+func _run_hunt(delta: float) -> void:
+	var here := Vector2(_vehicle.global_position.x, _vehicle.global_position.z)
+	_hunt_look -= delta
+	_hunt_time += delta
+	if _hunt_look <= 0.0:
+		_hunt_look = 1.3
+		var way := _way_here()
+		for i in range(_hunters.size() - 1, -1, -1):
+			var car := _hunters[i]
+			car.trip = way
+			car.model.speed = float(step.hunter.speed) * remap(clampf(car.at.distance_to(here), 20.0, 70.0), 20.0, 70.0, 1.0, 1.7)
+			if car.at.distance_to(here) > HUNT_LOST or car.stuck > 5.0 and car.at.distance_to(here) > 60.0:
+				_hunters.remove_at(i)
+				_traffic.dismiss(car)
+				_send_hunter(i)
+	var close_by := _hunt_time > HUNT_GRACE and _hunters.any(func(car: Traffic.Car) -> bool: return car.at.distance_to(here) < float(step.hunter.reach))
+	heat = clampf(heat + (delta if close_by else -delta * 0.6) / float(step.hunter.hold), 0.0, 1.0)
+	if heat >= 1.0:
+		_finish(false, "STORY_FAIL_TOWED")
+
+
 # The load -----------------------------------------------------------------------
 
 ## A cake does not like potholes, topes, walls or drifts.
@@ -688,6 +929,8 @@ func _add_sign(car: Traffic.Car, text: String, color: Color) -> void:
 	label.no_depth_test = true
 	label.text = text
 	label.position = Vector3(0, 4.2, 0)
+	# Right behind it, the name would fill the screen.
+	label.visibility_range_begin = 11.0
 	car.node.add_child(label)
 
 

@@ -1,0 +1,35 @@
+{
+	"note": "The stations, in the order of the dial. The host says RADIO_<ID>_LINE_1, _2 and so on, and RADIO_<ID>_SONG_n announces the song n of the list. RADIO_<ID>_KIND says what the station plays. To add a song, add its file in assets/audio/radio, its name here and its text; then run tools/audio/make_voices.py.",
+	"stations": [
+		{
+			"id": "polvareda",
+			"jingle": "jingle",
+			"songs": ["tolvanera", "ultima_combi", "paso_mojado", "subale"]
+		},
+		{
+			"id": "banqueta",
+			"jingle": "jingle_banqueta",
+			"songs": ["rolando", "domingo", "micro", "chamarra"]
+		},
+		{
+			"id": "azotea",
+			"jingle": "jingle_azotea",
+			"songs": ["pogo", "caracol", "tamalera", "ola"]
+		},
+		{
+			"id": "barda",
+			"jingle": "jingle_barda",
+			"songs": ["lona", "topes", "madrugada"]
+		},
+		{
+			"id": "estrobo",
+			"jingle": "jingle_estrobo",
+			"songs": ["gis", "estrobo", "cerrada"]
+		},
+		{
+			"id": "comadre",
+			"jingle": "jingle_comadre",
+			"songs": ["lamina", "aguacero", "carta"]
+		}
+	]
+}

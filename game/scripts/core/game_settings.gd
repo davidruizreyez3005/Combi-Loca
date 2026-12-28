@@ -13,6 +13,8 @@ static var steering := Steering.PAD
 static var language := "es"
 static var sound := true
 static var radio := true
+## The id of a station of data/radio/stations.json.
+static var station := "polvareda"
 static var show_stats := true
 ## The practice block instead of the real streets.
 static var practice := false
@@ -27,6 +29,7 @@ static func load_file(path := PATH) -> void:
 	language = "en" if file.get_value("game", "language", language) == "en" else "es"
 	sound = bool(file.get_value("audio", "sound", sound))
 	radio = bool(file.get_value("audio", "radio", radio))
+	station = str(file.get_value("audio", "station", station))
 	practice = bool(file.get_value("game", "practice", practice))
 	show_stats = bool(file.get_value("video", "show_stats", show_stats))
 
@@ -40,6 +43,7 @@ static func save_file(path := PATH) -> void:
 	file.set_value("game", "practice", practice)
 	file.set_value("audio", "sound", sound)
 	file.set_value("audio", "radio", radio)
+	file.set_value("audio", "station", station)
 	if file.save(path) != OK:
 		push_warning("Settings could not be saved")
 

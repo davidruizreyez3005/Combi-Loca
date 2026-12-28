@@ -197,6 +197,12 @@ func release_guest(car: Car) -> void:
 	car.reckless = false
 
 
+## Away with a car that nobody sees.
+func dismiss(car: Car) -> void:
+	if car in cars:
+		_remove(car)
+
+
 ## Start again around the player, for example after a jump to another place.
 func refill() -> void:
 	for car in cars.duplicate():
@@ -338,7 +344,8 @@ func _pick_model(kind: int) -> Model:
 		var pick := _rng.randf() * _shares
 		for model in _models:
 			pick -= model.share
-			if pick <= 0.0:
+			# Without a share it only comes for the story.
+			if pick <= 0.0 and model.share > 0.0:
 				if model.only_small and kind < RoadGraph.Kind.TERTIARY:
 					break
 				return model
@@ -620,7 +627,15 @@ func _room_ahead(car: Car) -> float:
 		if car.stuck > 1.0 and car.get_instance_id() < other.get_instance_id() \
 				and _overlap(away, car.facing, car.model.half, other.facing, other.model.half) != Vector2.ZERO:
 			continue
-		out = minf(out, _keep_away(car, ahead, side, away, other.facing, other.model.half, other.speed))
+		var free := _keep_away(car, ahead, side, away, other.facing, other.model.half, other.speed)
+		# Everybody makes room for somebody in a real hurry.
+		if car.reckless and car.model.speed > 1.3 and free < car.speed and not other.guest and other.facing.dot(car.facing) > 0.7:
+			var way := -1.0 if away.dot(side) > 0.0 else 1.0
+			other.aside_wanted = way * 1.5
+			other.aside_time = 2.5
+			car.aside_wanted = way * -1.1
+			car.aside_time = 1.2
+		out = minf(out, free)
 	if _player.global_position.y > 3.0:
 		return out
 	var half := Vector2(_player.spec.collision_size.x, _player.spec.collision_size.z) * 0.5
@@ -647,7 +662,7 @@ func _keep_away(car: Car, ahead: Vector2, side: Vector2, away: Vector2, facing: 
 
 
 func _follow(car: Car, delta: float) -> void:
-	var push := 3.2 if car.wanted > car.speed else 9.0
+	var push := 9.0 if car.wanted <= car.speed else 6.0 if car.reckless and car.model.speed > 1.3 else 3.2
 	car.speed = move_toward(car.speed, car.wanted, push * delta)
 	# The point stays a little ahead, farther when the car is fast.
 	var reach := 2.6 + car.model.half.y * 0.5 + car.speed * 0.22

@@ -38,6 +38,7 @@ OpenStreetMap search results from 27 December 2026. The game has models of all o
 | Northern NEZA letters | Their place in the map, in the tip of the park of Valle de Aragón | No photo found: their colors, and which way they read |
 | Alberca Olímpica | Way 1327132408. Shape from [a photo](https://commons.wikimedia.org/wiki/File:Neza_ohs03.jpg), facts from [La Jornada, 2015](https://www.jornada.com.mx/2015/04/26/estados/023n3est) | Which side has the entrance |
 | Gran Árbol Fundador | Its place in the map, on the camellón of Av. Rancho Grande. Moved 0.9 m to the middle of the camellón, so it does not hang over the street | No photo found: what kind of tree it is, how big, and if it has a sign |
+| Las Torres | Way 906464789, inside FES Aragón. Shape and facts from [the university's own book of its art, 2024](https://aragon.unam.mx/fes-pub/documents/libros/189.pdf): nine triangular towers by Mathias Goeritz, 18 m, opened on 8 February 1982, gray outside and orange inside | Which way each tower points. The star is regular in the game. |
 | El Cristo | Its place in the map, on the roundabout inside the Panteón Municipal | No photo found: its size, its arms and which way it looks |
 | Casa de Cultura | Its place in the map. The full name honors Maestro Roberto Ruiz, the bone carver ([thesis](https://bindani.izt.uam.mx/downloads/v692t673c?locale=de), [Excélsior](https://www.excelsior.com.mx/expresiones/roberto-ruiz-1928-2008-exhiben-600-obras-del-gigante-de-la-miniatura/1727854)) | What the front looks like, and which way it faces |
 | Mexibús stations | The 44 real platforms in the map. Shape from [photos](https://commons.wikimedia.org/wiki/File:Mexibus_El_Castillo.jpg) | All use one model, without the ramps at the ends |
@@ -76,7 +77,20 @@ All people, businesses and the company Movibién are invented. The street corner
 
 - **Permits:** what is the office for a route permit really called, and do people go to the Palacio for it? The game only says "la ventanilla".
 - **Slang:** the `STORY_...` lines in `strings.csv` need your ear most of all.
-- **Las Torres** (Mathias Goeritz, 1982, 18 m) also stand inside FES Aragón, says the same book. Should they be the next landmark?
+- **The garden** of the faena, the rooftop, the workshop and the yard of act 2 are invented places on real corners. Is there a real garden that neighbors fixed themselves?
+- **Faena:** do people in Neza call the community work on Sundays that?
+
+## Radio
+
+The bands, songs and stations are invented. The kinds of music come from these sources:
+
+| Station | Source | Question for you |
+|---|---|---|
+| Banqueta 88, rock urbano | [Milenio](https://amp.milenio.com/cultura/rock-urbano-el-sonido-de-la-periferia), [melodigging](https://www.melodigging.com/genre/rock-urbano-mexicano) | Do the songs sound like a tocada, or too clean? |
+| Azotea Libre 101, punk with old instruments | [Time Out](https://www.timeoutmexico.mx/ciudad-de-mexico/musica/los-cogelones-rock-prehispanico-desde-nezahualcoyotl), [Uno TV](https://www.unotv.com/estados/estado-de-mexico/grupo-de-neza-toca-punk-en-nahuatl-y-con-instrumentos-autoctonos/) | |
+| La Barda 104, rap | [Chilango](https://www.chilango.com/que-hacer/musica/aczino-neza-kid-frost/) | |
+| Estrobo 92, high energy | [La Jornada](https://www.jornada.com.mx/2019/07/27/espectaculos/a10n1esp), [Récord](https://www.record.com.mx/contra/sonideros-del-high-energy-buscan-su-propio-festival-como-el-edc) | They write about the whole city. Was it big in Neza too? |
+| Radio Comadre 1210, boleros | My own guess about kitchens on a Sunday | Does it belong, or is another music missing? |
 
 ## Tianguis
 

@@ -4,9 +4,9 @@ An arcade driving game set in the real streets of Ciudad Nezahualcóyotl.
 Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
 **Now:** pick up passengers, beat the clock and earn tips with style, in the traffic of the whole
-municipality, with a radio station of our own. Play the seven missions of act 1 of the story. Drive five vehicles
+municipality, with six radio stations of our own. Play the fourteen missions of acts 1 and 2 of the story. Drive five vehicles
 on every mapped street of Neza, earn the respeto of 60 real colonias, cross 60 real tianguis on their real day,
-and collect the postcards of 31 landmarks. The pause menu also has the practice block and a viewer with every model. About 600 real businesses and public places
+and collect the postcards of 32 landmarks. The pause menu also has the practice block and a viewer with every model. About 600 real businesses and public places
 stand where the map has them, with parody names such as Banco Maya, Xoox and Pemás.
 
 ## Controls
@@ -20,7 +20,7 @@ stand where the map has them, with parody names such as Banco Maya, Xoox and Pem
 | El Sonido (turbo) | SONIDO, when its ring is yellow | B or left bumper | Shift or E |
 | Rev the engine and launch | FRENO and PÍSALE together, then let go of FRENO | Both triggers, then let go of the left one | S and W, then let go of S |
 | Horn | PITO | X or left stick click | H |
-| Radio on or off | Pause menu | D-pad up | T |
+| Next radio station, or off | RADIO | D-pad up | T |
 | Map of Neza | MAPA | Back / Select | M |
 | Pause | II or the Back button | Start | Esc |
 
@@ -48,14 +48,32 @@ The plank ramps on the wide avenues are listed by one rule in
 
 Act 1, *La concesión*: Doña Cuca's route is about to lose its permit. You are Chispa, and the barrio needs favors.
 
+Act 2, *La banda*: you put a crew together (a mechanic, a sign painter, a rock host), and Movibién pushes back with
+gray paint, tow trucks and El Veloz.
+
 - The next person of the story waits in a pink ring. The map marks the place with a star. Stop there to start.
 - **Historia** in the pause menu shows all the chapters, what each one still needs, and a button to go straight there.
   Missions you finished can be played again for part of the pay.
 - Every mission brings its own vehicle. Some need stars of respeto or money first, so carry passengers in between.
 - If it goes wrong, try again right away or later. You never lose anything.
 
-The missions are in [game/data/story/act1.json](game/data/story/act1.json): people, places, vehicles, pay and `slack`,
+The missions are in [game/data/story](game/data/story), one file for each act: people, places, vehicles, pay and `slack`,
 which is how much time there is. The lines are the `STORY_...` rows of the text file.
+
+## Radio
+
+The RADIO button goes to the next station and then to silence. Your station is saved. All songs, bands and hosts are invented.
+
+| Station | Host | Music |
+|---|---|---|
+| La Polvareda 57 | El Compa Bafles | Cumbia for sound systems |
+| Banqueta 88 | El Greñas | Rock urbano: blues guitars, harmonica, street stories |
+| Azotea Libre 101 | La Chinche | Punk, ska and surf, also with flutes and drums from before the guitars |
+| La Barda 104 | MC Tope | Rap |
+| Estrobo 92 | La Reina Láser | High energy of the mobile discos |
+| Radio Comadre 1210 | Doña Chayo | Boleros and waltzes for the kitchen |
+
+The stations and their songs are in [game/data/radio/stations.json](game/data/radio/stations.json).
 
 ## Respeto, garage, tianguis and postcards
 
@@ -113,7 +131,7 @@ To avoid it for GitHub builds, add the optional debug key in [docs/RELEASE.md](d
 ## Correct the slang
 
 All game text is in [game/data/i18n/strings.csv](game/data/i18n/strings.csv).
-Edit the `es` column. `STORY_...` is the story, `LINE_...` is what passengers say and `RADIO_...` is the radio host. To add a line,
+Edit the `es` column. `STORY_...` is the story, `LINE_...` is what passengers say and `RADIO_...` are the radio hosts. To add a line,
 continue the numbers, for example `LINE_HELLO_9`.
 The story, the radio and the reactions are also spoken. After a correction, tell the developer to record that line again. Lines with `%s` get the name of the destination. Put a sentence in "double quotes" if it has a comma,
 and leave codes such as `%d` as they are.
@@ -153,7 +171,7 @@ a color, edit its line and run `node tools/art/build_atlas.js`. The map does not
 `node tools/art/build_splash.js` draws the cover, the start screen and the layers of the icon.
 `python3 tools/audio/make_placeholders.py` makes the placeholder sounds again.
 `python3 tools/audio/make_voices.py` speaks the lines of the radio host and the passengers again, and
-`python3 tools/audio/make_radio.py` plays and mixes the songs. Both explain at the top what they need.
+`python3 tools/audio/make_radio.py` and `python3 tools/audio/make_stations.py` play and mix the songs. They explain at the top what they need.
 
 ## More
 

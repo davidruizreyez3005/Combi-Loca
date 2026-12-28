@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Play and mix the music of the radio stations.
+"""Play and mix the music of La Polvareda 57, the cumbia station. The others are in make_stations.py.
 
 The songs are original: the notes are written here. The instruments are the samples of the
 FluidR3 GM sound font by Frank Wen (MIT license), played by FluidSynth. No existing songs were
@@ -9,6 +9,7 @@ Needs numpy, ffmpeg, fluidsynth and the sound font (Debian: fluidsynth, fluid-so
 Run: python3 tools/audio/make_radio.py
 """
 import struct
+import re
 import subprocess
 import sys
 import tempfile
@@ -73,8 +74,8 @@ class Part:
     def sound(self, program, length):
         """Two channels of samples."""
         track = b"\x00\xff\x51\x03" + int(60e6 / self.tempo).to_bytes(3, "big")
-        if not self.drums:
-            track += bytes((0, 0xC0, program))
+        if not self.drums or program:
+            track += bytes((0, 0xC9 if self.drums else 0xC0, program))
         now = 0
         for at, _, data in sorted(self.events, key=lambda e: (e[0], e[1])):
             tick = round(at * 480)
@@ -378,7 +379,8 @@ def speaker_wall():
     return loop
 
 
-def save(job):
+def save(job, quality=3, tool="make_radio.py", loud=None):
+    """With "loud", in LUFS, all the songs end up equally loud."""
     name, title, artist, make = job
     signal = make()
     signal = signal / np.max(np.abs(signal)) * 0.9
@@ -392,8 +394,12 @@ def save(job):
         target = OUT / f"{name}.ogg"
         # The compressor glues the band together, the limiter keeps it loud without breaking.
         glue = "acompressor=threshold=-20dB:ratio=3:attack=12:release=160:makeup=2dB,volume=0dB,alimiter=limit=0.89:attack=4:release=60:level=false"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw.name, "-af", glue, "-ar", str(RATE), "-c:a", "libvorbis", "-q:a", "3", "-fflags", "+bitexact", "-flags:a", "+bitexact",
-                        "-metadata", f"title={title}", "-metadata", f"artist={artist}", "-metadata", "comment=Original, made by tools/audio/make_radio.py", str(target)], check=True)
+        if loud is not None:
+            heard = subprocess.run(["ffmpeg", "-hide_banner", "-i", raw.name, "-af", glue + ",ebur128", "-f", "null", "-"], capture_output=True, text=True, check=True).stderr
+            gain = loud - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", heard)[-1])
+            glue = glue.replace("volume=0dB", f"volume={gain:.1f}dB")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw.name, "-af", glue, "-ar", str(RATE), "-c:a", "libvorbis", "-q:a", str(quality), "-fflags", "+bitexact", "-flags:a", "+bitexact",
+                        "-metadata", f"title={title}", "-metadata", f"artist={artist}", "-metadata", f"comment=Original, made by tools/audio/{tool}", str(target)], check=True)
     return f"{name}: {signal.shape[1] / RATE:.1f} s, {target.stat().st_size / 1024:.0f} KB"
 
 

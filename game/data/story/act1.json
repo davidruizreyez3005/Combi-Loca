@@ -1,6 +1,7 @@
 {
 	"note": "Act 1 of the story. Places are x and z on the map; the game uses the closest corner where people can wait. 'slack' is how much time there is, compared with a careful driver. Every line is [who, key of the text file].",
 	"title": "STORY_ACT_1",
+	"about": "STORY_ACT_1_ABOUT",
 	"rules": {
 		"time_base": 14.0,
 		"replay_share": 0.3,

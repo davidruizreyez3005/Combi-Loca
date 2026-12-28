@@ -13,3 +13,18 @@ A computer voice: Piper with es_MX-ald-medium, which was trained on recordings
 that a Mexican speaker gave to the public domain (Unlicense):
 https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset
 The words are original. Made by tools/audio/make_voices.py.
+
+rolando.ogg, domingo.ogg, micro.ogg, chamarra.ogg, pogo.ogg, caracol.ogg,
+tamalera.ogg, ola.ogg, lona.ogg, topes.ogg, madrugada.ogg, gis.ogg, estrobo.ogg,
+cerrada.ogg, lamina.ogg, aguacero.ogg, carta.ogg, jingle_*.ogg, tuning.ogg
+
+Original music, composed in tools/audio/make_stations.py, with original words from
+tools/audio/lyrics.json. No existing songs were used. The songs, the bands and the
+stations are invented. Same license as the project, and the same sound font as above.
+
+voice/radio_banqueta_*, radio_azotea_*, radio_barda_*, radio_estrobo_*,
+radio_comadre_*, and the voices in the songs of this list
+
+Computer voices: mixtures of the voices of Kokoro-82M, Apache License 2.0:
+https://huggingface.co/hexgrad/Kokoro-82M
+The words are original. Made by tools/audio/make_voices.py.

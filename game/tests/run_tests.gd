@@ -42,6 +42,7 @@ func _run() -> void:
 		_test_road_graph()
 		_test_gearbox()
 		_test_voices()
+		await _test_radio()
 		_test_pacer()
 		await _test_fares()
 	if runs.call("barrio"):
@@ -53,9 +54,13 @@ func _run() -> void:
 		await _test_barrio()
 	if runs.call("story"):
 		_test_story_data()
-		await _test_story(["bici", "pastel", "gas"], true)
+		await _test_story(["bici", "pastel", "gas"], 1)
 	if runs.call("missions"):
-		await _test_story(["bafles", "ruta", "pozole", "permiso"], false)
+		await _test_story(["bafles", "ruta", "pozole", "permiso"], 2)
+	if runs.call("crew"):
+		await _test_story(["chispazo", "rotulos", "grua"], 3)
+	if runs.call("yard"):
+		await _test_story(["tocada", "arrancones", "faena", "banda"], 4)
 	_check(_checks > 0, "some tests ran")
 	if _failures == 0:
 		print("ALL TESTS PASSED (%d checks)" % _checks)
@@ -414,6 +419,13 @@ func _test_map_data() -> void:
 	for info: Dictionary in index.landmarks:
 		used[info.id] = true
 		_check(not LandmarkModels.solids(info.id).is_empty(), info.id + " is solid")
+	# Some only appear in the story.
+	var story := StoryGame.load_data()
+	for who: String in story.people:
+		used[story.people[who].figure] = true
+	for item: Dictionary in story.missions:
+		for step: Dictionary in item.steps:
+			used[step.get("hunter", {}).get("model", "")] = true
 	for id in ModelLibrary.all():
 		_check(used.has(id) != (id in LandmarkModels.UNPLACED), id + " is on the map, or waits for its place")
 	for info: Dictionary in index.landmarks:
@@ -525,7 +537,7 @@ func _test_small_landmarks(main: Node, city: CityMap) -> void:
 	for place: Dictionary in city.places():
 		if not place.id in ["coyote", "letras_neza", "estatua_neza", "mexico_86", "cuauhtemoc", "fuente_neza",
 				"cuitlahuac", "hidalgo", "morelos", "sor_juana", "zarco", "antimonumenta", "pulpo", "barquito", "castillito", "cabeza_juarez",
-				"estudiantes", "letras_norte", "arbol_fundador", "cristo"]:
+				"estudiantes", "letras_norte", "arbol_fundador", "cristo", "las_torres"]:
 			continue
 		var pose := Transform3D(Basis(Vector3.UP, place.turn), Vector3(place.x, 0, place.z))
 		await main.move_to(CityMap.stop_of(place))
@@ -648,7 +660,7 @@ func _test_city() -> void:
 	main._set_paused(true)
 	main._open_viewer()
 	main._viewer.show_model(-1)
-	_check(main._viewer._name.text == tr("MODEL_CASA_CULTURA"), "the model viewer opens and goes around")
+	_check(main._viewer._name.text == tr("MODEL_LAS_TORRES"), "the model viewer opens and goes around")
 	main._close_viewer()
 	_check(main._menu.visible and main._world.visible, "the viewer goes back to the menu")
 	main._set_paused(false)
@@ -734,12 +746,13 @@ func _test_speech() -> void:
 		_check(tr("MODEL_" + kind.to_upper()) != "MODEL_" + kind.to_upper(), kind + " has a name")
 		for key in Speech.keys("LINE_HELLO_" + kind.to_upper()):
 			_check(Speech.spanish(key).contains("%s"), key + " says where to go")
-	var station: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Radio.DATA_PATH))
-	_check(Speech.keys(station.lines).size() >= 5, "the radio host has things to say")
-	for song: Dictionary in station.songs:
-		_check(ResourceLoader.exists(song.file) and Speech.spanish(song.line) != song.line, "%s exists and has a title" % song.file)
-	for file: String in [station.jingle]:
-		_check(ResourceLoader.exists(file), file + " exists")
+	for station: Dictionary in Radio.stations():
+		var name := Radio.name_key(station.id)
+		_check(Speech.spanish(name).contains(" · ") and Speech.spanish(name + "_KIND") != name + "_KIND", name + " has a name, a host and a kind of music")
+		_check(Speech.keys(name + "_LINE").size() >= 5, name + ": the host has things to say")
+		_check(Speech.keys(name + "_SONG").size() == station.songs.size() and station.songs.size() >= 3, name + ": every song has its announcement")
+		for file: String in station.songs + [station.jingle, "tuning"]:
+			_check(ResourceLoader.exists(Radio.MUSIC_PATH % file), file + " exists")
 
 
 func _test_road_graph() -> void:
@@ -806,6 +819,36 @@ func _test_gearbox() -> void:
 	_check(heard.launch == 1.0 and heard.stall == 1, "letting go of the brake launches without a stall")
 
 
+## The dial goes through every station, then off, and then to the first one again.
+func _test_radio() -> void:
+	var was := [GameSettings.radio, GameSettings.station]
+	GameSettings.radio = true
+	GameSettings.station = "polvareda"
+	var radio := Radio.new()
+	var heard := []
+	var said := []
+	radio.tuned.connect(func(id: String) -> void: heard.append(id))
+	radio.spoke.connect(func(who: String, _key: String) -> void: said.append(who))
+	root.add_child(radio)
+	for i in 7:
+		Radio.turn_dial()
+		radio.apply_settings()
+		for frame in 90:
+			await process_frame
+			if not GameSettings.radio or radio._playing_song:
+				break
+			# The noise does not end by itself without a sound card.
+			radio._music.stop()
+		if GameSettings.radio:
+			_check(radio._playing_song and radio.current_song().get_file().get_basename() in radio._station.songs, "%s plays one of its songs" % GameSettings.station)
+			_check(radio._music.stream.get_length() > 50.0, "%s is a whole song" % radio.current_song())
+	_check(heard == ["banqueta", "azotea", "barda", "estrobo", "comadre", "", "polvareda"] or heard == ["banqueta", "azotea", "barda", "estrobo", "comadre", ""], "the dial goes around: %s" % [heard])
+	_check(GameSettings.radio and GameSettings.station == "polvareda", "after the silence comes the first station")
+	radio.queue_free()
+	GameSettings.radio = was[0]
+	GameSettings.station = was[1]
+
+
 func _test_voices() -> void:
 	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FareGame.DATA_PATH))
 	for kind: String in rules.passengers:
@@ -813,11 +856,9 @@ func _test_voices() -> void:
 	for wish: Dictionary in rules.wishes:
 		var key := "WISH_" + str(wish.trick).trim_prefix("STYLE_")
 		_check(tr(key) != key, "%s has a text" % key)
-	var station: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Radio.DATA_PATH))
-	var lines := Speech.keys(station.lines)
-	for song: Dictionary in station.songs:
-		lines.append(song.line)
-		_check(ResourceLoader.exists(song.file), "%s is there" % song.file)
+	var lines: Array = []
+	for station: Dictionary in Radio.stations():
+		lines.append_array(Speech.keys(Radio.name_key(station.id) + "_LINE") + Speech.keys(Radio.name_key(station.id) + "_SONG"))
 	for key: String in lines:
 		_check(ResourceLoader.exists(Radio.VOICE_PATH % key.to_lower()), "the host speaks %s" % key)
 	for kind: String in ["NEAR", "DRIFT", "CRASH", "SHORTCUT", "HURRY", "LATE", "FAST", "BYE", "FLY", "HIT", "WISH_DONE"]:
@@ -1399,8 +1440,70 @@ func _test_story_data() -> void:
 			_check(ResourceLoader.exists(StoryGame.VOICE_PATH % [(line[1] as String).to_lower(), data.people[line[0]].voice[0]]), "%s has a voice" % line[1])
 
 
+## What is new in act 2: the signs, the tow trucks and the man who wants to be first.
+func _test_crew(main: Node) -> void:
+	var story: StoryGame = main.story
+	var car: ArcadeVehicle = main._vehicle
+	var begin := func(id: String) -> void:
+		await main._start_mission(id)
+		main.set_physics_process(false)
+		story._hud.be_quiet()
+		story._queue.clear()
+		for i in 60 * 30:
+			await physics_frame
+			if story.state == StoryGame.State.STEP:
+				return
+			story._hud.be_quiet()
+			story._queue.clear()
+	await begin.call("rotulos")
+	_check(story._left.size() == 6 and story._left.all(func(goal: StoryGame.Place) -> bool: return goal.board != null), "six gray signs wait")
+	var first: StoryGame.Place = story._left[0]
+	car.freeze = true
+	car.global_position = FareGame._ring_of(first.at, first.turn) + Vector3.UP * 0.4
+	for i in 60 * 5:
+		await physics_frame
+		if story.count == 1:
+			break
+	_check(story.count == 1 and story._painted == [first] and not first in story._left, "stopping next to a sign paints it")
+	_check(story._guest_goal == first or story._painted.has(story._guest_goal), "the gray truck goes for the color")
+	story._guest_goal = first
+	var ring := FareGame._ring_of(first.at, first.turn)
+	car.global_position += Vector3(30, 0, 30)
+	story._guest.at = Vector2(ring.x, ring.z)
+	for i in 60 * 4:
+		await physics_frame
+		story._guest.at = Vector2(ring.x, ring.z)
+		if story.count == 0:
+			break
+	_check(story.count == 0 and first in story._left and story._painted.is_empty(), "and paints it gray again")
+	car.freeze = false
+	story.abandon()
+	await process_frame
+	_check(first.board == null and story._guest == null, "nothing stays on the sidewalk")
+	await begin.call("grua")
+	_check(story._hunters.size() == 1 and story.load.riders() == 1, "the tow truck is on its way")
+	car.freeze = true
+	for i in 60 * 60:
+		await physics_frame
+		if story.state != StoryGame.State.STEP:
+			break
+	car.freeze = false
+	_check(story.reason == "STORY_FAIL_TOWED" and story._hunters.is_empty(), "whoever stands still gets towed (%s)" % story.reason)
+	story.abandon()
+	await begin.call("arrancones")
+	_check(story._guest != null and car.spec.id == "taxi", "El Veloz is at the start")
+	story._guest.at = Vector2(story._target.at.x, story._target.at.z)
+	for i in 3:
+		await physics_frame
+	_check(story.reason == "STORY_FAIL_BEATEN", "whoever arrives second loses")
+	story.abandon()
+	for id: String in ["rotulos", "grua", "arrancones"]:
+		_check(not id in SaveGame.story, id + " was not won")
+
+
 ## A driver with the controls of the player plays the missions.
-func _test_story(ids: Array, first: bool) -> void:
+func _test_story(ids: Array, part: int) -> void:
+	var first := part == 1
 	GameSettings.practice = false
 	seed(4)
 	SaveGame.story = []
@@ -1461,6 +1564,15 @@ func _test_story(ids: Array, first: bool) -> void:
 			await physics_frame
 		_check(story.state == StoryGame.State.OUTRO and story.reason == "STORY_FAIL_BROKEN", "and enough of them end it")
 		story.abandon()
+	elif part >= 3:
+		for item: Dictionary in story.data.missions:
+			if item.id == ids[0]:
+				break
+			SaveGame.story.append(item.id)
+		story._choose_next()
+		SaveGame.respeto = {"evolucion": 400, "benito_juarez": 400, "maravillas": 400}
+		if part == 3:
+			await _test_crew(main)
 	else:
 		for id: String in ["bici", "pastel", "gas"]:
 			SaveGame.story.append(id)
@@ -1487,7 +1599,7 @@ func _test_story(ids: Array, first: bool) -> void:
 			await main._start_mission(id)
 			main.set_physics_process(false)
 			var bot := StoryBot.new(main)
-			for i in 60 * 300:
+			for i in 60 * 400:
 				await physics_frame
 				bot.step(1.0 / 60.0)
 				if i % 8 == 0:
@@ -1507,8 +1619,12 @@ func _test_story(ids: Array, first: bool) -> void:
 	if first:
 		_check("mototaxi" in SaveGame.garage, "the mototaxi stays with the player")
 		_check(story.next.id == "bafles", "the next chapter waits")
+	elif part == 2:
+		_check(story.next.id == "chispazo" and story.next.act == 1, "act 1 is complete, and act 2 begins")
+	elif part == 3:
+		_check("taxi" in SaveGame.garage, "the taxi stays with the player")
 	else:
-		_check(story.next.is_empty() and story.giver == null, "act 1 is complete")
+		_check(story.next.is_empty() and story.giver == null, "act 2 is complete")
 	SaveGame.story = []
 	main.queue_free()
 	await process_frame

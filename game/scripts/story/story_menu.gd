@@ -1,6 +1,6 @@
 class_name StoryMenu
 extends Control
-## The chapters of the act: what happened, what comes next, and what is still missing for it.
+## The chapters of every act: what happened, what comes next, and what is still missing for it.
 
 ## Go to the person who gives this mission.
 signal chosen(id: String)
@@ -11,6 +11,9 @@ var picked := ""
 
 var _story: StoryGame
 var _buttons := {}
+var _tabs: Array[Button] = []
+var _act_about: Label
+var _list: VBoxContainer
 var _title: Label
 var _about: Label
 var _need: Label
@@ -32,22 +35,23 @@ func setup(story: StoryGame) -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
 	center.add_child(column)
-	var title := UiStyle.label(44, UiStyle.YELLOW)
-	title.text = tr(story.data.title)
-	column.add_child(title)
-	column.add_child(_text(20, 1130, tr("STORY_ABOUT")))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 14)
+	column.add_child(tabs)
+	for number: int in story.data.acts.size():
+		var tab := _button(tabs, UiStyle.TEAL, show_act.bind(number))
+		tab.text = tr(story.data.acts[number].title)
+		_tabs.append(tab)
+	_act_about = _text(20, 1130, "")
+	_act_about.custom_minimum_size.y = 54
+	column.add_child(_act_about)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 34)
 	column.add_child(row)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 8)
-	row.add_child(list)
-	for item: Dictionary in story.data.missions:
-		var done: bool = item.id in SaveGame.story
-		var color := UiStyle.TEAL if done else UiStyle.PINK if item.id == story.next.get("id", "") else Color("5d4a69")
-		var button := _button(list, color, pick.bind(item.id))
-		button.text = "%d. %s" % [_buttons.size() + 1, title_of(item)]
-		_buttons[item.id] = button
+	_list = VBoxContainer.new()
+	_list.custom_minimum_size.y = 426
+	_list.add_theme_constant_override("separation", 8)
+	row.add_child(_list)
 	var right := VBoxContainer.new()
 	right.custom_minimum_size.x = 690
 	right.add_theme_constant_override("separation", 14)
@@ -70,7 +74,30 @@ func setup(story: StoryGame) -> void:
 	var leave := _button(actions, UiStyle.TEAL, closed.emit)
 	leave.text = tr("PLACES_BACK")
 	leave.grab_focus()
-	pick(story.mission.get("id", story.next.get("id", story.data.missions[0].id)))
+	# The act where the player is, or the last one when all is done.
+	var now: Dictionary = story.mission if story.is_active() else story.next
+	show_act(now.get("act", story.data.acts.size() - 1))
+
+
+## The missions of one act on the left side.
+func show_act(number: int) -> void:
+	var act: Dictionary = _story.data.acts[number]
+	_act_about.text = tr(act.about)
+	for i in _tabs.size():
+		_tabs[i].modulate.a = 1.0 if i == number else 0.5
+	for button: Button in _buttons.values():
+		button.queue_free()
+	_buttons.clear()
+	var wanted: String = act.missions[0].id
+	for item: Dictionary in act.missions:
+		var now: Dictionary = _story.mission if _story.is_active() else _story.next
+		if item.id == now.get("id", ""):
+			wanted = item.id
+		var color := UiStyle.TEAL if item.id in SaveGame.story else UiStyle.PINK if item.id == _story.next.get("id", "") else Color("5d4a69")
+		var button := _button(_list, color, pick.bind(item.id))
+		button.text = "%d. %s" % [_buttons.size() + 1, title_of(item)]
+		_buttons[item.id] = button
+	pick(wanted)
 
 
 static func title_of(item: Dictionary) -> String:

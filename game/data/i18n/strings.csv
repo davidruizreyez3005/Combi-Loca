@@ -135,6 +135,7 @@ MODEL_ALBERCA,Alberca Olímpica,Olympic Pool
 MODEL_ARBOL_FUNDADOR,Gran Árbol Fundador,Great Founding Tree
 MODEL_CRISTO,El Cristo del Panteón,The Christ of the Cemetery
 MODEL_CASA_CULTURA,Casa de Cultura Metropolitana,Metropolitana House of Culture
+MODEL_LAS_TORRES,Las Torres,The Towers
 MODEL_MEXIBUS,Estación del Mexi-Busote,Mexi-Busote station
 MENU_STATS,Datos de rendimiento: %s,Performance numbers: %s
 MENU_QUALITY,Gráficos: %s,Graphics: %s
@@ -371,10 +372,11 @@ POSTCARD_ALBERCA,"En 2015 Neza estrenó la primera alberca olímpica municipal d
 POSTCARD_ARBOL_FUNDADOR,"Así lo llaman: el Gran Árbol Fundador. En esta tierra salada del viejo lago, cada sombra costó trabajo.","That's its name: the Great Founding Tree. On this salty land of the old lake, every bit of shade took work."
 POSTCARD_CRISTO,"Recibe a las familias en el Panteón Municipal. Aquí se baja el volumen.","It greets the families at the Municipal Cemetery. Here we turn the music down."
 POSTCARD_CASA_CULTURA,"Lleva el nombre de Roberto Ruiz, vecino de Neza desde 1962, que tallaba en hueso figuras de milímetros.","It is named after Roberto Ruiz, a neighbor in Neza since 1962, who carved figures of a few millimeters in bone."
+POSTCARD_LAS_TORRES,"Nueve torres de Mathias Goeritz, de 18 metros. Se inauguraron en 1982 donde antes había una palmera enorme.","Nine towers by Mathias Goeritz, 18 meters tall. They were unveiled in 1982, where a huge palm tree used to stand."
 STORY_MENU,Historia: %s,Story: %s
-STORY_MENU_DONE,Historia: acto 1 completo,Story: act 1 complete
+STORY_MENU_DONE,Historia: actos 1 y 2 completos,Story: acts 1 and 2 complete
 STORY_ACT_1,Acto 1 · La concesión,Act 1 · The Permit
-STORY_ABOUT,"La ruta de Doña Cuca lleva treinta y dos años dando servicio. El permiso se vence, y una empresa que se llama Movibién quiere quedarse con la calle.",Doña Cuca's route has served the barrio for thirty-two years. The permit is running out and a company called Movibién wants the street for itself.
+STORY_ACT_1_ABOUT,"La ruta de Doña Cuca lleva treinta y dos años dando servicio. El permiso se vence, y una empresa que se llama Movibién quiere quedarse con la calle.",Doña Cuca's route has served the barrio for thirty-two years. The permit is running out and a company called Movibién wants the street for itself.
 STORY_FREE,"La combi es tuya para dar la vuelta cuando quieras. La historia te espera donde está la estrella del mapa.",The combi is yours to drive around whenever you like. The story waits at the star on the map.
 STORY_GO,Ir allá,Go there
 STORY_AGAIN,Jugar otra vez,Play again
@@ -382,7 +384,7 @@ STORY_QUIT,Dejar la misión,Quit the mission
 STORY_LOCKED,Primero termina la misión de antes.,Finish the mission before this one first.
 STORY_NEED,Te faltan: %s,You still need: %s
 STORY_NEED_STARS,%d estrellas de respeto,%d stars of respect
-STORY_NEED_MONEY,$%s para el trámite,$%s for the paperwork
+STORY_NEED_MONEY,$%s en la bolsa,$%s in your pocket
 STORY_REWARD,Paga: $%s   ·   Vehículo: %s,Pay: $%s   ·   Vehicle: %s
 STORY_HINT,Sigue la flecha y párate en el aro. Te espera %s,Follow the arrow and stop in the ring. %s is waiting for you
 STORY_MARK,Historia,Story
@@ -392,7 +394,7 @@ STORY_CARD_NEXT,Seguir,Carry on
 STORY_CARD_RETRY,Otra vez,Try again
 STORY_CARD_LATER,Al rato,Later
 STORY_CARD_PAY,Paga: $%s,Pay: $%s
-STORY_CARD_COST,Trámite: -$%s,Paperwork: -$%s
+STORY_CARD_COST,Gastos: -$%s,Expenses: -$%s
 STORY_CARD_RESPETO,Respeto: +%d,Respect: +%d
 STORY_CARD_GIFT,¡Te quedas con esto: %s!,You get to keep this: %s!
 STORY_CARD_CARE,El pastel llegó al %d %%,The cake arrived %d %% whole
@@ -504,3 +506,188 @@ STORY_PERMISO_7,¡Ya estuvo! Permiso por seis meses. Ahora hay que armar una ban
 STORY_PERMISO_8,"Disfruten sus seis meses. En Movibién no tenemos prisa.",Enjoy your six months. We're in no hurry at Movibién.
 STORY_PERMISO_LOSE,"Ya cerramos. Mañana será otro día, y otra fila.","We're closed. Tomorrow is another day, and another line."
 STORY_PERMISO_CARD,"Fin del acto 1. La ruta tiene permiso por seis meses, y el barrio ya sabe quién eres. En el acto 2 vas a armar la banda.","End of act 1. The route has a permit for six months, and the barrio knows who you are. In act 2 you put a crew together."
+RADIO_BANQUETA,Banqueta 88 · El Greñas,Banqueta 88 · El Greñas
+RADIO_BANQUETA_KIND,Rock urbano y rocanrol de barrio,Rock urbano and street rock and roll
+RADIO_BANQUETA_LINE_1,"Banqueta 88, la que se escucha con la chamarra puesta. Yo soy El Greñas, y no, no me he peinado.","Banqueta 88, best heard with your denim jacket on. I'm El Greñas, and no, I haven't combed my hair."
+RADIO_BANQUETA_LINE_2,"Hoy hay tocada en la cochera de don Beto. Lleven su silla y no se recarguen en el coche.","There's a gig tonight in Don Beto's garage. Bring your own chair and don't lean on the car."
+RADIO_BANQUETA_LINE_3,"El rock urbano no nació en un estudio, nació en la banqueta. Por eso suena a perro ladrando atrás.","Rock urbano wasn't born in a studio, it was born on the sidewalk. That's why there's always a dog barking in the back."
+RADIO_BANQUETA_LINE_4,"Se busca baterista. Requisitos: que tenga batería. Con eso ya la hizo.","Drummer wanted. Requirements: must own drums. That's it, you're in."
+RADIO_BANQUETA_LINE_5,"Un saludo para la banda que se vino caminando desde la última parada. Eso es amor al rocanrol.","A shout-out to everyone who walked here from the last stop. That's love for rock and roll."
+RADIO_BANQUETA_LINE_6,"Mi jefa dice que le baje. Mi jefe dice que le suba. Yo, por respeto, le hago caso a los dos.","My mom says turn it down. My dad says turn it up. Out of respect, I obey both."
+RADIO_BANQUETA_LINE_7,"Si se les poncha la llanta, no se agüiten. Orillen el coche, súbanle al radio, y ya hay fiesta.","If you get a flat, don't be sad. Pull over, turn up the radio, and there's your party."
+RADIO_BANQUETA_LINE_8,"En el tianguis me cambiaron un disco por dos tacos. La neta, salí ganando.","At the market I traded a record for two tacos. Honestly, I won."
+RADIO_BANQUETA_SONG_1,"Ahí les va ""Rolando en la Avenida"", de Los Hijos del Adobe. Con armónica, como debe ser.","Here comes ""Rolando en la Avenida"" by Los Hijos del Adobe. With harmonica, as it should be."
+RADIO_BANQUETA_SONG_2,"Para abrazarse: ""Domingo Sin Luz"", de Cemento y Flor.","One for holding each other: ""Domingo Sin Luz"" by Cemento y Flor."
+RADIO_BANQUETA_SONG_3,"¡Córranle! ""El Último Micro"", con Tinaco Vacío.","Run for it! ""El Último Micro"" by Tinaco Vacío."
+RADIO_BANQUETA_SONG_4,"Otra de Los Hijos del Adobe: ""Chamarra de Mezclilla"".","Another one by Los Hijos del Adobe: ""Chamarra de Mezclilla""."
+RADIO_AZOTEA,Azotea Libre 101 · La Chinche,Azotea Libre 101 · La Chinche
+RADIO_AZOTEA_KIND,"Punk, ska, surf y caracoles","Punk, ska, surf and shell trumpets"
+RADIO_AZOTEA_LINE_1,"Azotea Libre 101, transmitiendo entre el tinaco y la ropa tendida. Soy La Chinche, y no me quito.","Azotea Libre 101, on the air between the water tank and the laundry. I'm La Chinche, the bedbug, and I'm not leaving."
+RADIO_AZOTEA_LINE_2,"Nuestra antena es un gancho de ropa. Si se oye feo, alguien colgó un suéter.","Our antenna is a coat hanger. If it sounds bad, someone hung up a sweater."
+RADIO_AZOTEA_LINE_3,"En Neza hay chavos que le meten caracol y huéhuetl al punk. No es disfraz, es memoria.","In Neza there are kids who put shell trumpets and huehuetl drums into punk. It's not a costume, it's memory."
+RADIO_AZOTEA_LINE_4,"Taller de fanzines el sábado. Traigan tijeras, engrudo y coraje.","Zine workshop on Saturday. Bring scissors, paste and rage."
+RADIO_AZOTEA_LINE_5,"Hazlo tú mismo. Y si no sabes, hazlo con tu vecina, que ella sí sabe.","Do it yourself. And if you don't know how, do it with your neighbor. She does."
+RADIO_AZOTEA_LINE_6,"Aviso a los del slam: el que se cae, se levanta entre todos. Esa es la única regla.","Note to the mosh pit: whoever falls, everyone picks them up. That's the only rule."
+RADIO_AZOTEA_LINE_7,"Movibién quiere cambiar las combis por una aplicación. ¿Y a la aplicación quién le pasa la moneda?","Movibién wants to swap the vans for an app. And who passes the coins along inside an app?"
+RADIO_AZOTEA_LINE_8,"Mi perro ya se aprendió los tres acordes. Le falta el ritmo, pero tiene actitud.","My dog has learned all three chords. No rhythm yet, but plenty of attitude."
+RADIO_AZOTEA_SONG_1,"¡Brinquen! ""Pogo en la Azotea"", de las Perras Flacas.","Jump! ""Pogo en la Azotea"" by Perras Flacas."
+RADIO_AZOTEA_SONG_2,"Silencio, que va a hablar el lago. ""Caracol de Cemento"", de Tezontle Eléctrico.","Quiet, the lake is about to speak. ""Caracol de Cemento"" by Tezontle Eléctrico."
+RADIO_AZOTEA_SONG_3,"Ska calientito: ""La Tamalera"", con la Orquesta Diablito Rojo.","Ska, fresh from the steamer: ""La Tamalera"" by Orquesta Diablito Rojo."
+RADIO_AZOTEA_SONG_4,"Surf sin mar. ""Ola en el Bordo"", de Los Buzos del Canal.","Surf without a sea. ""Ola en el Bordo"" by Los Buzos del Canal."
+RADIO_BARDA,La Barda 104 · MC Tope,La Barda 104 · MC Tope
+RADIO_BARDA_KIND,Rap de Neza,Rap from Neza
+RADIO_BARDA_LINE_1,"La Barda 104. Aquí la pared habla y el barrio contesta. Al micrófono, MC Tope.","La Barda 104. Here the wall speaks and the barrio answers. On the mic, MC Tope."
+RADIO_BARDA_LINE_2,"Saludos hasta Neza York, del otro lado. Sus jefas dicen que ya hablen, que no les cuesta nada.","Greetings to Neza York, on the other side. Your moms say call home, it's free."
+RADIO_BARDA_LINE_3,"Batalla de gallos el viernes en la explanada. Se vale rimar, no se vale empujar.","Freestyle battle on Friday in the square. Rhyming allowed, shoving not."
+RADIO_BARDA_LINE_4,"Antes de pintar una barda se pide permiso. Y si la dueña trae refresco, se le pinta también el zaguán.","Ask before you paint a wall. And if the owner brings you a soda, you paint her gate too."
+RADIO_BARDA_LINE_5,"Me dicen MC Tope porque todos se detienen cuando paso. O porque estoy chaparro, hay dos versiones.","They call me MC Tope because everybody stops when I pass. Or because I'm short. There are two versions."
+RADIO_BARDA_LINE_6,"Escribe tu historia antes de que otro la cuente mal. Lápiz, papel, y dale.","Write your story before someone else tells it wrong. Pencil, paper, go."
+RADIO_BARDA_LINE_7,"¿Qué rima con Nezahualcóyotl? Llevo quince años, banda. Se aceptan sugerencias.","What rhymes with Nezahualcóyotl? I've been at it for fifteen years. Suggestions welcome."
+RADIO_BARDA_LINE_8,"El rey poeta también escribía de noche. Nomás que él no tenía vecinos con karaoke.","The poet king wrote at night too. He just didn't have neighbors with karaoke."
+RADIO_BARDA_SONG_1,"Esta es la historia de todos: ""De la Lona al Concreto"", de Cuadrícula Crew.","This one is everybody's story: ""De la Lona al Concreto"" by Cuadrícula Crew."
+RADIO_BARDA_SONG_2,"Agarren el volante: ""Tope Tras Tope"", con MC Suspensión.","Hold on to the wheel: ""Tope Tras Tope"" by MC Suspensión."
+RADIO_BARDA_SONG_3,"Para los del primer turno: ""Madrugada en la Combi"", de Lírika de Adobe.","For the early shift: ""Madrugada en la Combi"" by Lírika de Adobe."
+RADIO_ESTROBO,Estrobo 92 · La Reina Láser,Estrobo 92 · La Reina Láser
+RADIO_ESTROBO_KIND,High energy de disco móvil,High energy from the mobile discos
+RADIO_ESTROBO_LINE_1,"Estrobo 92, luz y sonido hasta que se bote el fusible. Les habla La Reina Láser.","Estrobo 92, light and sound until the fuse blows. This is La Reina Láser."
+RADIO_ESTROBO_LINE_2,"En los ochenta cerrábamos la calle con dos bafles y una esfera de espejos. Bueno, era un balón con papel aluminio.","In the eighties we closed the street with two speakers and a mirror ball. Well, it was a soccer ball in tin foil."
+RADIO_ESTROBO_LINE_3,"Consejo de pista: primero ubiquen la salida, luego la mesa de los chicharrones.","Dance floor tip: first find the exit, then the snack table."
+RADIO_ESTROBO_LINE_4,"Si su vestido tenía hombreras, esta estación es para usted. Si todavía lo tiene, préstemelo.","If your dress had shoulder pads, this station is for you. If you still have it, lend it to me."
+RADIO_ESTROBO_LINE_5,"Se solicita humo para la máquina de humo. Se acepta vapor de tamales.","We need fog for the fog machine. Tamale steam accepted."
+RADIO_ESTROBO_LINE_6,"Aquí no se pregunta la edad. Se pregunta: ¿bailas o cuidas las bolsas?","Nobody asks your age here. We ask: are you dancing, or watching the purses?"
+RADIO_ESTROBO_LINE_7,"Un aplauso para el del cable largo. Sin él no hay fiesta.","A round of applause for whoever brought the extension cord. No cord, no party."
+RADIO_ESTROBO_LINE_8,"Cuando prende el láser se ve el polvo de Neza flotando. No es suciedad, es brillantina natural.","When the laser goes on you can see the dust of Neza floating. It's not dirt, it's natural glitter."
+RADIO_ESTROBO_SONG_1,"Enciendan todo. ""Luz de Gis"", de Neón Perdido.","Switch everything on. ""Luz de Gis"" by Neón Perdido."
+RADIO_ESTROBO_SONG_2,"¡Todos al centro! ""Corazón de Estrobo"", de Vértice 3000.","Everyone to the middle! ""Corazón de Estrobo"" by Vértice 3000."
+RADIO_ESTROBO_SONG_3,"Cierren la calle, que llegó ""Noche en la Cerrada"", con Laika Láser.","Close the street, here comes ""Noche en la Cerrada"" by Laika Láser."
+RADIO_COMADRE,Radio Comadre 1210 · Doña Chayo,Radio Comadre 1210 · Doña Chayo
+RADIO_COMADRE_KIND,"Boleros, valses y recados","Boleros, waltzes and messages"
+RADIO_COMADRE_LINE_1,"Buenas, buenas. Esta es Radio Comadre, y yo soy doña Chayo. Pásenle, que ya puse el café.","Hello, hello. This is Radio Comadre, and I'm Doña Chayo. Come in, the coffee's on."
+RADIO_COMADRE_LINE_2,"Recado para Toñito: dice tu mamá que ya vio el vaso que rompiste. Que vengas, no está enojada. Sí está enojada.","Message for Toñito: your mom saw the glass you broke. Come home, she isn't angry. She is angry."
+RADIO_COMADRE_LINE_3,"Yo llegué cuando aquí no había luz ni drenaje. Lo que sí había eran vecinas, y con eso se hizo una ciudad.","I came when there was no power and no drains here. What we did have was neighbors, and with that you build a city."
+RADIO_COMADRE_LINE_4,"El caldo se tapa, el chisme no. Los escucho.","You put a lid on the soup, not on the gossip. I'm listening."
+RADIO_COMADRE_LINE_5,"A la muchacha de la combi que ayer me ayudó con las bolsas: que Dios te dé muchos verdes en los semáforos.","To the girl on the van who helped me with my bags: may you get nothing but green lights."
+RADIO_COMADRE_LINE_6,"Remedio para el corazón roto: té de canela, un bolero y barrer la banqueta. En ese orden.","Cure for a broken heart: cinnamon tea, a bolero, and sweeping the sidewalk. In that order."
+RADIO_COMADRE_LINE_7,"Se encontró una dentadura en la ruta del mercado. Quien sea, no puede llamar, pero que venga.","Someone found dentures on the market route. Whoever it is can't call, but please come by."
+RADIO_COMADRE_LINE_8,"Manejen despacito. Las prisas no llegan antes, nomás llegan despeinadas.","Drive slowly. Hurry doesn't arrive sooner, it only arrives with messy hair."
+RADIO_COMADRE_SONG_1,"Con esta me pidieron matrimonio. ""Luna de Lámina"", del Trío Los de Antes.","I was proposed to with this one. ""Luna de Lámina"" by Trío Los de Antes."
+RADIO_COMADRE_SONG_2,"Agarren pareja: ""Vals del Primer Aguacero"", con la Rondalla del Lago.","Find a partner: ""Vals del Primer Aguacero"" by Rondalla del Lago."
+RADIO_COMADRE_SONG_3,"Para los que andan lejos: ""Carta a la Colonia"", del Trío Los de Antes.","For those who are far away: ""Carta a la Colonia"" by Trío Los de Antes."
+RADIO_POLVAREDA_KIND,Cumbia sonidera,Sonidero cumbia
+RADIO_OFF,Radio apagado,Radio off
+HUD_RADIO,RADIO,RADIO
+STORY_ACT_2,Acto 2 · La banda,Act 2 · The Crew
+STORY_ACT_2_ABOUT,"Ya hay permiso, falta banda: una mecánica, un rotulista y mucho ruido. Movibién no se va a quedar de brazos cruzados.","The permit is sorted, now you need a crew: a mechanic, a sign painter and a lot of noise. Movibién won't just stand by."
+STORY_BOARD_COLOR,RUTA CUCA,RUTA CUCA
+STORY_BOARD_GRAY,MOVIBIÉN,MOVIBIÉN
+STORY_FAIL_BEATEN,El Veloz llegó primero,El Veloz got there first
+STORY_FAIL_TOWED,La grúa se llevó la combi,The tow truck got the combi
+STORY_NEWS_ITEM,¡Va para arriba! %d de %d,Loaded up! %d of %d
+STORY_NEWS_PAINT,¡Con color! %d de %d,Full color! %d of %d
+STORY_NEWS_GRAY,Movibién pintó uno de gris,Movibién painted one gray
+STORY_METER_TOW,¡La grúa!,The tow truck!
+STORY_METER_PAINT,Pintando,Painting
+STORY_SIGN_PAINTER,Los del gris,The gray crew
+STORY_SIGN_HUNTER,¡Grúa!,Tow truck!
+STORY_WHO_BUJIA,La Bujía,La Bujía
+STORY_WHO_BROCHAS,El Brochas,El Brochas
+STORY_WHO_GRENAS,El Greñas,El Greñas
+STORY_WHO_CHINCHE,La Chinche,La Chinche
+STORY_WHO_TARIFA,El Licenciado Tarifa,Mr. Tarifa
+STORY_WHO_VECINA,Doña Lucha,Doña Lucha
+STORY_CHISPAZO_TITLE,Le falta chispa,Missing a Spark
+STORY_CHISPAZO_ABOUT,"La combi amaneció muda. Dicen que hay una mecánica que revive hasta licuadoras. Faltan $1,200 de refacciones.","The combi woke up silent. They say there's a mechanic who can revive even a blender. The parts cost $1,200."
+STORY_CHISPAZO_1,"La combi no prende, Chispa. Tose, tiembla y se vuelve a dormir. Igualita a mi compadre.","The combi won't start, Chispa. It coughs, shakes and goes back to sleep. Just like my compadre."
+STORY_CHISPAZO_2,"Llévate el taxi de mi cuñado. Está viejito, pero es de buena familia.","Take my brother-in-law's taxi. It's old, but it comes from a good family."
+STORY_CHISPAZO_3,Busca a La Bujía. Esa muchacha oye un motor y ya sabe qué cenó.,Find La Bujía. That girl hears an engine and knows what it had for dinner.
+STORY_CHISPAZO_GOAL_1,Ve al taller de La Bujía,Go to La Bujía's workshop
+STORY_CHISPAZO_4,¿La combi de Doña Cuca? Yo aprendí a contar con los números de esa puerta.,Doña Cuca's combi? I learned to count with the numbers on that door.
+STORY_CHISPAZO_5,"Necesito tres cosas y ninguna está en el mismo lugar. Vámonos, yo te digo.","I need three things and none of them are in the same place. Let's go, I'll guide you."
+STORY_CHISPAZO_GOAL_2,Junta las 3 refacciones,Get the 3 parts
+STORY_CHISPAZO_6,"Ya está todo. Con esto prende la combi, o prendo yo.","That's everything. Either the combi fires up with this, or I do."
+STORY_CHISPAZO_GOAL_3,Regresa con las refacciones,Get back with the parts
+STORY_CHISPAZO_7,"Escucha eso. No es ruido, es carácter.","Listen to that. It's not noise, it's character."
+STORY_CHISPAZO_8,"Mija, tú ya eres de la ruta. Y no acepto que no.","You're part of the route now, mija. And I won't take no for an answer."
+STORY_CHISPAZO_9,"Va. Pero la música en el taller la escojo yo. Y el taxi quédatelo, ya le agarraste el modo.","Deal. But I pick the music in the workshop. And keep the taxi, you've got the hang of it."
+STORY_CHISPAZO_LOSE,"Se nos cerró la refaccionaria. Mañana abren tarde, como siempre.","The parts shop closed on us. Tomorrow they open late, as usual."
+STORY_ROTULOS_TITLE,Pura letra a mano,All by Hand
+STORY_ROTULOS_ABOUT,Movibién está pintando de gris los letreros de la ruta. El Brochas trae pintura rosa y mucho coraje. La pintura cuesta $600.,Movibién is painting the route's signs gray. El Brochas has pink paint and a bad temper. The paint costs $600.
+STORY_ROTULOS_1,"Cuarenta años rotulando Neza, y ahora vienen a pintarme todo de gris. ¡De gris, Chispa!","Forty years painting signs in Neza, and now they come and turn everything gray. Gray, Chispa!"
+STORY_ROTULOS_2,"Tú maneja y yo pinto. Me arrimas al letrero, te paras tantito y le damos vida.","You drive, I paint. Pull up to the sign, stop a moment, and we bring it back to life."
+STORY_ROTULOS_3,"Que se lea desde la esquina, Brochas. Y que se lea bonito.","Make it readable from the corner, Brochas. And make it pretty."
+STORY_ROTULOS_GOAL_1,Ten 4 letreros con color al mismo tiempo,Have 4 signs in color at the same time
+STORY_ROTULOS_4,"Ojo con la camioneta: lo que yo pinto, ellos lo tapan. Hay que ganarles.","Watch that pickup: whatever I paint, they cover. We have to be faster."
+STORY_ROTULOS_5,Mira nomás qué chulada. Se ve desde el camellón.,Look at that beauty. You can see it from the median.
+STORY_ROTULOS_6,"Buenas tardes. Licenciado Tarifa, de Movibién. Ese rosa no está en nuestro manual.","Good afternoon. Mr. Tarifa, from Movibién. That pink is not in our manual."
+STORY_ROTULOS_7,"Pues agréguelo, licenciado. Se llama rosa mexicano y no pide permiso.","Then add it, sir. It's called Mexican pink and it doesn't ask for permission."
+STORY_ROTULOS_LOSE,"Quedó todo gris. Parece lunes, Chispa.","It's all gray. It looks like a Monday, Chispa."
+STORY_GRUA_TITLE,La grúa no perdona,The Tow Truck Shows No Mercy
+STORY_GRUA_ABOUT,"Movibién dice que la combi estorba y mandó la grúa. La Trini tiene un sello que lo arregla, si llegan enteros.","Movibién says the combi is in the way and sent a tow truck. La Trini knows a stamp that fixes it, if you get there in one piece."
+STORY_GRUA_1,Malas noticias: Movibién reportó la combi como vehículo abandonado.,Bad news: Movibién reported the combi as an abandoned vehicle.
+STORY_GRUA_2,Con un sello se arregla. Pero la grúa ya viene para acá.,A stamp will fix it. But the tow truck is already on its way.
+STORY_GRUA_3,"Que no se te pegue, Chispa. Si la tienes encima mucho rato, te engancha.","Don't let it get close, Chispa. If it stays on you too long, it'll hook you."
+STORY_GRUA_GOAL_1,Ve por el sello y que no te enganche la grúa,Get the stamp and don't get hooked
+STORY_GRUA_4,"Oríllese a la orilla, por favor. Es un procedimiento muy amable.","Pull over to the side, please. It is a very friendly procedure."
+STORY_GRUA_5,"¡Ya está sellado! Uy, y ahora son dos. ¡A la bodega, y en zigzag!","It's stamped! Uh-oh, now there are two. To the warehouse, and zigzag!"
+STORY_GRUA_GOAL_2,Escóndete en la bodega de La Bujía,Hide in La Bujía's warehouse
+STORY_GRUA_6,Miren el papel: esta combi no está abandonada. Está muy querida.,Look at the paper: this combi isn't abandoned. It's very much loved.
+STORY_GRUA_7,Un sello auténtico. Qué inconveniente.,An authentic stamp. How inconvenient.
+STORY_GRUA_8,"Y muévanle rápido a su grúa, que aquí se pone el tianguis y ya vienen los tubos.","And move your truck quickly, the street market sets up here and the poles are on their way."
+STORY_GRUA_LOSE,Su vehículo se encuentra en nuestro corralón. Que tenga excelente día.,Your vehicle is in our impound lot. Have an excellent day.
+STORY_TOCADA_TITLE,Tocada en la azotea,Rooftop Gig
+STORY_TOCADA_ABOUT,"El Greñas, el de Banqueta 88, armó una tocada y los músicos andan regados. Rock del barrio, sin permiso de nadie.","El Greñas from Banqueta 88 put a gig together and the musicians are all over the place. Barrio rock, asking nobody's permission."
+STORY_TOCADA_1,"¡Qué transa, Chispa! Soy El Greñas. Sí, el de la radio. Sí, así tengo la voz.","What's up, Chispa! I'm El Greñas. Yes, the one on the radio. Yes, this is my real voice."
+STORY_TOCADA_2,"Hoy hay tocada en una azotea, y me falta batería, bajo y trompeta.","There's a rooftop gig today and I'm missing drums, bass and trumpet."
+STORY_TOCADA_3,"Llégale con ruido, que la banda viene ensayando arriba.","Keep it loud, the band rehearses on the way."
+STORY_TOCADA_GOAL_1,Junta a los músicos sin que se apague el ambiente,Pick up the musicians and keep the mood up
+STORY_TOCADA_4,"¿Trompeta en un grupo de rock? Claro. Esto es Neza, no un museo.","A trumpet in a rock band? Of course. This is Neza, not a museum."
+STORY_TOCADA_5,"Ya estamos todos. ¡Písale, que en la azotea ya están brincando!","That's everyone. Step on it, they're already jumping on that roof!"
+STORY_TOCADA_6,"Si la azotea aguanta los tinacos, nos aguanta a nosotros. Creo.","If the roof can hold the water tanks, it can hold us. I think."
+STORY_TOCADA_GOAL_2,¡A la azotea!,To the rooftop!
+STORY_TOCADA_7,"¡Una, dos, tres! ¡Que se caiga la pintura, pero no la casa!","One, two, three! Let the paint fall off, but not the house!"
+STORY_TOCADA_8,Esta rola va para la combi rosa. Y para el vecino que ya llamó tres veces.,This song goes out to the pink combi. And to the neighbor who's called three times.
+STORY_TOCADA_LOSE,"Se apagó la tocada. Nos quedó un poema, carnal.","The gig died. We're left with a poem, brother."
+STORY_ARRANCONES_TITLE,A ver quién es El Veloz,Who's the Fast One?
+STORY_ARRANCONES_ABOUT,"El Veloz quiere la revancha: del oriente a la Glorieta de Petróleos, sin parar. Dicen que ya no anda tan contento con sus jefes.","El Veloz wants a rematch: from the east to the Petróleos roundabout, no stops. They say he isn't so happy with his bosses anymore."
+STORY_ARRANCONES_1,"Tú y yo, hasta la Glorieta de Petróleos. Sin pasaje y sin pretextos.","You and me, to the Petróleos roundabout. No fares and no excuses."
+STORY_ARRANCONES_2,"Si gano, me dices cómo le haces. Si ganas tú, también quiero saber.","If I win, you tell me how you do it. If you win, I still want to know."
+STORY_ARRANCONES_3,"Le puse al taxi un tornillo nuevo. No sé de dónde salió, pero ya no sobra.","I put a new screw in the taxi. I don't know where it came from, but it's not a spare anymore."
+STORY_ARRANCONES_GOAL_1,Llega a la glorieta antes que El Veloz,Reach the roundabout before El Veloz
+STORY_ARRANCONES_4,¡El último paga los tacos!,Last one buys the tacos!
+STORY_ARRANCONES_5,"Ya, ya. Ganaste. ¿De qué los quieres?","Fine, fine. You won. What do you want on them?"
+STORY_ARRANCONES_6,"La neta, en Movibién me pagan por no saludar. Y yo aquí conozco a todos.","Truth is, Movibién pays me not to say hello. And I know everybody here."
+STORY_ARRANCONES_7,"Pues empieza por saludar, Veloz. Eso es gratis.","Then start by saying hello, Veloz. That one's free."
+STORY_ARRANCONES_LOSE,"Con todo, y con salsa verde. ¿Traes para pagar?","With everything, and green salsa. Got the money?"
+STORY_FAENA_TITLE,Domingo de faena,Community Work Sunday
+STORY_FAENA_ABOUT,Hay que arreglar el jardín de la colonia y nadie vendrá a hacerlo por nosotros. Junta a los vecinos con el microbús.,The neighborhood garden needs fixing and nobody will come and do it for us. Round up the neighbors with the microbús.
+STORY_FAENA_1,"El jardín está hecho una lástima, y ya metí tres oficios. Hoy lo arreglamos nosotros.","The garden is a sorry sight, and I've filed three requests. Today we fix it ourselves."
+STORY_FAENA_2,Así se hizo esta colonia: con faena los domingos. Todos con su pala y su refresco.,That's how this colonia was built: with community work on Sundays. Everybody with a shovel and a soda.
+STORY_FAENA_3,"Conseguí un microbús. Frena cuando se acuerda, así que avísale con tiempo.","I got us a microbús. It brakes when it remembers to, so give it plenty of notice."
+STORY_FAENA_GOAL_1,Recoge a 4 vecinos,Pick up 4 neighbors
+STORY_FAENA_4,"¡Pásenle para atrás, que atrás viene vacío!","Move to the back, there's room at the back!"
+STORY_FAENA_5,Yo cargué postes en el sesenta y tantos. Ahora cargo la botana.,I carried power poles in the sixties. Now I carry the snacks.
+STORY_FAENA_GOAL_2,¡Todos al jardín!,Everybody to the garden!
+STORY_FAENA_6,"Aquí no había luz ni agua. Todo lo que ves, alguien lo cargó.","There was no power or water here. Everything you see, somebody carried it."
+STORY_FAENA_7,"Quedó precioso. Y al que tire basura, lo saludo por su nombre completo.","It came out lovely. And whoever litters, I'll greet them by their full name."
+STORY_FAENA_8,¿Y todo esto lo hicieron sin contrato? No entiendo el modelo de negocio.,You did all this without a contract? I don't understand the business model.
+STORY_FAENA_LOSE,Se nos fue la luz del día. Pero la pala no se olvida.,We ran out of daylight. But the shovel doesn't forget.
+STORY_BANDA_TITLE,Ya somos banda,We're a Crew Now
+STORY_BANDA_ABOUT,"Una mecánica, un rotulista, un rockero, una abogada en trámite y un sonidero. Júntalos a todos y que Movibién nos oiga llegar.","A mechanic, a sign painter, a rocker, a lawyer in training and a sonidero. Get them all together and let Movibién hear you coming."
+STORY_BANDA_1,"Movibién quiere el patio donde guardamos todo. Hoy le tocamos ahí mismo, a ver si se lo llevan.","Movibién wants the yard where we keep everything. Today we play right there, let's see them take it."
+STORY_BANDA_2,"Junta a la banda, Chispa. A toda. Yo voy conectando.","Get the crew, Chispa. All of it. I'll start plugging things in."
+STORY_BANDA_3,"Yo llego por mi cuenta, que alguien tiene que llevar el arroz.","I'll get there on my own, somebody has to bring the rice."
+STORY_BANDA_GOAL_1,Junta a la banda,Get the crew together
+STORY_BANDA_4,"Traigo la llave, el gato y el otro gato, que no se quiso quedar solo.","I've got the wrench, the jack, and the cat, who didn't want to stay alone."
+STORY_BANDA_5,"Oye, soy El Veloz. Van dos grúas detrás de ti. Yo no te dije nada.","Hey, it's El Veloz. There are two tow trucks behind you. You didn't hear it from me."
+STORY_BANDA_6,"¡Súbele, Greñas! Si nos llevan, que nos lleven con música.","Turn it up, Greñas! If they take us, let them take us with music."
+STORY_BANDA_GOAL_2,¡Al patio! Con ambiente y sin grúas,"To the yard! Loud, and without tow trucks"
+STORY_BANDA_7,Ya renuncié. Me pidieron el uniforme y les dejé también el aire acondicionado.,I quit. They asked for the uniform back and I left them the air conditioning too.
+STORY_BANDA_8,"Pásale, muchacho. Hay arroz. Y mañana te toca barrer la combi.","Come in, boy. There's rice. And tomorrow it's your turn to sweep the combi."
+STORY_BANDA_9,Esto no se queda así. Voy a mandar un correo muy formal.,This isn't over. I am going to send a very formal email.
+STORY_BANDA_10,Que lo mande. Nosotros vamos a mandar un saludo: para el baile más grande que ha visto Neza.,Let him. We're sending a shout-out: to the biggest baile Neza has ever seen.
+STORY_BANDA_LOSE,"Nos bajaron el volumen, Chispa. Pero el cable sigue conectado.","They turned us down, Chispa. But the cable's still plugged in."
+STORY_BANDA_CARD,"Fin del acto 2. Ya tienes banda, y hasta El Veloz se cambió de lado. En el acto 3 toca organizar el baile más grande de Neza.","End of act 2. You have a crew, and even El Veloz changed sides. In act 3 you put on the biggest baile in Neza."
+MODEL_GRUA,La grúa de Movibién,The Movibién tow truck
+MODEL_MECANICA,La mecánica,The mechanic
+MODEL_ROTULISTA,El rotulista,The sign painter
+MODEL_ROCKERO,El rockero,The rocker

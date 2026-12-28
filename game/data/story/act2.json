@@ -1,0 +1,145 @@
+{
+	"note": "Act 2 of the story. The format is the same as in act 1. The people, places and seats of act 1 can be used here too.",
+	"title": "STORY_ACT_2",
+	"about": "STORY_ACT_2_ABOUT",
+	"people": {
+		"bujia": {"figure": "mecanica", "voice": ["f", 0.94]},
+		"brochas": {"figure": "rotulista", "voice": ["m", 0.88]},
+		"grenas": {"figure": "rockero", "voice": ["r", 1.0]},
+		"chinche": {"figure": "chava", "voice": ["p", 1.0]},
+		"tarifa": {"figure": "don", "voice": ["m", 1.06]},
+		"vecina": {"figure": "barrendera", "voice": ["f", 1.02]}
+	},
+	"seats": {
+		"taxi": [[0.72, 0.3, -0.1, -30], [-0.72, 0.3, 0.2, 40]],
+		"microbus": [[1.12, 0.5, -1.45, -30], [0.5, 2.62, 0.2, 160], [-0.5, 2.62, 0.5, 200], [0.5, 2.62, 1.2, 140], [-0.5, 2.62, 1.5, 220], [0.0, 2.62, -0.6, 180]]
+	},
+	"places": {
+		"shop": [128, -434],
+		"part_1": [576, -408],
+		"part_2": [332, -677],
+		"part_3": [162, -826],
+		"brochas": [-240, 393],
+		"sign_1": [202, 303],
+		"sign_2": [288, 46],
+		"sign_3": [128, -434],
+		"sign_4": [-301, -294],
+		"sign_5": [-308, 171],
+		"sign_6": [-120, 420],
+		"gray": [-295, -467],
+		"stamp": [1019, -831],
+		"hideout": [240, -1809],
+		"grenas": [-290, -853],
+		"drums": [-642, -895],
+		"bass": [162, -826],
+		"horn": [-295, -467],
+		"gig": [-650, -1242],
+		"start": [1433, -861],
+		"finish": [599, -1],
+		"faena": [-649, 397],
+		"hand_1": [-308, 171],
+		"hand_2": [-638, -56],
+		"hand_3": [-301, -294],
+		"hand_4": [-707, -395],
+		"park": [-1093, -465],
+		"crew_1": [128, -434],
+		"crew_2": [516, -506],
+		"crew_3": [288, 46],
+		"yard": [1038, -43]
+	},
+	"missions": [
+		{
+			"id": "chispazo", "giver": "cuca", "at": "home", "vehicle": "taxi", "pay": 500, "respeto": 60, "stars": 4, "cost": 1200, "gift": "taxi",
+			"intro": [["cuca", "STORY_CHISPAZO_1"], ["chema", "STORY_CHISPAZO_2"], ["cuca", "STORY_CHISPAZO_3"]],
+			"steps": [
+				{"kind": "go", "goal": "STORY_CHISPAZO_GOAL_1", "places": ["shop"], "slack": 1.35, "people": ["mecanica", "gato"]},
+				{"kind": "gather", "goal": "STORY_CHISPAZO_GOAL_2", "places": ["part_1", "part_2", "part_3"], "slack": 1.15, "keep": true, "riders": ["mecanica"],
+					"people": ["albanil", "don", "chavo"],
+					"stack": [
+						{"model": "engine", "at": [0.0, 0.88, 1.36], "size": 0.8, "leans": 0.3},
+						{"model": "muffler", "at": [-0.5, 1.45, 0.1], "size": 0.8, "leans": 0.4},
+						{"model": "tires", "at": [0.0, 0.9, -1.15], "size": 0.55, "leans": 0.5}
+					],
+					"lines": [["bujia", "STORY_CHISPAZO_4"], ["bujia", "STORY_CHISPAZO_5"]]},
+				{"kind": "go", "goal": "STORY_CHISPAZO_GOAL_3", "places": ["home"], "slack": 1.3, "people": ["abuelita", "don"],
+					"lines": [["bujia", "STORY_CHISPAZO_6"]]}
+			],
+			"outro": [["bujia", "STORY_CHISPAZO_7"], ["cuca", "STORY_CHISPAZO_8"], ["bujia", "STORY_CHISPAZO_9"]],
+			"lose": ["bujia", "STORY_CHISPAZO_LOSE"]
+		},
+		{
+			"id": "rotulos", "giver": "brochas", "at": "brochas", "vehicle": "combi", "pay": 700, "respeto": 60, "stars": 5, "cost": 600,
+			"intro": [["brochas", "STORY_ROTULOS_1"], ["brochas", "STORY_ROTULOS_2"], ["cuca", "STORY_ROTULOS_3"]],
+			"steps": [
+				{"kind": "paint", "goal": "STORY_ROTULOS_GOAL_1", "places": ["sign_1", "sign_2", "sign_3", "sign_4", "sign_5", "sign_6"], "need": 4, "hold": 1.6, "slack": 0.5,
+					"riders": ["rotulista"], "painter": {"model": "pickup", "at": "gray", "speed": 1.4, "stop": 2.2},
+					"lines": [["brochas", "STORY_ROTULOS_4"]]}
+			],
+			"outro": [["brochas", "STORY_ROTULOS_5"], ["tarifa", "STORY_ROTULOS_6"], ["brochas", "STORY_ROTULOS_7"]],
+			"lose": ["brochas", "STORY_ROTULOS_LOSE"]
+		},
+		{
+			"id": "grua", "giver": "trini", "at": "trini", "vehicle": "combi", "pay": 800, "respeto": 60, "stars": 6,
+			"intro": [["trini", "STORY_GRUA_1"], ["trini", "STORY_GRUA_2"], ["bujia", "STORY_GRUA_3"]],
+			"steps": [
+				{"kind": "go", "goal": "STORY_GRUA_GOAL_1", "places": ["stamp"], "slack": 1.0, "riders": ["chava"], "people": ["senora", "policia"], "keep": true,
+					"hunter": {"model": "grua", "speed": 1.7, "reach": 12.0, "hold": 3.2}, "lines": [["tarifa", "STORY_GRUA_4"]]},
+				{"kind": "go", "goal": "STORY_GRUA_GOAL_2", "places": ["hideout"], "slack": 1.0, "people": ["mecanica", "tamalero", "senora", "taquero"],
+					"hunter": {"model": "grua", "speed": 1.8, "reach": 12.0, "hold": 2.8, "many": 2}, "lines": [["trini", "STORY_GRUA_5"]]}
+			],
+			"outro": [["trini", "STORY_GRUA_6"], ["tarifa", "STORY_GRUA_7"], ["trini", "STORY_GRUA_8"]],
+			"lose": ["tarifa", "STORY_GRUA_LOSE"]
+		},
+		{
+			"id": "tocada", "giver": "grenas", "at": "grenas", "vehicle": "combi", "pay": 900, "respeto": 60, "stars": 6,
+			"intro": [["grenas", "STORY_TOCADA_1"], ["grenas", "STORY_TOCADA_2"], ["grenas", "STORY_TOCADA_3"]],
+			"steps": [
+				{"kind": "gather", "goal": "STORY_TOCADA_GOAL_1", "places": ["drums", "bass", "horn"], "slack": 0.85, "keep": true, "riders": ["rockero"], "mood": 0.02,
+					"people": ["chava", "skater", "mariachi"],
+					"load": {"model": "speakers", "at": [0.0, 1.95, 0.75], "size": 0.62, "leans": 0.5},
+					"lines": [["grenas", "STORY_TOCADA_4"]]},
+				{"kind": "go", "goal": "STORY_TOCADA_GOAL_2", "places": ["gig"], "slack": 1.2, "mood": 0.028, "people": ["rockero", "chavo", "chava", "estudiante", "perro"],
+					"lines": [["chinche", "STORY_TOCADA_5"], ["grenas", "STORY_TOCADA_6"]]}
+			],
+			"outro": [["chinche", "STORY_TOCADA_7"], ["grenas", "STORY_TOCADA_8"]],
+			"lose": ["grenas", "STORY_TOCADA_LOSE"]
+		},
+		{
+			"id": "arrancones", "giver": "veloz", "at": "start", "vehicle": "taxi", "pay": 1000, "respeto": 70, "stars": 7,
+			"intro": [["veloz", "STORY_ARRANCONES_1"], ["veloz", "STORY_ARRANCONES_2"], ["bujia", "STORY_ARRANCONES_3"]],
+			"steps": [
+				{"kind": "go", "goal": "STORY_ARRANCONES_GOAL_1", "places": ["finish"], "slack": 1.3, "people": ["skater", "chavo", "chava", "luchador"],
+					"racer": {"model": "combi_ruta", "who": "veloz", "at": "start", "speed": 2.2},
+					"lines": [["veloz", "STORY_ARRANCONES_4"]]}
+			],
+			"outro": [["veloz", "STORY_ARRANCONES_5"], ["veloz", "STORY_ARRANCONES_6"], ["bujia", "STORY_ARRANCONES_7"]],
+			"lose": ["veloz", "STORY_ARRANCONES_LOSE"]
+		},
+		{
+			"id": "faena", "giver": "vecina", "at": "faena", "vehicle": "microbus", "pay": 1000, "respeto": 100, "stars": 8,
+			"intro": [["vecina", "STORY_FAENA_1"], ["vecina", "STORY_FAENA_2"], ["chema", "STORY_FAENA_3"]],
+			"steps": [
+				{"kind": "gather", "goal": "STORY_FAENA_GOAL_1", "places": ["hand_1", "hand_2", "hand_3", "hand_4"], "slack": 1.1, "keep": true, "riders": ["barrendera"],
+					"people": ["albanil", "senora", "abuelito", "luchador"], "lines": [["vecina", "STORY_FAENA_4"]]},
+				{"kind": "go", "goal": "STORY_FAENA_GOAL_2", "places": ["park"], "slack": 1.15, "people": ["barrendera", "morrita", "perro", "tamalero"],
+					"lines": [["nacho", "STORY_FAENA_5"]]}
+			],
+			"outro": [["nacho", "STORY_FAENA_6"], ["vecina", "STORY_FAENA_7"], ["tarifa", "STORY_FAENA_8"]],
+			"lose": ["vecina", "STORY_FAENA_LOSE"]
+		},
+		{
+			"id": "banda", "giver": "rolas", "at": "rolas", "vehicle": "combi", "pay": 1500, "respeto": 100, "stars": 9, "last": true,
+			"intro": [["rolas", "STORY_BANDA_1"], ["rolas", "STORY_BANDA_2"], ["cuca", "STORY_BANDA_3"]],
+			"steps": [
+				{"kind": "gather", "goal": "STORY_BANDA_GOAL_1", "places": ["crew_1", "crew_2", "crew_3"], "slack": 1.1, "keep": true, "riders": ["chava"],
+					"people": ["mecanica", "rockero", "rotulista"],
+					"load": {"model": "speakers", "at": [0.0, 1.95, 0.75], "size": 0.62, "leans": 0.5}, "lines": [["bujia", "STORY_BANDA_4"]]},
+				{"kind": "go", "goal": "STORY_BANDA_GOAL_2", "places": ["yard"], "slack": 1.0, "mood": 0.026, "people": ["abuelita", "abuelito", "quinceanera", "taquero", "luchador", "mama"],
+					"hunter": {"model": "grua", "speed": 1.8, "reach": 12.0, "hold": 4.0, "many": 2},
+					"lines": [["veloz", "STORY_BANDA_5"], ["brochas", "STORY_BANDA_6"]]}
+			],
+			"outro": [["veloz", "STORY_BANDA_7"], ["cuca", "STORY_BANDA_8"], ["tarifa", "STORY_BANDA_9"], ["rolas", "STORY_BANDA_10"]],
+			"lose": ["rolas", "STORY_BANDA_LOSE"]
+		}
+	]
+}

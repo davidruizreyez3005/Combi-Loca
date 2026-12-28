@@ -4,6 +4,7 @@ extends Control
 
 signal pause_pressed
 signal map_pressed
+signal radio_pressed
 
 const WINDOW_SECONDS := 5.0
 
@@ -18,6 +19,7 @@ var _state: Label
 var _stats: Label
 var _pause: Button
 var _map: Button
+var _radio: Button
 var _street: Label
 var _credit: Label
 var _trial: Label
@@ -46,6 +48,9 @@ func _ready() -> void:
 	_map.text = tr("HUD_MAP")
 	_map.focus_mode = Control.FOCUS_NONE
 	_map.pressed.connect(map_pressed.emit)
+	_radio = UiStyle.button(20, UiStyle.INK)
+	_radio.focus_mode = Control.FOCUS_NONE
+	_radio.pressed.connect(radio_pressed.emit)
 	_street = UiStyle.label(30)
 	_street.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_credit = UiStyle.label(14)
@@ -54,7 +59,7 @@ func _ready() -> void:
 	add_child(_revs)
 	_trial = UiStyle.label(24, UiStyle.TEAL.lightened(0.45))
 	_trial.hide()
-	for node: Control in [_trial, _stats, _speed, _state, _pause, _map, _street, _credit]:
+	for node: Control in [_trial, _stats, _speed, _state, _pause, _map, _radio, _street, _credit]:
 		add_child(node)
 	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -68,6 +73,9 @@ func apply_settings() -> void:
 	_state.text = tr("HUD_DRIFT")
 	_map.text = tr("HUD_MAP")
 	_map.visible = not GameSettings.practice
+	_radio.text = tr("HUD_RADIO")
+	_radio.modulate.a = 1.0 if GameSettings.radio else 0.55
+	_radio.visible = not GameSettings.practice
 
 
 func _layout() -> void:
@@ -78,6 +86,8 @@ func _layout() -> void:
 	_pause.position = Vector2(area.x - safe.z - 84, safe.y)
 	_map.size = Vector2(96, 76)
 	_map.position = Vector2(area.x - safe.z - 84 - 106, safe.y)
+	_radio.size = Vector2(190, 58)
+	_radio.position = Vector2(area.x - safe.z - 190, safe.y + 86)
 	# Beside the vehicle, never in front of it.
 	_speed.size = Vector2(310, 80)
 	_speed.position = Vector2(area.x * 0.5 - 440, area.y - safe.w - 128)

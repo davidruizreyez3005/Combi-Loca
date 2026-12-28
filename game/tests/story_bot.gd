@@ -29,7 +29,7 @@ func step(delta: float) -> void:
 	var now := story.step
 	# Someone with a cake drives like someone with a cake.
 	driver.nerve = care if now.has("fragile") else 1.0
-	driver.bold = now.has("mood") or now.kind == "race"
+	driver.bold = now.has("mood") or now.kind in ["race", "paint"] or now.has("racer") or now.has("hunter")
 	match now.kind:
 		"tricks":
 			# Round and round with the tail out.

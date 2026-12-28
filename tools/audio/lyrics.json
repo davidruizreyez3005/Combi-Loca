@@ -1,0 +1,154 @@
+{
+	"note": "The words of the songs. voice is one of VOICES in make_voices.py. After a change run make_voices.py for song_NAME and then make_stations.py NAME.",
+	"songs": {
+		"rolando": {
+			"voice": "rockero",
+			"lines": {
+				"11": "Me levanté temprano, el tinaco estaba seco.",
+				"12": "Mi vecina, bien chida, me prestó su balde hueco.",
+				"13": "Bajé por la avenida con la chamarra rota,",
+				"14": "y un perro me siguió nomás por media torta.",
+				"15": "Rolando en la avenida, sin lana y sin prisa.",
+				"16": "Si el barrio me saluda, me alcanza la risa.",
+				"21": "Un señor muy de traje me preguntó a qué me dedico.",
+				"22": "A que no se me apague lo que traigo de chico.",
+				"23": "Trabajo entre semana y el domingo toco",
+				"24": "en una cochera, con un bafle medio loco.",
+				"25": "Rolando en la avenida, sin lana y sin prisa.",
+				"26": "Si el barrio me saluda, me alcanza la risa."
+			}
+		},
+		"gang": {
+			"voice": "gang",
+			"lines": {
+				"1": "¡Puro Neza!",
+				"2": "¡Brinca!"
+			}
+		},
+		"pogo": {
+			"voice": "punk",
+			"lines": {
+				"1": "¡La vecina de abajo dice que ya le bajemos!",
+				"2": "¡Le dijimos que suba, que aquí todos cabemos!",
+				"3": "¡Cuidado con la ropa, cuidado con el tinaco!",
+				"4": "¡Si se cae la barda, la paramos entre cuatro!"
+			}
+		},
+		"caracol": {
+			"voice": "punk",
+			"lines": {
+				"1": "¡Abajo del concreto, el lago sigue vivo!",
+				"2": "¡Que suene el caracol, que despierte el vecino!"
+			}
+		},
+		"tamalera": {
+			"voice": "punk",
+			"lines": {
+				"1": "Ya viene, ya viene, la bici del vapor.",
+				"2": "De verde, de mole, de rajas, el mejor.",
+				"3": "No corra, mi doña, que alcanza pa' todos.",
+				"4": "Se acabó la de dulce. ¡Ni modo, ni modo!"
+			}
+		},
+		"lona": {
+			"voice": "rapero",
+			"lines": {
+				"11": "Mi abuela puso lona donde no había ni calle,",
+				"12": "con cuatro palos chuecos y la fe de que no falle.",
+				"13": "Agua en las cubetas, lodo hasta la rodilla,",
+				"14": "y en ese charco seco levantó a su familia.",
+				"15": "Mi jefe hizo la barda, mi jefa echó la losa,",
+				"16": "los sábados faena, los domingos otra cosa.",
+				"17": "De lámina a ladrillo, de ladrillo a otro piso.",
+				"18": "Nadie nos dio permiso, la banda así lo quiso.",
+				"h1": "De la lona al concreto, paso a paso, con respeto.",
+				"h2": "Esto es Neza, no es secreto: de la lona al concreto.",
+				"21": "Dicen que aquí no hay nada, que venga quien lo diga,",
+				"22": "que pruebe nuestros tacos, que conozca a mi amiga,",
+				"23": "la que estudia de noche y maneja de día,",
+				"24": "la que pinta las bardas con pura alegría.",
+				"25": "Un millón de historias en la misma cuadrícula,",
+				"26": "cada esquina una escena, cada cuadra una película.",
+				"27": "Si preguntan de dónde, lo digo completo:",
+				"28": "de Neza, mi compa, de la lona al concreto."
+			}
+		},
+		"topes": {
+			"voice": "rapera",
+			"lines": {
+				"11": "Salgo de mi casa y ahí les va el primero,",
+				"12": "un tope sin pintura que puso el tendero.",
+				"13": "Luego viene el otro, nomás a media cuadra,",
+				"14": "la suspensión me llora y el perro me ladra.",
+				"15": "Tope de la escuela, tope de la esquina,",
+				"16": "tope de la doña que vende gelatina,",
+				"17": "tope con sombrero, tope de a de veras,",
+				"18": "tope que inauguraron con todo y banderas.",
+				"h1": "Tope tras tope, le bajo y le meto.",
+				"h2": "Tope tras tope, despacio y con respeto.",
+				"21": "Que si voy despacito, que si voy volando,",
+				"22": "el tope no perdona, te está vigilando.",
+				"23": "Le dije a la vecina: oiga, ¿y este qué?",
+				"24": "Ayer no estaba, joven. Pues hoy ya lo pisé.",
+				"25": "Se me cayó la tapa, se me cayó el rin,",
+				"26": "se me cayó la torta y hasta el calcetín.",
+				"27": "Pero si un día los quitan, la neta, me agüito.",
+				"28": "Sin mis topes, ¿quién me arrulla al chiquito?"
+			}
+		},
+		"madrugada": {
+			"voice": "rapero",
+			"lines": {
+				"11": "Cuatro de la mañana, la calle está dormida,",
+				"12": "la señora del atole ya le puso vida.",
+				"13": "Suben los albañiles, suben las enfermeras,",
+				"14": "pasan la moneda por toda la hilera.",
+				"15": "Nadie dice nada, pero todos van juntos,",
+				"16": "cruzando la ciudad como si fueran puntos",
+				"17": "de un dibujo grande que nadie ve completo.",
+				"18": "Y el chofer al volante, con todo respeto.",
+				"h1": "Madrugada en la combi, el frío en el cristal.",
+				"h2": "Aquí nadie va solo, ni quien se sienta mal.",
+				"21": "Una chava se duerme con el libro en la mano,",
+				"22": "le cuidan la parada, la despiertan temprano.",
+				"23": "¡Bajan, bajan, bajan!, grita alguien al fondo.",
+				"24": "Amanece naranja sobre el lago hondo,",
+				"25": "que ya no tiene agua, pero guarda el reflejo",
+				"26": "de todos los que llegaron, también de mi viejo.",
+				"27": "Si un día me preguntan quién mueve la ciudad,",
+				"28": "voy a decir sus nombres, con toda verdad."
+			}
+		},
+		"scratch": {
+			"voice": "rapero",
+			"lines": {
+				"": "Neza, Neza, puro barrio."
+			}
+		},
+		"luz": {
+			"voice": "reina",
+			"lines": {
+				"1": "Luz, y sonido.",
+				"2": "Neza no se apaga.",
+				"3": "Todos, a la pista."
+			}
+		},
+		"station": {
+			"voice": "",
+			"lines": {
+				"banqueta": "¡Banqueta ochenta y ocho! ¡Puro rock urbano!",
+				"azotea": "¡Azotea Libre, ciento uno! ¡Súbanle!",
+				"barda": "La Barda, ciento cuatro. Rimas de aerosol.",
+				"estrobo": "¡Estrobo noventa y dos! ¡Luz y sonido!",
+				"comadre": "Radio Comadre. La que sí le cuenta."
+			},
+			"voices": {
+				"banqueta": "rockero",
+				"azotea": "punk",
+				"barda": "rapero",
+				"estrobo": "reina",
+				"comadre": "dona"
+			}
+		}
+	}
+}

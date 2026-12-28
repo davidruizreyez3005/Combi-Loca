@@ -185,11 +185,12 @@ func _layout() -> void:
 	_streak.size = Vector2(300, 28)
 	_streak.position = Vector2(right - 84 - 124 - 300, safe.y + 46)
 	_combo.size = Vector2(420, 54)
-	_combo.position = Vector2(right - 420, safe.y + 88)
+	# To the left of the radio button.
+	_combo.position = Vector2(right - 208 - 420, safe.y + 72)
 	_trick.size = Vector2(420, 34)
-	_trick.position = Vector2(right - 420, safe.y + 150)
+	_trick.position = Vector2(right - 208 - 420, safe.y + 134)
 	_bar.size = Vector2(200, 8)
-	_bar.position = Vector2(right - 200, safe.y + 142)
+	_bar.position = Vector2(right - 408, safe.y + 126)
 	_talk.position = Vector2(safe.x, safe.y + (90 if GameSettings.show_stats else 4))
 
 

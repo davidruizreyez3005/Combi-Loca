@@ -124,6 +124,7 @@ func _ready() -> void:
 	_menu.story_pressed.connect(_open_story)
 	_menu.day_pressed.connect(func() -> void: Calendar.set_day(Calendar.today() + 1))
 	_hud.map_pressed.connect(_open_map)
+	_hud.radio_pressed.connect(_turn_dial)
 	GameSettings.apply(get_tree())
 	_loading.close()
 	_hud.show()
@@ -182,6 +183,12 @@ func _start_fares(roads: RoadGraph) -> void:
 	radio = Radio.new()
 	add_child(radio)
 	radio.is_busy = fare_hud.talking
+	radio.tuned.connect(func(id: String) -> void:
+		if id == "":
+			barrio_hud.tell(tr("RADIO_OFF"), "", -1, UiStyle.TEAL.lightened(0.45), true)
+		else:
+			var name := tr(Radio.name_key(id))
+			barrio_hud.tell(name.get_slice(" · ", 0), tr(Radio.name_key(id) + "_KIND"), -1, UiStyle.TEAL.lightened(0.45), true))
 	radio.spoke.connect(func(who: String, key: String) -> void: fare_hud.say(who, key))
 
 
@@ -198,7 +205,7 @@ func _start_story() -> void:
 	story.started.connect(func(mission: Dictionary) -> void:
 		trial = 0.0
 		_hud.show_trial(0.0)
-		barrio_hud.tell(StoryMenu.title_of(mission), tr(story.data.title), -1, UiStyle.PINK.lightened(0.15)))
+		barrio_hud.tell(StoryMenu.title_of(mission), tr(story.act_of(mission).title), -1, UiStyle.PINK.lightened(0.15)))
 	story.refused.connect(func(mission: Dictionary) -> void:
 		barrio_hud.tell(StoryMenu.title_of(mission), StoryMenu.need_text(story, mission), -1, UiStyle.PINK.lightened(0.15)))
 	story.ended.connect(_show_card)
@@ -260,9 +267,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif ready_to_play and event.is_action_pressed("recover"):
 		_recover()
 	elif ready_to_play and event.is_action_pressed("radio"):
-		GameSettings.radio = not GameSettings.radio
-		GameSettings.save_file()
-		get_tree().call_group("settings", "apply_settings")
+		_turn_dial()
+
+
+func _turn_dial() -> void:
+	if not ready_to_play or radio == null:
+		return
+	Radio.turn_dial()
+	GameSettings.save_file()
+	get_tree().call_group("settings", "apply_settings")
 
 
 func _notification(what: int) -> void:

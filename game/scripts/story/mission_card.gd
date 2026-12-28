@@ -42,12 +42,11 @@ func setup(story: StoryGame, won: bool, pay: Dictionary) -> void:
 			_line(column, tr("STORY_CARD_GIFT") % tr(VehicleSpec.load_id(pay.gift).name_key), 30, UiStyle.PINK.lightened(0.3))
 		if story.mission.get("last", false):
 			_line(column, tr("STORY_%s_CARD" % (story.mission.id as String).to_upper()), 25)
-		else:
-			for item: Dictionary in story.data.missions:
-				if not item.id in SaveGame.story:
-					var need := StoryMenu.need_text(story, item)
-					_line(column, tr("STORY_CARD_UPCOMING") % StoryMenu.title_of(item) + ("" if need == "" else "\n" + need), 24)
-					break
+		for item: Dictionary in story.data.missions:
+			if not item.id in SaveGame.story:
+				var need := StoryMenu.need_text(story, item)
+				_line(column, tr("STORY_CARD_UPCOMING") % StoryMenu.title_of(item) + ("" if need == "" else "\n" + need), 24)
+				break
 	else:
 		_line(column, tr(story.reason), 30, UiStyle.YELLOW)
 	var row := HBoxContainer.new()
