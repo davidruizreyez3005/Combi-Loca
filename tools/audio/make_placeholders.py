@@ -212,6 +212,60 @@ def cumbia():
     return np.tanh(1.3 * out)
 
 
+def cash():
+    """Coins on the dashboard and a little bell."""
+    out = np.zeros(int(RATE * 0.9))
+    for start, f, level in ((0.0, 2100, 0.6), (0.07, 2650, 0.7), (0.16, 1760, 1.0), (0.24, 2217, 1.0)):
+        loop_at(out, start, level * ringing(((f, 1, 10), (f * 1.51, 0.5, 14), (f * 2.76, 0.3, 24)), 0.6))
+    return out
+
+
+def door():
+    """The sliding door: it rolls, and slams."""
+    t = seconds(0.32)
+    roll = looped_noise(0.32, 300, 1700) * (0.3 + 0.7 * t / 0.32) * (1 + 0.5 * np.sin(2 * np.pi * 34 * t))
+    slam = seconds(0.3)
+    hit = np.sin(2 * np.pi * (120 * slam - 90 * slam * slam)) * np.exp(-17 * slam) + 0.6 * RNG.standard_normal(len(slam)) * np.exp(-40 * slam)
+    return np.concatenate([0.4 * roll, hit])
+
+
+def trick():
+    out = np.zeros(int(RATE * 0.3))
+    for start, f in ((0.0, 880), (0.06, 1318)):
+        loop_at(out, start, ringing(((f, 1, 16), (f * 2, 0.4, 22), (f * 3, 0.2, 30)), 0.22))
+    return out
+
+
+def lost():
+    """Coins that roll away, and a sad slide."""
+    t = seconds(0.55)
+    slide = np.sin(2 * np.pi * np.cumsum(520 - 560 * t) / RATE) * envelope_down(t, 5)
+    out = 0.8 * slide
+    for start, f in ((0.05, 2400), (0.17, 2100), (0.27, 1900), (0.35, 1700)):
+        loop_at(out, start, 0.3 * ringing(((f, 1, 25), (f * 2.7, 0.4, 35)), 0.15))
+    return out
+
+
+def envelope_down(t, rate):
+    return np.clip(t / 0.01, 0, 1) * np.exp(-rate * t)
+
+
+def tick():
+    t = seconds(0.09)
+    return (np.sin(2 * np.pi * 1250 * t) + 0.5 * np.sin(2 * np.pi * 2500 * t)) * np.exp(-60 * t)
+
+
+def late():
+    """Two low notes of a tired horn."""
+    out = np.zeros(int(RATE * 1.1))
+    for start, f, long in ((0.0, 233, 0.32), (0.38, 175, 0.65)):
+        t = seconds(long)
+        wah = 1 + 0.25 * np.sin(2 * np.pi * 6 * t)
+        tone = sum(np.sin(2 * np.pi * f * k * (1 - 0.03 * t / long) * t) / k for k in range(1, 9))
+        loop_at(out, start, fade(tone * wah, 0.02, 0.12))
+    return out
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     save("engine_loop", engine())
@@ -227,3 +281,9 @@ if __name__ == "__main__":
     save("church", church())
     save("click", click())
     save("cumbia_loop", cumbia())
+    save("cash", cash(), 0.7)
+    save("door", door(), 0.7)
+    save("trick", trick(), 0.6)
+    save("lost", lost(), 0.6)
+    save("tick", tick(), 0.5)
+    save("late", late(), 0.6)

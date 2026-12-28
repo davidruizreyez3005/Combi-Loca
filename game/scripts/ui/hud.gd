@@ -9,6 +9,8 @@ const WINDOW_SECONDS := 5.0
 var vehicle: ArcadeVehicle
 ## Set only on the real map, to show the street name and the map credit.
 var city: CityMap
+## Also only there. During a ride the combo shows the drifts.
+var fares: FareGame
 
 var _speed: Label
 var _state: Label
@@ -73,7 +75,7 @@ func _process(delta: float) -> void:
 	if vehicle == null:
 		return
 	_speed.text = "%d km/h" % roundi(absf(vehicle.forward_speed) * 3.6)
-	_state.visible = vehicle.is_drifting
+	_state.visible = vehicle.is_drifting and (fares == null or fares.ride == null)
 	_credit.visible = city != null
 	_street_timer -= delta
 	if city != null and _street_timer <= 0.0:

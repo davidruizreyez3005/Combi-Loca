@@ -62,6 +62,11 @@ The numbers and the list of doubtful places are in [map_report.md](map_report.md
 - **Street widths:** the map has none. Residential streets use 7 m of asphalt and 2 m sidewalks. Is that close?
 - **López Mateos:** solved. You confirmed the camellón is continuous. The map has a central road and a side road on each side, so there are two camellones, with openings where the map has crossings. An error in my baking tool had erased them.
 - **Bridges:** 41 pieces of street are bridges in the map. The game draws them on the ground for now, so big junctions are flat.
+- **One-way streets and traffic lights** come only from OpenStreetMap: 293 km of one-way streets and 127 crossings with lights.
+  Forbidden turns are not used yet, so traffic may turn where it is not allowed. Tell me any street that runs the wrong way.
+- **North and south:** inside the map, the streets north and south of the Bordo de Xochiaca do not connect. The real connection
+  runs outside the municipality. Passengers only ask for places on their own side.
+- **Calle names:** the arrow and the passengers use the street names of the map. Tell me when people call a street something else.
 - **Palms:** you asked for palms on the camellones, and street photos of López Mateos show them. On Pantitlán the photos from 2017 also show eucalyptus, casuarina and agave. The game has palms on both.
 - **Fences of the stadium and the Universidad Tecnológica:** they follow the real outlines in the map, and streets and paths are open. Their look and colors (blue and teal bars) are a guess, because no open photo shows them. What are they like?
 - **Businesses:** the map has about 600 businesses in the municipality, so most are missing. Businesses without a building in the map are on the closest house. The other signs on the avenues are invented. The counts are in [map_report.md](map_report.md).

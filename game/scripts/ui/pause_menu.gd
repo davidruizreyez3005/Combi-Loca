@@ -11,6 +11,7 @@ signal models_pressed
 
 var _title: Label
 var _buttons := {}
+var _record: Label
 var _info: Label
 var _credit: Label
 
@@ -52,9 +53,15 @@ func _ready() -> void:
 	_add(right, "steering", UiStyle.TEAL, func() -> void:
 		GameSettings.steering = (GameSettings.steering + 1) % 3 as GameSettings.Steering)
 	_add(right, "sound", UiStyle.TEAL, func() -> void: GameSettings.sound = not GameSettings.sound)
+	_add(right, "radio", UiStyle.TEAL, func() -> void: GameSettings.radio = not GameSettings.radio)
 	_add(right, "language", UiStyle.TEAL, func() -> void:
 		GameSettings.language = "en" if GameSettings.language == "es" else "es")
+	_record = UiStyle.label(22, UiStyle.YELLOW)
+	_record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_record)
 	_info = UiStyle.label(18)
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info.custom_minimum_size.x = 868
 	column.add_child(_info)
 	# The license of the map data asks for this credit.
 	_credit = UiStyle.label(18)
@@ -64,7 +71,8 @@ func _ready() -> void:
 
 func open() -> void:
 	show()
-	_info.text = DeviceReport.text()
+	apply_settings()
+	_info.text = DeviceReport.text().replace("\n", "   ")
 	(_buttons.resume as Button).grab_focus()
 
 
@@ -84,21 +92,23 @@ func apply_settings() -> void:
 		"quality": tr("MENU_QUALITY") % tr(["QUALITY_LOW", "QUALITY_MEDIUM", "QUALITY_HIGH"][GameSettings.quality]),
 		"steering": tr("MENU_STEERING") % tr(["STEER_PAD", "STEER_ARROWS", "STEER_TILT"][GameSettings.steering]),
 		"sound": tr("MENU_SOUND") % (on if GameSettings.sound else off),
+		"radio": tr("MENU_RADIO") % (on if GameSettings.radio else off),
 		"language": tr("MENU_LANGUAGE"),
 	}
 	for key: String in texts:
 		(_buttons[key] as Button).text = texts[key]
+	_record.text = tr("MENU_RECORD") % [SaveGame.trips, SaveGame.best_trip, SaveGame.best_streak, SaveGame.best_combo]
 	(_buttons.places as Button).visible = not GameSettings.practice
 	if visible:
-		_info.text = DeviceReport.text()
+		_info.text = DeviceReport.text().replace("\n", "   ")
 
 
 func _add(parent: Control, key: String, color: Color, action: Callable) -> void:
 	var button := UiStyle.button(28, color)
-	button.custom_minimum_size = Vector2(420, 60)
+	button.custom_minimum_size = Vector2(420, 50)
 	button.pressed.connect(func() -> void:
 		action.call()
-		if key in ["stats", "quality", "steering", "sound", "language"]:
+		if key in ["stats", "quality", "steering", "sound", "radio", "language"]:
 			GameSettings.apply(get_tree())
 			GameSettings.save_file())
 	parent.add_child(button)

@@ -36,6 +36,13 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 - **People:** the map says where people stand. A pool of 7 to 16 figures moves to the closest places.
   They have no collision and jump away from the vehicle, so nobody can be hit.
 - **Driving:** custom arcade physics with ray-cast wheels, not a full simulation.
+- **Street network:** `graph.py` turns the mapped streets into crossings and pieces of street, with one-way streets,
+  lanes and traffic lights. Traffic, the arrow, the distances and the passengers all use it.
+- **Traffic:** 7, 11 or 16 cars around the player, by graphics quality. They follow lanes, lights and each other without
+  a physics body, so they are cheap. On a PC all of them take 0.1 ms per frame.
+- **Clock:** the time comes from the legal driving distance, so a shortcut always saves time. A test driver with the
+  same controls as you has to deliver a passenger in every build.
+- **Passengers** talk in Spanish. In English there are subtitles below.
 - **Data files:** vehicles, fares, missions and text live in `game/data/`, so tuning does not need code changes.
 
 ## Folders

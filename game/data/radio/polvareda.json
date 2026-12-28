@@ -1,0 +1,12 @@
+{
+	"note": "The first radio station. Lines are RADIO_POLVAREDA_LINE_1, _2 and so on in the text file. To add a song, add its file and a RADIO_POLVAREDA_SONG line.",
+	"name_key": "RADIO_POLVAREDA",
+	"lines": "RADIO_POLVAREDA_LINE",
+	"jingle": "res://assets/audio/radio/jingle.ogg",
+	"voices": ["res://assets/audio/radio/placeholder_host_1.ogg", "res://assets/audio/radio/placeholder_host_2.ogg", "res://assets/audio/radio/placeholder_host_3.ogg"],
+	"songs": [
+		{"file": "res://assets/audio/radio/tolvanera.ogg", "line": "RADIO_POLVAREDA_SONG_1"},
+		{"file": "res://assets/audio/radio/ultima_combi.ogg", "line": "RADIO_POLVAREDA_SONG_2"},
+		{"file": "res://assets/audio/radio/paso_mojado.ogg", "line": "RADIO_POLVAREDA_SONG_3"}
+	]
+}

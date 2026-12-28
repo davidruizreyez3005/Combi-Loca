@@ -22,6 +22,7 @@ var _city: CityMap
 var _vehicle: ArcadeVehicle
 var _hum: AudioStreamPlayer
 var _birds: AudioStreamPlayer
+var _birds_volume := -66.0
 var _music: AudioStreamPlayer3D
 var _voice: AudioStreamPlayer3D
 var _bell: AudioStreamPlayer3D
@@ -65,7 +66,8 @@ func _process(delta: float) -> void:
 	# The birds are quiet when the engine is loud.
 	var calm := 1.0 - 0.6 * clampf(absf(_vehicle.forward_speed) / 15.0, 0.0, 1.0)
 	var volume := linear_to_db(maxf(_green * calm * 0.16, 0.0005))
-	_birds.volume_db = move_toward(_birds.volume_db, volume, delta * 24.0)
+	_birds_volume = move_toward(_birds_volume, volume, delta * 24.0)
+	VehicleAudio.set_volume(_birds, _birds_volume)
 	_next -= delta
 	if _next <= 0.0:
 		_next = randf_range(6.0, 15.0)

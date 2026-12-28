@@ -12,6 +12,8 @@ Every asset added to the game gets a row here. Audio files also get a license fi
 | Lettering in the atlas (Lobster, Bangers, Chango) | Google Fonts, in `tools/art/fonts/` with their licenses | SIL Open Font License 1.1 |
 | `game/assets/fonts/LilitaOne-Regular.ttf` | Google Fonts, license next to the file | SIL Open Font License 1.1 |
 | `game/assets/audio/placeholder_*.wav` | PLACEHOLDERS synthesized by `tools/audio/make_placeholders.py`. The cumbia is an original piece, not based on any song | Same as the project |
+| `game/assets/audio/radio/tolvanera.ogg`, `ultima_combi.ogg`, `paso_mojado.ogg`, `jingle.ogg` | Original music, composed in code in `tools/audio/make_radio.py`. No recordings, samples or existing songs. The bands and the station are invented | Same as the project |
+| `game/assets/audio/radio/placeholder_host_*.ogg` | PLACEHOLDER voice without words, synthesized by the same tool | Same as the project |
 | Vehicles, people, houses, props and landmarks | Original, modeled in code in `game/scripts/` | Same as the project |
 | `game/data/world/neza/*`, `tools/osm/extracts/*` | © OpenStreetMap contributors, downloaded 27 December 2026 and baked by `tools/osm/` | Open Database License 1.0 |
 
@@ -42,6 +44,9 @@ The sounds in the game today are placeholders. A phone recording in a quiet mome
 | Camotes | The steam whistle of the cart. Ask the seller first. | `placeholder_camotes.wav` |
 | Ice cream cart | Its bells, 5 seconds. Ask the seller first. | `placeholder_paletas.wav` |
 | Church bell | A few strokes, from outside | `placeholder_church.wav` |
+| Radio host | A person who agrees to it reads the `RADIO_POLVAREDA_...` lines of `strings.csv`, close to the phone, one file per line | `radio/placeholder_host_*.ogg` |
+| Passengers | Optional: short shouts such as "¡Aguas!" or "¡Bajan!", by people who agree to it | Nothing yet, they only have text |
+| Cash, sliding door, tick | Coins on a dashboard, a real combi door that opens and slams | `placeholder_cash.wav`, `placeholder_door.wav`, `placeholder_tick.wav` |
 | Speaker wall | Nothing to record: it needs an original cumbia, by a musician who agrees to it | `placeholder_cumbia_loop.wav` |
 
 Do not record music, radio or voices of people who have not agreed to it.

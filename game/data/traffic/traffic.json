@@ -1,0 +1,23 @@
+{
+	"note": "Traffic. Speeds are in m/s, distances in meters. The order of the streets is: fast roads, links, primary, secondary, tertiary, streets, lanes.",
+	"cars_on_low": 7,
+	"cars_on_medium": 11,
+	"cars_on_high": 16,
+	"speed_by_street": [15.0, 9.0, 12.0, 11.5, 9.5, 6.5, 4.5],
+	"busy_by_street": [1.0, 0.7, 1.0, 1.0, 0.8, 0.3, 0.08],
+	"vehicles": [
+		{"model": "sedan", "paint": "4a8fe0", "share": 5, "weight": 950, "speed": 1.0},
+		{"model": "sedan", "paint": "d8436f", "share": 4, "weight": 950, "speed": 1.05},
+		{"model": "sedan", "paint": "e9e2ee", "share": 4, "weight": 950, "speed": 0.95},
+		{"model": "taxi", "paint": "", "share": 6, "weight": 850, "speed": 1.12, "stops": true},
+		{"model": "pickup", "paint": "ff8a3d", "share": 3, "weight": 1300, "speed": 0.95},
+		{"model": "pickup", "paint": "2d8a6b", "share": 2, "weight": 1300, "speed": 0.9},
+		{"model": "combi_ruta", "paint": "", "share": 5, "weight": 1500, "speed": 1.1, "stops": true},
+		{"model": "microbus", "paint": "", "share": 4, "weight": 3200, "speed": 0.95, "stops": true},
+		{"model": "gas_truck", "paint": "", "share": 1, "weight": 3600, "speed": 0.7},
+		{"model": "mototaxi", "paint": "ffd23f", "share": 3, "weight": 420, "speed": 0.8, "only_small": true},
+		{"model": "bicitaxi", "paint": "", "share": 2, "weight": 220, "speed": 0.42, "only_small": true}
+	],
+	"stop_every": [14.0, 40.0],
+	"stop_time": [2.0, 4.5]
+}

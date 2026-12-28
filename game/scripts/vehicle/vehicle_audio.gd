@@ -53,13 +53,20 @@ func _process(delta: float) -> void:
 	# The rough sound takes over when the driver steps on it.
 	_effort = move_toward(_effort, _vehicle.throttle, delta * 4.0)
 	_load.pitch_scale = _pitch
-	_engine.volume_db = linear_to_db(0.2 - 0.08 * _effort)
-	_load.volume_db = linear_to_db(maxf(0.22 * _effort, 0.001))
+	set_volume(_engine, linear_to_db(0.2 - 0.08 * _effort))
+	set_volume(_load, linear_to_db(maxf(0.22 * _effort, 0.001)))
 	var slide := 0.0
 	if _vehicle.grounded_wheels >= 2 and absf(_vehicle.forward_speed) > 3.0:
 		slide = clampf((absf(_vehicle.slip_speed) - 1.5) / 5.0, 0.0, 1.0)
-	_skid.volume_db = linear_to_db(maxf(slide * 0.4, 0.001))
+	set_volume(_skid, linear_to_db(maxf(slide * 0.4, 0.001)))
 	_skid.pitch_scale = 0.9 + slide * 0.2
+
+
+## Change a volume only when one can hear the difference. Every change costs memory in the
+## audio engine, and the audio thread may still be reading the old value.
+static func set_volume(player: AudioStreamPlayer, volume: float) -> void:
+	if absf(player.volume_db - volume) > 0.7:
+		player.volume_db = volume
 
 
 func _player(stream: AudioStream, volume: float) -> AudioStreamPlayer:

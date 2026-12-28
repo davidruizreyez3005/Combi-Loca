@@ -48,6 +48,11 @@ func rows(layer: String) -> Array[PackedFloat32Array]:
 	return out
 
 
+## A whole layer as one row of numbers.
+func flat(layer: String) -> PackedFloat32Array:
+	return _bytes(layer).to_float32_array() if _layers.has(layer) else PackedFloat32Array()
+
+
 ## A layer of 3D points, such as triangles.
 func points(layer: String) -> PackedVector3Array:
 	return _bytes(layer).to_vector3_array() if _layers.has(layer) else PackedVector3Array()

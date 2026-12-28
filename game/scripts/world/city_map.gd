@@ -119,12 +119,33 @@ func closest_source(at: Vector3, kind: String, reach: float) -> Variant:
 	return found
 
 
+## True when the streets at a position are in the scene.
+func is_loaded(at: Vector2) -> bool:
+	return _chunks.has(_key(Vector3(at.x, 0, at.y)))
+
+
+## The posts of the traffic lights around a place.
+func lights_near(at: Vector3, reach: float) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for key: Vector2i in _builders:
+		if _distance(key, at) < reach:
+			for post in (_builders[key] as ChunkBuilder).lights:
+				if post.origin.distance_to(at) < reach:
+					out.append(post)
+	return out
+
+
 ## Position of a landmark, or null.
 func landmark_at(id: String) -> Variant:
 	for info: Dictionary in _index.landmarks:
 		if info.id == id:
 			return Vector3(info.x, StreetKit.CURB, info.z)
 	return null
+
+
+## Names of the models of the people, in the order of the crowd.
+func people_kinds() -> Array:
+	return _index.people_kinds
 
 
 ## Landmarks that the player can jump to.

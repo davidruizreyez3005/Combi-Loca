@@ -1,0 +1,11 @@
+tolvanera.ogg, ultima_combi.ogg, paso_mojado.ogg, jingle.ogg
+
+Original music for "NEZA: Puro Barrio", composed and synthesized by
+tools/audio/make_radio.py. No recordings, samples or existing songs were used.
+The songs, the bands and the station "La Polvareda 57" are invented.
+Same license as the project.
+
+placeholder_host_*.ogg
+
+PLACEHOLDERS: a synthesized voice that says no words, made by the same tool.
+To be replaced by a person who agrees to record the lines.

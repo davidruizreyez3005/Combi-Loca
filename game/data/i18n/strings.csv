@@ -126,3 +126,101 @@ INFO_RENDERER,Renderizador,Renderer
 INFO_MEMORY,Memoria,Memory
 INFO_SCREEN,Pantalla,Screen
 INFO_BUILD,Versión,Build
+FARE_STREAK,Racha: %d,Streak: %d
+FARE_DONE,¡Servido! +$%d,Delivered! +$%d
+FARE_PARTS,Pasaje $%d · Rapidez $%d · Estilo $%d,Fare $%d · Speed $%d · Style $%d
+FARE_STREAK_PART,· Racha $%d,· Streak $%d
+FARE_LATE,Se acabó el tiempo,Out of time
+STYLE_NEAR,¡De pelito!,By a hair!
+STYLE_DRIFT,¡Derrapón!,Big slide!
+STYLE_JUMP,¡Voló la combi!,The van can fly!
+STYLE_SHORTCUT,¡Atajo!,Shortcut!
+STYLE_BANKED,Propina: +$%d,Tip: +$%d
+STYLE_LOST,Se cayó la propina: -$%d,Tip lost: -$%d
+MENU_RADIO,Radio: %s,Radio: %s
+MENU_RECORD,Viajes: %d   Mejor viaje: $%d   Mejor racha: %d   Mejor combo: $%d,Trips: %d   Best trip: $%d   Best streak: %d   Best combo: $%d
+LINE_HELLO_1,"Buenas. %s, por favor.","Hi there. %s, please."
+LINE_HELLO_2,"¿Sube? %s, y píquele que ando tarde.","Room for one? %s, and step on it, I'm late."
+LINE_HELLO_3,"¡Aquí, chofer! %s, si es tan amable.","Over here, driver! %s, if you'd be so kind."
+LINE_HELLO_4,¿Cuánto me cobra? Va: %s.,How much? Deal: %s.
+LINE_HELLO_5,"%s. Y si hay cumbia, mejor.","%s. And if there's cumbia, even better."
+LINE_HELLO_6,"Hágame un paro, carnal: %s.","Do me a solid, brother: %s."
+LINE_HELLO_7,"%s, mi buen. Yo le digo dónde bajo.","%s, my friend. I'll tell you where to stop."
+LINE_HELLO_8,"Ya me dejaron dos micros. %s, por favorcito.","Two buses drove right past me. %s, pretty please."
+LINE_HELLO_ABUELITA_1,"Mijo, %s. Sin prisa... pero sin pausa.","Dear, %s. No rush... but no stopping either."
+LINE_HELLO_ABUELITA_2,"Ay, qué bueno que se paró. %s, y Dios lo bendiga.","Oh, thank goodness you stopped. %s, and God bless you."
+LINE_HELLO_SENORA_1,"Vengo cargadísima, joven. %s, que se me derrite el queso.","I'm carrying the whole market, dear. %s, my cheese is melting."
+LINE_HELLO_DON_1,"En mis tiempos esto era puro lodo. %s, joven.","In my day all this was mud. %s, young driver."
+LINE_HELLO_ABUELITO_1,"Yo llegué cuando ni luz había. %s, y le cuento.","I got here before there was electricity. %s, and I'll tell you all about it."
+LINE_HELLO_CHAVO_1,"¿Qué transa, mi chofer? %s, que empieza la cascarita.","What's up, driver? %s, the street match is about to start."
+LINE_HELLO_CHAVA_1,"Ya voy tarde a la tocada. %s, ¡vámonos recio!","I'm late for the gig. %s, floor it!"
+LINE_HELLO_MORRITA_1,Mi mamá dice que derechito a %s.,My mom says straight to %s.
+LINE_HELLO_ESTUDIANTE_1,Tengo examen a la una y son la una. %s.,My exam is at one and it's one o'clock. %s.
+LINE_HELLO_QUINCEANERA_1,"¡El vals empieza sin mí! %s, y cuidado con el vestido.","The waltz is starting without me! %s, and watch the dress."
+LINE_HELLO_SONIDERO_1,"Hoy toco en la calle. %s, y un saludote para usted.","I'm playing a street party tonight. %s, and a big shout-out to you."
+LINE_HELLO_TAMALERO_1,"Traigo oaxaqueños calientitos. %s, antes de que se enfríen.","I've got hot Oaxacan tamales. %s, before they cool down."
+LINE_HELLO_POLICIA_1,"Yo no vi nada, usted no vio nada. %s.","I saw nothing, you saw nothing. %s."
+LINE_HELLO_SKATER_1,"Se me poncharon las llantitas. %s, porfa.","My little wheels gave out. %s, please."
+LINE_HELLO_BARRENDERA_1,"Dejé la avenida como espejo. %s, que ya acabé turno.","I left the avenue like a mirror. %s, my shift is over."
+LINE_HELLO_ALBANIL_1,"Hoy se cuela la losa, maestro. %s.","We pour the slab today, boss. %s."
+LINE_HELLO_ENFERMERA_1,"Salgo de guardia y entro a otra. %s, por favor.","I'm leaving one shift for another. %s, please."
+LINE_HELLO_TAQUERO_1,"Se me acabó el cilantro. %s, es una emergencia.","I ran out of cilantro. %s, this is an emergency."
+LINE_HELLO_GLOBERO_1,"Si volamos, no es culpa mía. %s.","If we take off, it's not my fault. %s."
+LINE_HELLO_LUCHADOR_1,"La función es a dos de tres caídas. %s, ¡y sin límite de tiempo!","Tonight's match is best of three falls. %s, and no time limit!"
+LINE_HELLO_MARIACHI_1,Tengo serenata y la novia ya se asomó. %s.,I have a serenade and the girlfriend is already at the window. %s.
+LINE_HELLO_REPARTIDOR_1,Se me descompuso la moto y esto va caliente. %s.,My bike broke down and this order is hot. %s.
+LINE_HELLO_MAMA_1,"Se acaba de dormir el bebé. %s, sin frenones.","The baby just fell asleep. %s, no hard braking."
+LINE_NEAR_1,¡Aguas! ¡Aguas!,Watch out! Watch out!
+LINE_NEAR_2,"¡Ay, nanita! Pasó rozando.",Yikes! That one brushed us.
+LINE_NEAR_3,"Ahí no cabía ni un volante de tortería.","You couldn't fit a sandwich shop flyer in there."
+LINE_NEAR_4,"¡No manche, chofer! Otra vez, otra vez.","No way, driver! Again, again."
+LINE_NEAR_5,Ese ya nos conoce hasta el espejo.,That one knows our mirror personally.
+LINE_DRIFT_1,"¡Agárrense, que va de ladito!","Hold on, we're going sideways!"
+LINE_DRIFT_2,¡Eso! ¡Como en el baile!,That's it! Just like on the dance floor!
+LINE_DRIFT_3,Ya se me fue el desayuno para el otro lado.,My breakfast just slid to the other side.
+LINE_DRIFT_4,"¡Qué bonito derrapa, oiga!",You slide so beautifully!
+LINE_CRASH_1,"¡Ora! ¿Dónde sacó la licencia, en una rifa?",Hey! Did you win your license in a raffle?
+LINE_CRASH_2,"¡Mis lentes! No, espere, los traigo puestos.","My glasses! No, wait, I'm wearing them."
+LINE_CRASH_3,"Eso no era un tope, ¿eh?","That was no speed bump, you know."
+LINE_CRASH_4,"Con cuidadito, que traigo huevo.","Easy there, I'm carrying eggs."
+LINE_CRASH_5,"¡La propina, chofer, piense en la propina!","The tip, driver, think of the tip!"
+LINE_SHORTCUT_1,"¡Ah, usted sí es de aquí!","Ah, you really are from around here!"
+LINE_SHORTCUT_2,"Por aquí ni los taxistas, ¿eh?",Not even the cabbies know this way.
+LINE_SHORTCUT_3,¡Qué atajazo! No le diga a nadie.,What a shortcut! Don't tell anyone.
+LINE_HURRY_1,"¡Písele, que ya mero no llego!","Step on it, I'm barely going to make it!"
+LINE_HURRY_2,"¡Córrale, córrale!","Hurry, hurry!"
+LINE_HURRY_3,"Ya me están marcando, chofer.","They're already calling me, driver."
+LINE_HURRY_4,"¡Dele, dele, dele!","Go, go, go!"
+LINE_LATE_1,Ya ni para qué. Aquí me bajo.,No point now. I'll get off here.
+LINE_LATE_2,"Mejor me voy caminando, llego antes.","I'll walk, it's faster."
+LINE_LATE_3,"Ni modo, carnal. A la otra será.","Oh well, brother. Maybe next time."
+LINE_LATE_4,"Me quedo aquí, me como unos tacos y se me pasa.","I'll stay here, have some tacos and get over it."
+LINE_FAST_1,¡Ámonos! Llegué antes que el chisme.,Wow! I got here before the gossip did.
+LINE_FAST_2,"¡Qué bárbaro! Tenga, para el refresco.","Incredible! Here, get yourself a soda."
+LINE_FAST_3,"Ni en helicóptero, mi chofer.","Not even a helicopter, my driver."
+LINE_FAST_4,"¡Fierro! Usted no maneja, usted vuela.","Awesome! You don't drive, you fly."
+LINE_BYE_1,"Aquí en la esquina, gracias. ¡Que le vaya bien!","Right here at the corner, thanks. Take care!"
+LINE_BYE_2,Quédese con el cambio.,Keep the change.
+LINE_BYE_3,"Gracias, mi buen. Salúdeme a la jefa.","Thanks, my friend. Say hi to your mom."
+LINE_BYE_4,"¡Bajan! Con cuidado, por favor.","Getting off! Careful, please."
+LINE_BYE_ABUELITA_1,"Gracias, mijo. Tenga un taquito, está muy flaco.","Thank you, dear. Have a taco, you're too thin."
+LINE_BYE_TAMALERO_1,"Ahí le dejo uno de mole, cortesía de la casa.","I left you one with mole, on the house."
+LINE_BYE_SONIDERO_1,¡Y un saludo para la combi más rápida de Neza!,And a shout-out to the fastest van in Neza!
+LINE_BYE_LUCHADOR_1,"¡Limpio y sin trampas! Bueno, casi.","Clean and fair! Well, almost."
+LINE_BYE_MAMA_1,Ni se despertó. ¡Es usted un santo!,The baby didn't even wake up. You're a saint!
+LINE_BYE_QUINCEANERA_1,¡Apartado está su pedazo de pastel!,I'm saving you a slice of cake!
+RADIO_POLVAREDA,La Polvareda 57 · El Compa Bafles,La Polvareda 57 · El Compa Bafles
+RADIO_POLVAREDA_LINE_1,"Están en La Polvareda 57, la que se te mete hasta en la sopa. Les habla su compa, El Compa Bafles.","You're on La Polvareda 57, the dust that gets into your soup. This is your buddy, El Compa Bafles."
+RADIO_POLVAREDA_LINE_2,"Un saludo para la señora de las quesadillas, que sí les pone queso.","A shout-out to the quesadilla lady, who does put cheese in them."
+RADIO_POLVAREDA_LINE_3,"Reporte vial: hay tope después del tope. Y luego, otro tope.",Traffic report: there's a speed bump after the speed bump. And then another one.
+RADIO_POLVAREDA_LINE_4,"Se perdió un perro café que responde a ""ven"". Si lo ven, él ya sabe el camino.","A brown dog who answers to ""come here"" is missing. If you see him, he knows the way home."
+RADIO_POLVAREDA_LINE_5,Esta rola va para los que se levantan a las cuatro para cruzar la ciudad. Ustedes mueven todo.,This one goes out to everyone who gets up at four to cross the city. You keep it all moving.
+RADIO_POLVAREDA_LINE_6,"Aquí antes había un lago, luego puro polvo, y ahora hay bafles. A eso le llamo progreso.","There used to be a lake here, then only dust, and now there are speakers. I call that progress."
+RADIO_POLVAREDA_LINE_7,"Me piden que diga que ya pasó el de los camotes. Si lo escucharon, ya se les fue.","I've been asked to say the sweet potato cart went by. If you heard it, you missed it."
+RADIO_POLVAREDA_LINE_8,"A los combis: la música se comparte, el asiento de adelante también.","To all van drivers: music is for sharing, and so is the front seat."
+RADIO_POLVAREDA_LINE_9,Saludo doble para la cuadra que ayer cerró la calle y sí nos invitó.,A double shout-out to the block that closed the street yesterday and did invite us.
+RADIO_POLVAREDA_LINE_10,Mándenme su saludo en un papelito. El que traiga pan pasa primero.,Send me your shout-outs on a slip of paper. Bring bread and yours goes first.
+RADIO_POLVAREDA_SONG_1,"Suena ""Tolvanera"", de Los Bafles del Bordo.","Now playing ""Tolvanera"" by Los Bafles del Bordo."
+RADIO_POLVAREDA_SONG_2,"Suena ""Cumbia de la Última Combi"", con Grupo Paradero.","Now playing ""Cumbia de la Última Combi"" by Grupo Paradero."
+RADIO_POLVAREDA_SONG_3,"Suena ""Paso Mojado"", de Las Hijas del Lago.","Now playing ""Paso Mojado"" by Las Hijas del Lago."
+FARE_HINT,"Sigue la flecha y párate en el aro, junto al pasajero","Follow the arrow and stop in the ring, next to the passenger"

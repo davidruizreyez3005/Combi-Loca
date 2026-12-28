@@ -174,3 +174,14 @@ A normal block is about 40 m wide. These are much wider and the map has nothing 
 | unclassified | 19.41783, -98.99879 | 242 m | 518799319 |
 | primary | 19.40017, -99.02854 | 236 m | 24992519 |
 | residential | 19.39349, -98.97746 | 231 m | 267325383 |
+
+## The street network
+
+Written by `tools/osm/graph.py`. Traffic and routes use it.
+
+- 2 separate networks: the north connects to the south only through streets outside the municipality
+- 14543 pieces of street, 1338 km, 9184 crossings and ends
+- 293 km are one-way in the map
+- 127 crossings have traffic lights
+- 17 km are left out, because in the map you cannot get there and back. Private streets, alleys and bus lanes are left out too. You can drive on all of them, but there is no traffic.
+- 8010 generated places where passengers wait or get off, and 601 at businesses, public places and landmarks

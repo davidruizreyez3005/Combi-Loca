@@ -51,6 +51,11 @@ func add_kind(mesh: MeshBuilder) -> void:
 	_meshes.append([mesh.build(), mesh.build_hull()])
 
 
+## The mesh and the outline of a kind of person.
+func meshes_of(kind: int) -> Array:
+	return _meshes[kind]
+
+
 func kinds() -> int:
 	return _meshes.size()
 

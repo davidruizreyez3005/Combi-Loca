@@ -1,0 +1,603 @@
+class_name FareGame
+extends Node3D
+## The fare loop: people wait at the curb, one gets in, the clock runs, and driving with style
+## earns a tip. All the numbers are in data/fares/fares.json.
+
+signal boarded(ride: Ride)
+## "pay" has the parts: price, speed, style, streak, total.
+signal delivered(ride: Ride, pay: Dictionary)
+signal gave_up(ride: Ride)
+## Someone says something. The key is a line of the text file.
+signal said(who: String, key: String, place: String)
+
+const DATA_PATH := "res://data/fares/fares.json"
+const LOOK_TIME := 0.2
+const HOP_TIME := 0.45
+const FORGET := 330.0
+const PRICE_VIEW := 130.0
+## Seconds between two remarks of a passenger.
+const REMARK_TIME := 5.0
+
+class Ride:
+	var kind := ""
+	var stop := Vector3.ZERO
+	var turn := 0.0
+	var goal := Vector3.ZERO
+	var goal_turn := 0.0
+	## The destination in both languages, as [text key or text, street].
+	var place := ""
+	var place_key := ""
+	var trip: RoadGraph.Trip
+	var meters := 0.0
+	var price := 0
+	var time := 0.0
+	var figure: Node3D
+	var marker: Node3D
+
+## The passenger on board, or null.
+var ride: Ride
+var waiting: Array[Ride] = []
+var time_left := 0.0
+## Meters to the destination by the rules of the road.
+var meters_left := 0.0
+var streak := 0
+var tip := 0
+var rules := {}
+var style: StyleMeter
+var graph: RoadGraph
+
+var _city: CityMap
+var _vehicle: ArcadeVehicle
+var _camera: Camera3D
+var _task := -1
+var _next: Ride
+var _look := 0.0
+var _search := 0.0
+var _arrow: MeshInstance3D
+var _arrow_turn := 0.0
+## The arrow rests while the pay is on the screen.
+var _arrow_rest := 0.0
+var _aim := Vector3.ZERO
+var _goal_marker: Node3D
+var _best_left := INF
+var _since_best := 0.0
+var _last_at := Vector3.ZERO
+var _drift_time := 0.0
+var _remark_wait := 0.0
+var _warned := false
+var _time := 0.0
+## Figures that hop in or out: [node, from, to or null for the vehicle, time, ends small].
+var _hops: Array = []
+
+
+func setup(city: CityMap, roads: RoadGraph, vehicle: ArcadeVehicle, camera: Camera3D, traffic: Traffic) -> void:
+	_city = city
+	graph = roads
+	_vehicle = vehicle
+	_camera = camera
+	rules = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	style = StyleMeter.new(rules.style)
+	style.banked.connect(func(points: int) -> void:
+		tip += points
+		SaveGame.best_combo = maxi(SaveGame.best_combo, points))
+	style.lost.connect(func(_points: int) -> void: _remark("LINE_CRASH"))
+	vehicle.crashed.connect(_on_crash)
+	vehicle.landed.connect(_on_landed)
+	traffic.near_miss.connect(_on_near_miss)
+	_make_arrow()
+	_goal_marker = _make_marker(UiStyle.PINK, UiStyle.YELLOW)
+	_goal_marker.hide()
+	add_child(_goal_marker)
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_last_at = vehicle.global_position
+
+
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
+## Forget the passenger and everyone who waits, for example after a jump to another place.
+func reset() -> void:
+	if ride != null:
+		ride = null
+		streak = 0
+	_goal_marker.hide()
+	style.clear()
+	for person in waiting:
+		_drop(person)
+	waiting.clear()
+	for hop: Array in _hops:
+		(hop[0] as Node3D).queue_free()
+	_hops.clear()
+	_last_at = _vehicle.global_position
+	_search = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if graph == null:
+		return
+	_time += delta
+	_search -= delta
+	if _search <= 0.0:
+		_search = 0.25
+		_find_people()
+	_look -= delta
+	if _look <= 0.0:
+		_look = LOOK_TIME
+		if ride != null:
+			_watch_route()
+	if ride != null:
+		_ride(delta)
+	else:
+		for person in waiting:
+			if _is_stopped_at(person.stop):
+				_board(person)
+				break
+
+
+func _process(delta: float) -> void:
+	if graph == null:
+		return
+	_animate(delta)
+	_turn_arrow(delta)
+
+
+# People who wait ----------------------------------------------------------------
+
+func _find_people() -> void:
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_accept(_next)
+		_next = null
+	# During a ride, the next ones wait around the destination.
+	var around := ride.goal if ride != null else _vehicle.global_position
+	for person in waiting.duplicate():
+		if person.stop.distance_to(around) > FORGET:
+			waiting.erase(person)
+			_drop(person)
+	if waiting.size() >= int(rules.waiting_people):
+		return
+	var here := Vector2(around.x, around.z)
+	var rows := graph.stops_near(here, rules.waiting_to)
+	if rows.is_empty():
+		return
+	var row := _best_stop(rows, here) if ride == null else rows[randi() % rows.size()]
+	var person := Ride.new()
+	person.stop = Vector3(graph.stops[row], StreetKit.CURB, graph.stops[row + 1])
+	person.turn = graph.stops[row + 2]
+	if person.stop.distance_to(around) < float(rules.waiting_from):
+		return
+	for other in waiting:
+		if other.stop.distance_to(person.stop) < 55.0:
+			return
+	if not _choose_goal(person):
+		return
+	person.kind = rules.passengers[randi() % rules.passengers.size()]
+	_next = person
+	# Measuring the streets takes a moment on a phone, so it does not happen in this frame.
+	_task = WorkerThreadPool.add_task(func() -> void: person.trip = graph.trip_to(Vector2(person.goal.x, person.goal.z)), false, "Fare route")
+
+
+## Of a few corners, the one that is the easiest to reach: ahead, and on the right side of the street.
+func _best_stop(rows: Array[int], here: Vector2) -> int:
+	var facing := Vector2(-_vehicle.global_basis.z.x, -_vehicle.global_basis.z.z).normalized()
+	var best := rows[0]
+	var best_score := -INF
+	for attempt in 5:
+		var row: int = rows[randi() % rows.size()]
+		var way := Vector2(graph.stops[row], graph.stops[row + 1]) - here
+		var turn := graph.stops[row + 2]
+		# A person faces the street, and the lane next to them goes to their right.
+		var side := -Vector2(-sin(turn), -cos(turn)).orthogonal()
+		var score := way.normalized().dot(facing) * 1.5 + side.dot(facing) - absf(way.length() - 110.0) / 110.0
+		if score > best_score:
+			best_score = score
+			best = row
+	return best
+
+
+## "17" is a street in Neza, but nobody would understand it without the word.
+func street_name(index: int) -> String:
+	var street := CityMap.short_name(graph.name_of(index))
+	return "Calle " + street if street.left(1).is_valid_int() else street
+
+
+## A place at the right distance, on the same side of town.
+func _choose_goal(person: Ride) -> bool:
+	var from := Vector2(person.stop.x, person.stop.z)
+	var home := _part_at(from)
+	var reach := trip_range()
+	var roll := randf()
+	var layer := graph.stops
+	var landmark := false
+	if roll < float(rules.to_landmark) + float(rules.to_business):
+		layer = graph.places
+		landmark = roll < float(rules.to_landmark)
+	for attempt in 220:
+		var row := (randi() % (layer.size() / 5)) * 5
+		var at := Vector2(layer[row], layer[row + 1])
+		var away := at.distance_to(from)
+		if away < reach.x or away > reach.y:
+			continue
+		if layer == graph.places and landmark != (layer[row + 4] < 0.0) and attempt < 180:
+			continue
+		if _part_at(at) != home:
+			continue
+		person.goal = Vector3(at.x, StreetKit.CURB, at.y)
+		person.goal_turn = layer[row + 2]
+		var street := street_name(int(layer[row + 3]))
+		var what := int(layer[row + 4])
+		if layer == graph.stops:
+			person.place = street
+			if what >= 0:
+				person.place = "%s y %s" % [street, street_name(what)]
+		elif what >= 0:
+			person.place = "%s, %s" % [graph.signs[what], street]
+		else:
+			person.place_key = "MODEL_" + str(_city.places()[-1 - what].id).to_upper()
+		return true
+	return false
+
+
+## Straight distances of the next trips. They grow with the streak.
+func trip_range() -> Vector2:
+	var grown := clampf(streak * float(rules.trip_growth), 0.0, 1.0)
+	return Vector2(lerpf(rules.trip_first[0], rules.trip_later[0], grown), lerpf(rules.trip_first[1], rules.trip_later[1], grown))
+
+
+func _part_at(at: Vector2) -> int:
+	var spot := graph.nearest(at)
+	return graph.part[graph.from[spot.edge]] if spot.edge >= 0 else -1
+
+
+func _accept(person: Ride) -> void:
+	if person == null or person.trip == null:
+		return
+	var spot := graph.nearest(Vector2(person.stop.x, person.stop.z))
+	if spot.edge < 0:
+		return
+	person.meters = graph.remaining(person.trip, spot)
+	if person.meters > trip_range().y * 2.6 or person.meters < 150.0:
+		return
+	person.price = roundi(float(rules.price_base) + float(rules.price_per_km) * person.meters / 1000.0)
+	var pace := float(rules.pace) * minf(1.0 + streak * float(rules.pace_per_streak), rules.pace_most)
+	person.time = float(rules.time_base) + person.meters / pace
+	person.figure = _make_figure(person.kind)
+	person.figure.position = person.stop
+	person.figure.rotation.y = person.turn
+	add_child(person.figure)
+	person.marker = _make_marker(UiStyle.TEAL, UiStyle.YELLOW)
+	person.marker.position = _ring_of(person.stop, person.turn)
+	var label := Label3D.new()
+	label.font = UiStyle.FONT
+	label.font_size = 96
+	label.pixel_size = 0.0145
+	label.outline_size = 28
+	label.modulate = UiStyle.YELLOW
+	label.outline_modulate = UiStyle.INK
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.text = "$%d" % person.price
+	label.position = Vector3(0, 3.7, 0)
+	label.visibility_range_end = PRICE_VIEW
+	person.marker.add_child(label)
+	add_child(person.marker)
+	waiting.append(person)
+	person.figure.visible = ride == null
+	person.marker.visible = ride == null
+
+
+func _drop(person: Ride) -> void:
+	if person.figure != null:
+		person.figure.queue_free()
+	if person.marker != null:
+		person.marker.queue_free()
+
+
+## The middle of the ring: on the street, next to the person.
+static func _ring_of(at: Vector3, turn: float) -> Vector3:
+	return Vector3(at.x - sin(turn) * 3.2, 0.0, at.z - cos(turn) * 3.2)
+
+
+func _is_stopped_at(at: Vector3) -> bool:
+	var away := _vehicle.global_position - at
+	return Vector2(away.x, away.z).length() < float(rules.ring_radius) + 2.0 and _vehicle.linear_velocity.length() < float(rules.stop_speed)
+
+
+# The ride -----------------------------------------------------------------------
+
+func _board(person: Ride) -> void:
+	ride = person
+	waiting.erase(person)
+	for other in waiting:
+		_drop(other)
+	waiting.clear()
+	time_left = person.time
+	meters_left = person.meters
+	tip = 0
+	style.clear()
+	_warned = false
+	_best_left = INF
+	_since_best = 0.0
+	_last_at = _vehicle.global_position
+	_drift_time = 0.0
+	_remark_wait = REMARK_TIME
+	person.marker.queue_free()
+	person.marker = null
+	_hops.append([person.figure, person.figure.position, null, 0.0])
+	_goal_marker.position = _ring_of(person.goal, person.goal_turn)
+	_goal_marker.show()
+	_aim = _goal_marker.position
+	_look = 0.0
+	boarded.emit(person)
+	var own := "LINE_HELLO_" + person.kind.to_upper()
+	_say(own if randf() < 0.7 and not Speech.keys(own).is_empty() else "LINE_HELLO")
+
+
+func _ride(delta: float) -> void:
+	time_left -= delta
+	_remark_wait -= delta
+	_since_best += Vector2(_vehicle.global_position.x - _last_at.x, _vehicle.global_position.z - _last_at.z).length()
+	_last_at = _vehicle.global_position
+	var sliding := _vehicle.is_drifting and _vehicle.grounded_wheels >= 2
+	if sliding:
+		var before := _drift_time
+		_drift_time += delta
+		var every := float(rules.style.drift_every)
+		if floorf(_drift_time / every) > floorf(before / every):
+			style.add("STYLE_DRIFT", rules.style.drift, before < every)
+			if _drift_time > every * 2.0:
+				_remark("LINE_DRIFT")
+	else:
+		_drift_time = 0.0
+	style.tick(delta, sliding)
+	if _is_stopped_at(ride.goal):
+		_deliver()
+	elif time_left <= 0.0:
+		_give_up()
+	elif time_left < float(rules.hurry_at) and not _warned:
+		_warned = true
+		_say("LINE_HURRY")
+
+
+## Five times a second: where to go now, and was there a shortcut?
+func _watch_route() -> void:
+	var at := Vector2(_vehicle.global_position.x, _vehicle.global_position.z)
+	var spot := graph.nearest(at)
+	if spot.edge < 0:
+		_aim = _goal_marker.position
+		return
+	var left := graph.remaining(ride.trip, spot)
+	if left == INF:
+		_aim = _goal_marker.position
+		return
+	meters_left = maxf(left, at.distance_to(Vector2(_goal_marker.position.x, _goal_marker.position.z)))
+	if left < 45.0 or at.distance_to(ride.trip.target) < 32.0:
+		_aim = _goal_marker.position
+	else:
+		var ahead := graph.ahead_on_route(ride.trip, spot, 38.0)
+		_aim = Vector3(ahead.x, 0, ahead.y)
+	# The rules of the road said it was farther than what was driven: a shortcut.
+	if left < _best_left:
+		var saved := _best_left - left - _since_best * 1.4 - 15.0
+		if _best_left != INF and saved > float(rules.style.shortcut_from):
+			style.add("STYLE_SHORTCUT", float(rules.style.shortcut) + saved * float(rules.style.shortcut_per_meter))
+			_remark("LINE_SHORTCUT")
+		_best_left = left
+		_since_best = 0.0
+
+
+func _deliver() -> void:
+	style.bank()
+	var done := ride
+	var spare := clampf(time_left / done.time, 0.0, 1.0)
+	streak += 1
+	var pay := {"price": done.price, "speed": roundi(done.price * spare * float(rules.fast_bonus) * 2.0), "style": tip}
+	var sum: int = pay.price + pay.speed + pay.style
+	var share := minf((streak - 1) * float(rules.streak_bonus), rules.streak_bonus_most)
+	pay.streak = roundi(sum * share)
+	pay.total = sum + pay.streak
+	SaveGame.money += pay.total
+	SaveGame.trips += 1
+	SaveGame.best_trip = maxi(SaveGame.best_trip, pay.total)
+	SaveGame.best_streak = maxi(SaveGame.best_streak, streak)
+	SaveGame.save_file()
+	var own := "LINE_BYE_" + done.kind.to_upper()
+	if randf() < 0.5 and not Speech.keys(own).is_empty():
+		_say(own)
+	else:
+		_say("LINE_FAST" if spare > 0.35 else "LINE_BYE")
+	_end_ride(done.goal, done.goal_turn)
+	delivered.emit(done, pay)
+
+
+func _give_up() -> void:
+	style.clear()
+	var angry := ride
+	streak = 0
+	_say("LINE_LATE")
+	var side := _vehicle.global_basis.x * 3.4
+	_end_ride(_vehicle.global_position + Vector3(side.x, 0, side.z), _vehicle.global_rotation.y)
+	gave_up.emit(angry)
+
+
+func _end_ride(to: Vector3, turn: float) -> void:
+	var figure := _make_figure(ride.kind)
+	figure.rotation.y = turn
+	figure.scale = Vector3.ONE * 0.3
+	add_child(figure)
+	_hops.append([figure, null, to, 0.0])
+	ride = null
+	_arrow_rest = _time + 2.4
+	_goal_marker.hide()
+	for person in waiting:
+		person.figure.show()
+		person.marker.show()
+
+
+# Style and remarks --------------------------------------------------------------
+
+func _on_near_miss(gap: float) -> void:
+	if ride == null:
+		return
+	# Closer is better.
+	style.add("STYLE_NEAR", float(rules.style.near_miss) * (1.5 if gap < 0.5 else 1.0))
+	_remark("LINE_NEAR")
+
+
+func _on_landed(air: float) -> void:
+	if ride != null and air > float(rules.style.jump_air):
+		style.add("STYLE_JUMP", rules.style.jump)
+
+
+func _on_crash(impact: float) -> void:
+	if ride != null and impact > float(rules.style.crash):
+		if style.chain > 0:
+			style.crash()
+		else:
+			_remark("LINE_CRASH")
+
+
+## A passenger does not talk all the time.
+func _remark(kind: String) -> void:
+	if ride != null and _remark_wait <= 0.0 and randf() < 0.75:
+		_say(kind)
+
+
+func _say(kind: String) -> void:
+	_remark_wait = REMARK_TIME
+	var key := Speech.pick(kind)
+	if key != "":
+		said.emit(ride.kind, key, ride.place if ride.place_key == "" else ride.place_key)
+
+
+# Drawing ------------------------------------------------------------------------
+
+func _make_figure(kind: String) -> Node3D:
+	var body := MeshInstance3D.new()
+	var meshes := _city.crowd.meshes_of(_city.people_kinds().find(kind))
+	body.mesh = meshes[0]
+	body.material_override = Toon.world()
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lines := MeshBuilder.outline_node(meshes[1])
+	body.add_child(lines)
+	return body
+
+
+## A ring on the ground and a big pin that bounces above it.
+func _make_marker(color: Color, second: Color) -> Node3D:
+	var mesh := MeshBuilder.new()
+	var radius := float(rules.ring_radius) - 1.6
+	var parts := 20
+	for i in parts:
+		if i % 5 == 4:
+			continue
+		var a := Vector3(sin(TAU * i / parts), 0, cos(TAU * i / parts))
+		var b := Vector3(sin(TAU * (i + 1) / parts), 0, cos(TAU * (i + 1) / parts))
+		# A band that stands up, because the camera is low. It is visible from both sides.
+		var low := Vector3(0, 0.12, 0)
+		var high := Vector3(0, 0.75, 0)
+		var paint := color if i % 2 == 0 else second
+		mesh.quad(a * radius + low, b * radius + low, b * radius + high, a * radius + high, paint)
+		mesh.quad(b * radius + low, a * radius + low, a * radius + high, b * radius + high, paint)
+	var ring := MeshInstance3D.new()
+	ring.mesh = mesh.build()
+	ring.material_override = Toon.world()
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.name = "Ring"
+	var pin := MeshBuilder.new()
+	pin.cylinder(Vector3(0, 0, 0), Vector3(0, 1.1, 0), 0.02, 4, second, 0.62, color, true)
+	pin.cylinder(Vector3(0, 1.1, 0), Vector3(0, 1.75, 0), 0.62, 4, color, 0.3, second, true)
+	var drop := pin.to_node(Toon.world())
+	drop.scale = Vector3.ONE * 1.9
+	drop.name = "Pin"
+	drop.position.y = 5.2
+	var holder := Node3D.new()
+	holder.add_child(ring)
+	holder.add_child(drop)
+	return holder
+
+
+## A fat hand-painted arrow at the top of the screen.
+func _make_arrow() -> void:
+	var mesh := MeshBuilder.new()
+	var shape := PackedVector2Array([Vector2(-0.17, -0.55), Vector2(0.17, -0.55), Vector2(0.17, 0.08),
+			Vector2(0.44, 0.08), Vector2(0.0, 0.62), Vector2(-0.44, 0.08), Vector2(-0.17, 0.08)])
+	mesh.cutout(shape, 0.0, 0.16, UiStyle.YELLOW, UiStyle.PINK)
+	_arrow = mesh.to_node(Toon.world())
+	_arrow.top_level = true
+	_arrow.hide()
+	add_child(_arrow)
+
+
+func _turn_arrow(delta: float) -> void:
+	var to := _aim
+	if ride == null:
+		var closest := INF
+		for person in waiting:
+			var away := person.stop.distance_to(_vehicle.global_position)
+			if away < closest:
+				closest = away
+				to = person.stop
+		if closest == INF:
+			_arrow.hide()
+			return
+	var view := _camera.global_transform
+	# Close to the target the pin shows the way, and the arrow would only cover it.
+	var there := _goal_marker.position if ride != null else to
+	var near := Vector2(there.x - _vehicle.global_position.x, there.z - _vehicle.global_position.z)
+	var ahead := near.normalized().dot(Vector2(-view.basis.z.x, -view.basis.z.z).normalized())
+	_arrow.visible = not (near.length() < 42.0 and ahead > 0.6) and _time > _arrow_rest
+	var way := to - _vehicle.global_position
+	var wanted := atan2(-way.x, -way.z) - view.basis.get_euler().y
+	_arrow_turn = lerp_angle(_arrow_turn, wanted, 1.0 - exp(-9.0 * delta))
+	# The same place on the screen, whatever the camera lens does.
+	var high := tan(deg_to_rad(_camera.fov * 0.5)) * 1.5
+	var size := high * 0.34 * (1.0 + 0.05 * sin(_time * 6.0)) * (1.0 if ride != null else 0.72)
+	# The arrow is drawn standing up. Lay it back, so that it points into the picture.
+	var pose := Basis(Vector3.RIGHT, deg_to_rad(46.0)) * Basis(Vector3.UP, _arrow_turn) * Basis(Vector3.RIGHT, deg_to_rad(-90.0))
+	_arrow.global_transform = view.orthonormalized() * Transform3D(pose * Basis.from_scale(Vector3.ONE * size), Vector3(0, high * 0.42, -1.5))
+
+
+func _animate(delta: float) -> void:
+	for person in waiting:
+		# Waving at every combi that passes.
+		var beat := absf(sin(_time * 5.0 + person.stop.x))
+		person.figure.position.y = person.stop.y + beat * 0.16
+		person.figure.scale = Vector3(1.0 - beat * 0.05, 1.0 + beat * 0.08, 1.0 - beat * 0.05)
+		person.figure.rotation.z = sin(_time * 5.0 + person.stop.x) * 0.08
+		_bounce(person.marker)
+	if ride != null:
+		_bounce(_goal_marker)
+	for hop: Array in _hops.duplicate():
+		hop[3] += delta
+		var t := clampf(hop[3] / HOP_TIME, 0.0, 1.0)
+		var figure := hop[0] as Node3D
+		var car := _vehicle.global_position + Vector3.UP * 0.9
+		var from: Vector3 = car if hop[1] == null else hop[1]
+		var to: Vector3 = car if hop[2] == null else hop[2]
+		figure.global_position = from.lerp(to, t) + Vector3.UP * sin(t * PI) * 1.5
+		if hop[2] == null:
+			figure.scale = Vector3.ONE * lerpf(1.0, 0.3, t)
+			if t >= 1.0:
+				figure.queue_free()
+				_hops.erase(hop)
+		else:
+			figure.scale = Vector3.ONE * lerpf(0.3, 1.0, t)
+			if t >= 1.0:
+				# They wave goodbye for a moment.
+				figure.position.y = to.y + absf(sin(_time * 7.0)) * 0.2
+			if hop[3] > 4.0:
+				figure.queue_free()
+				_hops.erase(hop)
+
+
+func _bounce(marker: Node3D) -> void:
+	(marker.get_node("Ring") as Node3D).rotation.y = _time * 0.7
+	var pin := marker.get_node("Pin") as Node3D
+	pin.position.y = 5.0 + absf(sin(_time * 3.2)) * 0.8
+	pin.rotation.y = _time * 1.8

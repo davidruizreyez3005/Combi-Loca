@@ -3,7 +3,8 @@
 An arcade driving game set in the real streets of Ciudad Nezahualcóyotl.
 Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
-**Now:** the whole municipality. Drive a combi on every mapped street of Neza, with 13 landmarks
+**Now:** pick up passengers, beat the clock and earn tips with style, in the traffic of the whole
+municipality, with a radio station of our own. Drive a combi on every mapped street of Neza, with 13 landmarks
 in their real places. In the pause menu, **Ir a un lugar** jumps to a landmark. It also has the
 practice block and a viewer with every model. About 600 real businesses and public places
 stand where the map has them, with parody names such as Banco Maya, Xoox and Pemás.
@@ -17,10 +18,22 @@ stand where the map has them, with parody names such as Banco Maya, Xoox and Pem
 | Brake, then reverse | FRENO | Left trigger | S or down |
 | Drift | DERRAPE while turning | A or right bumper | Space |
 | Horn | PITO | X or left stick click | H |
+| Radio on or off | Pause menu | D-pad up | T |
 | Pause | II or the Back button | Start | Esc |
 
 A thumb between PÍSALE and DERRAPE presses both. The pause menu can change the steering
 to arrows or tilt, and lower the graphics if the game is slow.
+
+## How to earn money
+
+1. Follow the arrow to someone who waves, and stop in the ring next to them.
+2. Drive to their destination before the clock ends, and stop in the ring there.
+3. Near misses, drifts, jumps and shortcuts fill the tip. Each trick in a row multiplies it, up to 8 times.
+   A hard crash loses the tip that is not banked yet.
+4. Trips in a row pay more, get longer and give less time.
+
+Prices, times and points are numbers in [game/data/fares/fares.json](game/data/fares/fares.json), and the
+cars are in [game/data/traffic/traffic.json](game/data/traffic/traffic.json).
 
 ## How to drift
 
@@ -61,7 +74,8 @@ To avoid it for GitHub builds, add the optional debug key in [docs/RELEASE.md](d
 ## Correct the slang
 
 All game text is in [game/data/i18n/strings.csv](game/data/i18n/strings.csv).
-Edit the `es` column. Put a sentence in "double quotes" if it has a comma,
+Edit the `es` column. `LINE_...` is what passengers say and `RADIO_...` is the radio host. To add a line,
+continue the numbers, for example `LINE_HELLO_9`. Lines with `%s` get the name of the destination. Put a sentence in "double quotes" if it has a comma,
 and leave codes such as `%d` as they are.
 
 ## Build on a Linux computer
@@ -83,6 +97,7 @@ pip install -r tools/osm/requirements.txt
 python3 tools/osm/fetch.py --relation 5606086 --out tools/osm/extracts/neza.osm.gz   # new download, optional
 python3 tools/osm/bake.py --extract tools/osm/extracts/neza.osm.gz --relation 5606086 \
     --lat 19.400065 --lon -99.028793 --out game/data/world/neza --report docs/map_report.md
+python3 tools/osm/graph.py   # the street network for traffic and passengers, always after baking
 ```
 
 Baking takes about 2 minutes on 4 processors. Street widths, sidewalks, lot sizes, landmark
@@ -95,6 +110,7 @@ a color, edit its line and run `node tools/art/build_atlas.js`. The map does not
 
 `node tools/art/build_splash.js` draws the cover, the start screen and the layers of the icon.
 `python3 tools/audio/make_placeholders.py` makes the placeholder sounds again.
+`python3 tools/audio/make_radio.py` plays and records the songs of the radio again. It needs ffmpeg.
 
 ## More
 

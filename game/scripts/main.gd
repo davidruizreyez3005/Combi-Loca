@@ -14,10 +14,15 @@ var _places: PlacesMenu
 var _world: Node3D
 var _viewer: ModelViewer
 var _sound := VehicleAudio.new()
+## Only in the real city.
+var traffic: Traffic
+var fares: FareGame
+var fare_hud: FareHud
 
 
 func _ready() -> void:
 	GameSettings.load_file()
+	SaveGame.load_file()
 	Controls.register_actions()
 	get_tree().quit_on_go_back = false
 	_menu.hide()
@@ -51,6 +56,12 @@ func _ready() -> void:
 		var around := CitySound.new()
 		add_child(around)
 		around.setup(_world, _vehicle)
+		var roads := RoadGraph.load_file()
+		traffic = Traffic.new()
+		add_child(traffic)
+		traffic.setup(_world, roads, _vehicle)
+		traffic.refill()
+		_start_fares(roads)
 
 	_hud.pause_pressed.connect(_set_paused.bind(true))
 	_menu.resume_pressed.connect(_set_paused.bind(false))
@@ -62,9 +73,27 @@ func _ready() -> void:
 	GameSettings.apply(get_tree())
 	_loading.close()
 	_hud.show()
+	if fare_hud != null:
+		fare_hud.show()
 	_touch.show()
 	ready_to_play = true
 	print("World ready in %d ms, %d vertices" % [Time.get_ticks_msec() - started, _world.vertex_count])
+
+
+func _start_fares(roads: RoadGraph) -> void:
+	fares = FareGame.new()
+	add_child(fares)
+	fares.setup(_world, roads, _vehicle, _camera, traffic)
+	fare_hud = FareHud.new()
+	$UI.add_child(fare_hud)
+	$UI.move_child(fare_hud, _hud.get_index() + 1)
+	fare_hud.setup(fares)
+	fare_hud.hide()
+	_hud.fares = fares
+	var radio := Radio.new()
+	add_child(radio)
+	radio.is_busy = fare_hud.talking
+	radio.spoke.connect(func(who: String, key: String) -> void: fare_hud.say(who, key))
 
 
 func _process(_delta: float) -> void:
@@ -95,6 +124,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_set_paused(true)
 	elif ready_to_play and event.is_action_pressed("recover"):
 		_recover()
+	elif ready_to_play and event.is_action_pressed("radio"):
+		GameSettings.radio = not GameSettings.radio
+		GameSettings.save_file()
+		get_tree().call_group("settings", "apply_settings")
 
 
 func _notification(what: int) -> void:
@@ -117,6 +150,8 @@ func _set_paused(paused: bool) -> void:
 	_touch.release_all()
 	_touch.visible = not paused
 	_hud.visible = not paused
+	if fare_hud != null:
+		fare_hud.visible = not paused
 	get_tree().paused = paused
 	if paused:
 		_menu.open()
@@ -179,6 +214,9 @@ func move_to(where: Transform3D) -> void:
 	_vehicle.freeze = false
 	_vehicle.place(where)
 	_camera.snap()
+	if traffic != null:
+		traffic.refill()
+		fares.reset()
 	_loading.close()
 	ready_to_play = true
 

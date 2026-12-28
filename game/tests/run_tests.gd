@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test runner. Groups: basics, driving, city, models. Without a group it
+## Headless test runner. Groups: basics, driving, city, models, fares. Without a group it
 ## runs all of them. Run it with tools/build/run_tests.sh, which also fails
 ## the build on script errors that would not change the exit code.
 
@@ -31,6 +31,12 @@ func _run() -> void:
 		await _test_game()
 	if runs.call("city"):
 		await _test_city()
+	if runs.call("fares"):
+		_test_style()
+		_test_save()
+		_test_speech()
+		_test_road_graph()
+		await _test_fares()
 	_check(_checks > 0, "some tests ran")
 	if _failures == 0:
 		print("ALL TESTS PASSED (%d checks)" % _checks)
@@ -623,5 +629,168 @@ func _test_city() -> void:
 	main._close_viewer()
 	_check(main._menu.visible and main._world.visible, "the viewer goes back to the menu")
 	main._set_paused(false)
+	main.queue_free()
+	await process_frame
+
+
+# Fares and traffic --------------------------------------------------------------
+
+func _test_style() -> void:
+	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FareGame.DATA_PATH)).style
+	var style := StyleMeter.new(rules)
+	var banked := []
+	style.banked.connect(func(points: int) -> void: banked.append(points))
+	style.add("STYLE_NEAR", 4)
+	style.add("STYLE_NEAR", 4)
+	_check(style.pot == 12 and style.multiplier() == 2, "the second trick counts double")
+	style.tick(float(rules.combo_time) - 0.1, false)
+	_check(banked.is_empty(), "the combo waits for the next trick")
+	style.tick(5.0, true)
+	_check(banked.is_empty(), "a drift keeps the combo alive")
+	style.tick(0.2, false)
+	_check(banked == [12] and style.chain == 0, "the pot becomes a tip")
+	for i in 30:
+		style.add("STYLE_NEAR", 1)
+	_check(style.multiplier() == int(rules.most), "the multiplier has a limit")
+	style.crash()
+	style.tick(9.0, false)
+	_check(banked.size() == 1 and style.pot == 0, "a crash loses the pot")
+
+
+func _test_save() -> void:
+	var path := "user://test_partida.cfg"
+	var before := [SaveGame.money, SaveGame.trips, SaveGame.best_trip]
+	SaveGame.money = 1234
+	SaveGame.trips = 7
+	SaveGame.save_file(path)
+	SaveGame.money = 0
+	SaveGame.trips = 0
+	SaveGame.load_file(path)
+	_check(SaveGame.money == 1234 and SaveGame.trips == 7, "money and trips are saved")
+	var broken := FileAccess.open(path, FileAccess.WRITE)
+	broken.store_string("[partida]\nmoney=\"many\"\ntrips=-4\n")
+	broken.close()
+	SaveGame.load_file(path)
+	_check(SaveGame.money == 1234 and SaveGame.trips == 0, "a damaged save does no harm")
+	DirAccess.remove_absolute(path)
+	SaveGame.money = before[0]
+	SaveGame.trips = before[1]
+	SaveGame.best_trip = before[2]
+	_check(FareHud.thousands(1234567) == "1,234,567" and FareHud.thousands(12) == "12", "money is easy to read")
+
+
+func _test_speech() -> void:
+	for kind: String in ["LINE_HELLO", "LINE_NEAR", "LINE_DRIFT", "LINE_CRASH", "LINE_SHORTCUT", "LINE_HURRY", "LINE_LATE", "LINE_FAST", "LINE_BYE"]:
+		_check(Speech.keys(kind).size() >= 3, kind + " has some variety")
+	for key in Speech.keys("LINE_HELLO"):
+		_check(Speech.spanish(key).contains("%s"), key + " says where to go")
+	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FareGame.DATA_PATH))
+	for kind: String in rules.passengers:
+		_check(tr("MODEL_" + kind.to_upper()) != "MODEL_" + kind.to_upper(), kind + " has a name")
+		for key in Speech.keys("LINE_HELLO_" + kind.to_upper()):
+			_check(Speech.spanish(key).contains("%s"), key + " says where to go")
+	var station: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Radio.DATA_PATH))
+	_check(Speech.keys(station.lines).size() >= 5, "the radio host has things to say")
+	for song: Dictionary in station.songs:
+		_check(ResourceLoader.exists(song.file) and Speech.spanish(song.line) != song.line, "%s exists and has a title" % song.file)
+	for file: String in station.voices + [station.jingle]:
+		_check(ResourceLoader.exists(file), file + " exists")
+
+
+func _test_road_graph() -> void:
+	var graph := RoadGraph.load_file()
+	_check(graph.nodes.size() > 5000, "the street network has its crossings")
+	var closed := 0
+	for node in graph.nodes.size():
+		if graph.ways_from(node).is_empty():
+			closed += 1
+	_check(closed == 0, "no crossing is a trap")
+	# From the Coyote to the Cathedral, following only allowed directions.
+	var target := Vector2(2926, -929)
+	var trip := graph.trip_to(target)
+	var spot := graph.nearest(Vector2(-110, -3))
+	var meters := graph.remaining(trip, spot)
+	_check(meters > 3000.0 and meters < 7000.0, "the route to the Cathedral is %d m" % meters)
+	var route := graph.route_points(trip, spot, meters + 50.0)
+	var broken := 0
+	for i in range(1, route.size()):
+		if route[i].distance_to(route[i - 1]) > 400.0:
+			broken += 1
+	_check(broken == 0 and route[route.size() - 1].distance_to(target) < 90.0, "the route arrives without jumps")
+	for direction: Vector2 in [Vector2(0, -1), Vector2(1, 0)]:
+		var colors := {}
+		for second in 60:
+			colors[RoadGraph.light(direction, second)] = true
+			var other := RoadGraph.light(direction.orthogonal(), second)
+			if RoadGraph.light(direction, second) == 2 and other == 2:
+				colors["both"] = true
+		_check(colors.has(0) and colors.has(2) and not colors.has("both"), "the lights change, and never green for both")
+
+
+## Traffic, passengers, and a careful driver who has to deliver someone in time.
+func _test_fares() -> void:
+	GameSettings.practice = false
+	seed(4)
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	while not main.ready_to_play:
+		await process_frame
+	main.set_physics_process(false)
+	var traffic: Traffic = main.traffic
+	var fares: FareGame = main.fares
+	traffic._rng.seed = 4
+	var paid := []
+	fares.delivered.connect(func(ride: FareGame.Ride, pay: Dictionary) -> void: paid.append([ride, pay]))
+	var money := SaveGame.money
+	var bot := BotDriver.new(main)
+	var samples := 0
+	var off_road := 0
+	var touching := 0
+	var moving := 0
+	for i in 60 * 260:
+		await physics_frame
+		bot.step(1.0 / 60.0)
+		if i % 6 == 0:
+			# The streets load in other threads, which need real time.
+			OS.delay_usec(300)
+		if i % 30 == 0:
+			for car in traffic.cars:
+				samples += 1
+				moving += int(car.speed > 1.0)
+				var spot := traffic.graph.nearest(car.at)
+				off_road += int(spot.distance > traffic.graph.width[spot.edge] * 0.5 + 1.5)
+				for other in traffic.cars:
+					if other.get_instance_id() > car.get_instance_id() \
+							and Traffic._overlap(other.at - car.at, car.facing, car.model.half, other.facing, other.model.half) != Vector2.ZERO:
+						touching += 1
+		if paid.size() == 2:
+			break
+	_check(samples > 500, "there is traffic (%d samples)" % samples)
+	_check(moving > samples * 0.6, "traffic moves (%d of %d)" % [moving, samples])
+	_check(off_road < samples * 0.03, "traffic stays on the road (%d of %d outside)" % [off_road, samples])
+	_check(touching < samples * 0.03, "cars do not drive through each other (%d of %d)" % [touching, samples])
+	_check(not paid.is_empty(), "a careful driver delivers a passenger in time")
+	var sum := 0
+	for pair: Array in paid:
+		var pay: Dictionary = pair[1]
+		sum += pay.total
+		_check(pay.price > 0 and pay.total >= pay.price + pay.speed + pay.style, "the pay adds up: %s" % pay)
+	_check(SaveGame.money == money + sum, "the money arrives in the wallet")
+	# An empty clock ends the ride.
+	fares.reset()
+	_check(fares.ride == null and fares.waiting.is_empty(), "a jump to another place starts again")
+	for i in 60 * 20:
+		await physics_frame
+		OS.delay_usec(50)
+		if not fares.waiting.is_empty():
+			break
+	_check(not fares.waiting.is_empty(), "new people wait")
+	if not fares.waiting.is_empty():
+		fares._board(fares.waiting[0])
+		fares.streak = 5
+		fares.time_left = 0.01
+		for i in 5:
+			await physics_frame
+		_check(fares.ride == null and fares.streak == 0, "too late: the passenger gets off and the streak ends")
 	main.queue_free()
 	await process_frame

@@ -29,24 +29,25 @@ const WHEELS := {
 }
 
 
-static func body(id: String) -> MeshBuilder:
+## "paint" is another color for the kinds that have one.
+static func body(id: String, paint := Color.TRANSPARENT) -> MeshBuilder:
 	var mesh := MeshBuilder.new()
 	match id:
 		"combi": return CombiModel.body_mesh()
 		"combi_ruta": _combi_ruta(mesh)
-		"sedan": _sedan(mesh)
+		"sedan": _sedan(mesh, paint if paint.a > 0.0 else Color("4a8fe0"))
 		"taxi": _taxi(mesh)
-		"pickup": _pickup(mesh)
+		"pickup": _pickup(mesh, paint if paint.a > 0.0 else Color("ff8a3d"))
 		"microbus": _microbus(mesh)
 		"gas_truck": _gas_truck(mesh)
-		"mototaxi": _mototaxi(mesh)
+		"mototaxi": _mototaxi(mesh, paint if paint.a > 0.0 else Color("ffd23f"))
 		"bicitaxi": _bicitaxi(mesh)
 	return mesh
 
 
 ## Body and wheels in one mesh, for parked vehicles and the model viewer.
-static func whole(id: String, simple := false) -> MeshBuilder:
-	var mesh := body(id)
+static func whole(id: String, simple := false, paint := Color.TRANSPARENT) -> MeshBuilder:
+	var mesh := body(id, paint)
 	for at: Array in WHEELS[id]:
 		var hub := PINK if id in ["combi", "mototaxi", "bicitaxi"] else CHROME
 		mesh.append(wheel(at[2], at[3], CREAM if at[3] > 0.1 else CHROME, hub, simple), Transform3D(Basis.IDENTITY, Vector3(at[0], at[2], at[1])))
@@ -88,7 +89,7 @@ static func _car_details(mesh: MeshBuilder, id: String, half: float, front: floa
 
 
 ## A square family car from the eighties.
-static func _sedan(mesh: MeshBuilder, color := Color("4a8fe0")) -> void:
+static func _sedan(mesh: MeshBuilder, color: Color) -> void:
 	CarShell.add(mesh, [[0.26, 0.74, -1.86, 1.84, 0.16], [0.4, 0.82, -1.95, 1.93, 0.2],
 			[0.74, 0.84, -1.95, 1.94, 0.22], [0.87, 0.78, -1.86, 1.87, 0.24]],
 			[DARK, color, color.lightened(0.15)], [0.0, 1.0], [0.0, 1.0], -1, GLASS, 0.03)
@@ -160,8 +161,7 @@ static func _combi_ruta(mesh: MeshBuilder) -> void:
 			Color.WHITE, Toon.UV_PLAQUE)
 
 
-static func _pickup(mesh: MeshBuilder) -> void:
-	var color := Color("ff8a3d")
+static func _pickup(mesh: MeshBuilder, color: Color) -> void:
 	CarShell.add(mesh, [[0.32, 0.8, -2.2, 2.25, 0.14], [0.5, 0.88, -2.3, 2.3, 0.18], [0.86, 0.9, -2.28, 2.3, 0.18],
 			[0.96, 0.86, -2.2, 2.27, 0.18]], [DARK, color, CREAM], [0.0, 1.0], [0.0, 1.0], -1, GLASS, 0.02)
 	CarShell.add(mesh, [[0.94, 0.82, -1.15, 0.45, 0.14], [1.5, 0.7, -0.75, 0.35, 0.16], [1.6, 0.6, -0.62, 0.25, 0.16]],
@@ -236,8 +236,7 @@ static func _gas_truck(mesh: MeshBuilder) -> void:
 
 
 ## Three wheels, a small engine and a painted cabin.
-static func _mototaxi(mesh: MeshBuilder) -> void:
-	var color := Color("ffd23f")
+static func _mototaxi(mesh: MeshBuilder, color: Color) -> void:
 	var trim := Color("e8323f")
 	# Front end of the motorbike.
 	for side: float in [-1.0, 1.0]:

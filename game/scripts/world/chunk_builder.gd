@@ -35,6 +35,8 @@ var post_faces := PackedVector3Array()
 var potholes: Array[Vector3] = []
 ## People who live here, as [position, heading, kind, walking distance].
 var people: Array = []
+## Posts of the traffic lights, in map meters.
+var lights: Array[Transform3D] = []
 ## Things that make a sound, as [position, number of the prop].
 var sources: Array = []
 ## Trees in each near cell, for the birds.
@@ -302,6 +304,7 @@ func _street(corner: Vector2) -> void:
 	for row in data.rows("signals"):
 		var place := _place(row, StreetKit.CURB)
 		StreetKit.traffic_light(_near_cell(row[0], row[1]), place)
+		lights.append(place.translated(Vector3(corner.x, 0, corner.y)))
 		_block(place, 0.3, 0.3, 4.0)
 	for post: Array in data.signs:
 		StreetKit.sign_post(_near_cell(post[0], post[1]), Vector3(post[0], StreetKit.CURB, post[1]), [post[2][0][1], post[2][1][1]])

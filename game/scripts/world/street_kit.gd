@@ -14,6 +14,8 @@ const GRASS := Color("8fc74e")
 const POLE := Color("a89a9a")
 const WIRE := Color("33263d")
 const DARK := Color("2a1c33")
+## Where the three boxes of a traffic light hang.
+const LIGHT_BOXES: Array[Vector3] = [Vector3(-5.4, 5.3, 0), Vector3(-3.0, 5.05, 0), Vector3(-0.28, 3.1, 0)]
 const FLAGS := [Color("ff4f8b"), Color("ffd23f"), Color("2ec4b6"), Color("8b5cf6"), Color("ff7f3f")]
 
 
@@ -195,11 +197,12 @@ static func traffic_light(mesh: MeshBuilder, place: Transform3D) -> void:
 	var yellow := Color("f2b632")
 	mesh.cylinder(Vector3.ZERO, Vector3(0, 5.4, 0), 0.11, 6, yellow, 0.08)
 	mesh.cylinder(Vector3(0, 5.3, 0), Vector3(-5.6, 5.9, 0), 0.07, 5, yellow)
-	for at: Vector3 in [Vector3(-5.4, 5.3, 0), Vector3(-3.0, 5.05, 0), Vector3(-0.28, 3.1, 0)]:
+	for at in LIGHT_BOXES:
 		mesh.box(at, Vector3(0.36, 1.05, 0.3), DARK, true)
 		for side: float in [-1.0, 1.0]:
 			for i in 3:
-				var color: Color = [Color("ff4a4a"), Color("ffc53d"), Color("49d67c")][i]
+				# Unlit glass. Traffic draws the light that is on.
+				var color: Color = [Color("7a2f3a"), Color("7a6230"), Color("2c6147")][i]
 				var lamp := at + Vector3(0, 0.33 - i * 0.33, side * 0.15)
 				mesh.cylinder(lamp, lamp + Vector3(0, 0, side * 0.04), 0.12, 8, color)
 	mesh.transform = Transform3D.IDENTITY
