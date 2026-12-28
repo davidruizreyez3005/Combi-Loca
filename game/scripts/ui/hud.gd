@@ -18,8 +18,10 @@ var _stats: Label
 var _pause: Button
 var _street: Label
 var _credit: Label
+var _revs := RevCounter.new()
+var _shown_speed := -1
 var _street_timer := 0.0
-var _frames := PackedFloat32Array()
+var pacer: FramePacer
 var _refresh := 0.0
 var _memory_refresh := 0.0
 var _memory := 0
@@ -41,6 +43,7 @@ func _ready() -> void:
 	_credit = UiStyle.label(14)
 	_credit.text = "© OpenStreetMap contributors"
 	_credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_revs)
 	for node: Control in [_stats, _speed, _state, _pause, _street, _credit]:
 		add_child(node)
 	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -63,6 +66,8 @@ func _layout() -> void:
 	_pause.position = Vector2(area.x - safe.z - 84, safe.y)
 	_speed.size = Vector2(400, 80)
 	_speed.position = Vector2(area.x * 0.5 - 200, area.y - safe.w - 100)
+	_revs.size = Vector2(210, 40)
+	_revs.position = Vector2(area.x * 0.5 - 330, area.y - safe.w - 66)
 	_credit.size = Vector2(400, 20)
 	_credit.position = Vector2(area.x * 0.5 - 200, area.y - safe.w - 18)
 	_street.size = Vector2(640, 40)
@@ -74,19 +79,20 @@ func _layout() -> void:
 func _process(delta: float) -> void:
 	if vehicle == null:
 		return
-	_speed.text = "%d km/h" % roundi(absf(vehicle.forward_speed) * 3.6)
+	_revs.vehicle = vehicle
+	var speed := roundi(vehicle.linear_velocity.length() * 3.6)
+	if speed != _shown_speed:
+		_shown_speed = speed
+		_speed.text = "%d km/h" % speed
 	_state.visible = vehicle.is_drifting and (fares == null or fares.ride == null)
 	_credit.visible = city != null
 	_street_timer -= delta
 	if city != null and _street_timer <= 0.0:
 		_street_timer = 0.25
 		_street.text = city.street_at(vehicle.global_position)
-	_frames.append(delta)
 	_refresh += delta
 	_memory_refresh -= delta
-	if _refresh < 0.5 or not _stats.visible:
-		if _frames.size() > 600:
-			_frames = _frames.slice(300)
+	if _refresh < 0.5 or not _stats.visible or pacer == null:
 		return
 	_refresh = 0.0
 	if _memory_refresh <= 0.0:
@@ -96,23 +102,27 @@ func _process(delta: float) -> void:
 
 
 func _report() -> String:
-	# Keep the last few seconds of frames.
+	# The last few seconds of frames.
 	var total := 0.0
-	var first := _frames.size()
+	var first := pacer.frames.size()
 	while first > 0 and total < WINDOW_SECONDS:
 		first -= 1
-		total += _frames[first]
-	_frames = _frames.slice(first)
-	var sorted := _frames.duplicate()
+		total += pacer.frames[first]
+	var sorted := pacer.frames.slice(first)
 	sorted.sort()
-	var average := _frames.size() / maxf(total, 0.001)
+	if sorted.is_empty():
+		return ""
+	var average := sorted.size() / maxf(total, 0.001)
 	# 95 of 100 frames were at least this fast.
 	var slow := 1.0 / maxf(sorted[int((sorted.size() - 1) * 0.95)], 0.001)
-	return "%s\n%s" % [
+	return "%s\n%s\n%s" % [
 		tr("HUD_FPS") % [roundi(average), roundi(slow)],
 		tr("HUD_LOAD") % [
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 			_memory / 1048576,
+		],
+		tr("HUD_TIMES") % [
+			pacer.physics, pacer.logic, pacer.drawing, roundi(pacer.scale * 100.0),
 		],
 	]

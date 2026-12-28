@@ -6,7 +6,7 @@ extends Node3D
 
 ## The player passed very close to a vehicle without touching it. The gap is in meters.
 signal near_miss(gap: float)
-signal bumped(strength: float)
+signal bumped(strength: float, at: Vector3)
 
 const DATA_PATH := "res://data/traffic/traffic.json"
 const NEAR := 60.0
@@ -20,6 +20,7 @@ const TURN_RATE := 2.4
 const NEAR_MISS := 1.25
 const NEAR_MISS_SPEED := 8.0
 const LAMPS := 8
+const CLOSE := 55.0
 
 class Model:
 	var mesh: ArrayMesh
@@ -82,9 +83,13 @@ class Car:
 	var beside := false
 	var gap := INF
 	var touched := 0.0
+	## Time that this car has not moved for yet.
+	var owed := 0.0
 
 var graph: RoadGraph
 var cars: Array[Car] = []
+## Cars fly from these too.
+var ramps: Ramps
 var clock := 0.0
 var hits := 0
 
@@ -100,6 +105,9 @@ var _lamps := MultiMesh.new()
 var _lamp_wait := 0.0
 var _horns: Array[AudioStreamPlayer3D] = []
 var _horn_wait := 0.0
+var _owed := 0.0
+var _drawn := -1
+var _turn := 0
 var _ray := PhysicsRayQueryParameters3D.new()
 var _rng := RandomNumberGenerator.new()
 
@@ -156,6 +164,16 @@ func refill() -> void:
 func _physics_process(delta: float) -> void:
 	if graph == null:
 		return
+	# When the phone is slow there are two physics steps per drawn frame. Traffic only needs one.
+	_owed += delta
+	var drawn := Engine.get_process_frames()
+	if drawn == _drawn:
+		return
+	_drawn = drawn
+	delta = minf(_owed, 0.1)
+	_owed = 0.0
+	_turn += 1
+	var here := _flat(_player.global_position)
 	clock += delta
 	_spawn_wait -= delta
 	if _spawn_wait <= 0.0:
@@ -164,20 +182,26 @@ func _physics_process(delta: float) -> void:
 		if cars.size() < limit():
 			_spawn(NEAR, FAR, true)
 	_horn_wait -= delta
-	for car in cars:
+	for i in cars.size():
+		var car := cars[i]
+		car.owed += delta
+		# Far cars move every third frame, with three times the step.
+		if (_turn + i) % 3 != 0 and car.dazed <= 0.0 and car.at.distance_squared_to(here) > CLOSE * CLOSE:
+			continue
+		var step := car.owed
+		car.owed = 0.0
 		if car.dazed > 0.0:
-			_tumble(car, delta)
+			_tumble(car, step)
 		else:
-			car.think -= delta
+			car.think -= step
 			if car.think <= 0.0:
 				car.think = THINK_TIME
 				_think(car)
-			_follow(car, delta)
-		_meet_player(car, delta)
+			_follow(car, step)
+			_fly(car, step)
+		_meet_player(car, step)
 		_show(car)
-	for i in _shadows.instance_count:
-		if i < cars.size():
-			_place_shadow(i, cars[i])
+		_place_shadow(i, car)
 	_shadows.visible_instance_count = cars.size()
 	_lamp_wait -= delta
 	if _lamp_wait <= 0.0:
@@ -586,11 +610,29 @@ func _follow(car: Car, delta: float) -> void:
 	car.at += course * car.speed * delta
 
 
+## Over a ramp: up the planks, and through the air after them.
+func _fly(car: Car, delta: float) -> void:
+	if ramps == null:
+		return
+	var ground := ramps.height_at(car.at)
+	if ground > car.hop:
+		car.lift = clampf((ground - car.hop) / maxf(delta, 0.001), 0.0, car.speed * 0.42 + 1.0)
+		car.hop = ground
+	elif car.hop > 0.0:
+		car.lift -= 13.0 * delta
+		car.hop = maxf(car.hop + car.lift * delta, ground)
+		if car.hop <= 0.0:
+			car.lift = 0.0
+
+
 func _show(car: Car) -> void:
 	var wobble := sin(clock * 17.0 + car.model.share + car.lane * 2.0) * 0.012 * clampf(car.speed / 5.0, 0.3, 1.0)
 	var turned := Basis(Vector3.UP, atan2(-car.facing.x, -car.facing.y))
 	if car.dazed > 0.0:
-		turned = turned * Basis(Vector3.FORWARD, clampf(car.spin * 0.05, -0.25, 0.25))
+		var tilt := clampf(car.spin * 0.05, -0.25, 0.25) + clampf(car.hop, 0.0, 3.0) * 0.3 * signf(car.spin)
+		turned = turned * Basis(Vector3.FORWARD, tilt) * Basis(Vector3.RIGHT, clampf(car.lift * 0.05, -0.4, 0.4))
+	elif car.hop > 0.0 or car.lift != 0.0:
+		turned = turned * Basis(Vector3.RIGHT, clampf(car.lift * 0.045, -0.3, 0.3))
 	car.node.global_transform = Transform3D(turned.scaled_local(Vector3(1.0 - wobble, 1.0 + wobble, 1.0)), Vector3(car.at.x, car.hop, car.at.y))
 
 
@@ -610,7 +652,8 @@ func _honk(car: Car) -> void:
 
 ## Slide, spin and hop after a hit, then drive on.
 func _tumble(car: Car, delta: float) -> void:
-	car.dazed -= delta
+	# It comes down before it drives on.
+	car.dazed = maxf(car.dazed - delta, 0.01 if car.hop > 0.02 else 0.0)
 	var step := car.slide * delta
 	if step.length() > 0.001:
 		_ray.from = Vector3(car.at.x, 0.8, car.at.y)
@@ -625,12 +668,18 @@ func _tumble(car: Car, delta: float) -> void:
 				normal = -normal
 			car.slide = car.slide.bounce(normal) * 0.4 if normal != Vector2.ZERO else Vector2.ZERO
 	car.facing = car.facing.rotated(car.spin * delta).normalized()
-	car.slide *= exp(-2.4 * delta)
-	car.spin *= exp(-2.8 * delta)
-	car.lift -= 16.0 * delta
+	# In the air nothing slows it down.
+	var rub := 2.4 if car.hop <= 0.05 else 0.4
+	car.slide *= exp(-rub * delta)
+	car.spin *= exp(-rub * delta)
+	car.lift -= 14.0 * delta
+	if car.hop <= 0.0 and car.lift < -5.0:
+		# It bounces once or twice.
+		car.lift = -car.lift * 0.4
 	car.hop = maxf(car.hop + car.lift * delta, 0.0)
 	if car.dazed <= 0.0:
 		car.hop = 0.0
+		car.lift = 0.0
 		car.speed = 0.0
 		car.think = 0.4
 		_honk(car)
@@ -646,7 +695,8 @@ func _meet_player(car: Car, delta: float) -> void:
 	var facing := _flat(-_player.global_basis.z).normalized()
 	var half := Vector2(_player.spec.collision_size.x, _player.spec.collision_size.z) * 0.5
 	var away := car.at - center
-	if _player.global_position.y - car.hop < 1.6:
+	# One of them may fly over the other.
+	if absf(_player.global_position.y - car.hop) < 1.6:
 		var push := _overlap(away, facing, half, car.facing, car.model.half)
 		if push != Vector2.ZERO:
 			_bump(car, push, away)
@@ -706,17 +756,19 @@ func _bump(car: Car, push: Vector2, away: Vector2) -> void:
 	var weight := car.model.weight
 	var impulse := 1.35 * closing / (1.0 / _player.mass + 1.0 / weight)
 	# The player loses less than in real life, so a touch does not end the ride.
-	_player.linear_velocity -= Vector3(out.x, 0, out.y) * impulse / _player.mass * 0.6
-	car.slide = other + out * impulse / weight
+	var boost := _player.boost
+	_player.linear_velocity -= Vector3(out.x, 0, out.y) * impulse / _player.mass * (0.08 if boost else 0.45)
+	var thrown := 1.6 if boost else 1.0
+	car.slide = other + out * impulse / weight * thrown
 	var arm := (_flat(_player.global_position) + away * 0.5) - car.at
-	car.spin = clampf(arm.cross(out) * closing * 0.35, -6.0, 6.0)
-	car.lift = clampf(closing * 0.28, 0.0, 3.6)
-	car.dazed = clampf(0.5 + closing * 0.09, 0.6, 1.7)
+	car.spin = clampf(arm.cross(out) * closing * 0.4 * thrown, -9.0, 9.0)
+	car.lift = clampf((closing - 2.0) * 0.42 * thrown, 0.0, 9.5)
+	car.dazed = clampf(0.5 + closing * 0.1 * thrown, 0.6, 2.6)
 	car.speed = 0.0
 	car.pause = 0.0
 	if car.touched <= 0.0:
 		hits += 1
-		bumped.emit(closing)
+		bumped.emit(closing, Vector3(car.at.x, 1.4, car.at.y))
 		if closing > 3.0:
 			_player.crashed.emit(closing)
 	car.touched = 1.5

@@ -11,9 +11,11 @@ Every asset added to the game gets a row here. Audio files also get a license fi
 | `game/assets/textures/atlas.png` | Original signs and murals, drawn by `tools/art/build_atlas.js` | Same as the project |
 | Lettering in the atlas (Lobster, Bangers, Chango) | Google Fonts, in `tools/art/fonts/` with their licenses | SIL Open Font License 1.1 |
 | `game/assets/fonts/LilitaOne-Regular.ttf` | Google Fonts, license next to the file | SIL Open Font License 1.1 |
-| `game/assets/audio/placeholder_*.wav` | PLACEHOLDERS synthesized by `tools/audio/make_placeholders.py`. The cumbia is an original piece, not based on any song | Same as the project |
-| `game/assets/audio/radio/tolvanera.ogg`, `ultima_combi.ogg`, `paso_mojado.ogg`, `jingle.ogg` | Original music, composed in code in `tools/audio/make_radio.py`. No recordings, samples or existing songs. The bands and the station are invented | Same as the project |
-| `game/assets/audio/radio/placeholder_host_*.ogg` | PLACEHOLDER voice without words, synthesized by the same tool | Same as the project |
+| `game/assets/audio/placeholder_*.wav` | PLACEHOLDERS synthesized by `tools/audio/make_placeholders.py` | Same as the project |
+| `game/assets/audio/radio/*.ogg` | Original music, written note by note in `tools/audio/make_radio.py`. The songs, the bands and the station are invented | Same as the project |
+| The instruments in that music | Samples of the [FluidR3 GM](https://packages.debian.org/fluid-soundfont-gm) sound font by Frank Wen, played with FluidSynth. The sound font itself is not in the game | MIT, text in `docs/licenses/FluidR3_GM.txt` |
+| `game/assets/audio/radio/voice/*.ogg` and the shouts in the songs | A computer voice: [Piper](https://github.com/OHF-Voice/piper1-gpl) with the voice [es_MX-ald-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_MX/ald/medium). It learned from the [recordings of a Mexican speaker](https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset), who gave them to the public domain | Recordings: Unlicense (public domain) |
+| `game/assets/audio/voices/*.ogg` | Computer voices: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voices `ef_dora` and `em_alex` | Apache License 2.0 |
 | Vehicles, people, houses, props and landmarks | Original, modeled in code in `game/scripts/` | Same as the project |
 | `game/data/world/neza/*`, `tools/osm/extracts/*` | © OpenStreetMap contributors, downloaded 27 December 2026 and baked by `tools/osm/` | Open Database License 1.0 |
 
@@ -27,13 +29,20 @@ from 2017) were looked at to check palms, lamps, signs and vehicles. No photo is
 this repository. Google Street View was not used, because its terms do not allow making maps or 3D
 content from it.
 
+Files that `tools/audio/make_voices.py` needs, all from Hugging Face:
+`rhasspy/piper-voices` (`es/es_MX/ald/medium/es_MX-ald-medium.onnx` and its `.json`), and
+`onnx-community/Kokoro-82M-v1.0-ONNX` (`onnx/model_quantized.onnx` saved as `kokoro.onnx`, `voices/ef_dora.bin`
+and `voices/em_alex.bin`).
+
 ## Sounds to record
 
-The sounds in the game today are placeholders. A phone recording in a quiet moment is enough to start.
+The sound effects in the game today are placeholders, and the voices are computer voices. A phone recording in a quiet moment is enough to start.
 
 | Sound | What to record | Replaces |
 |---|---|---|
-| Combi engine | 20 s idling, 20 s at steady medium revs, from outside near the back | `placeholder_engine_loop.wav`, `placeholder_engine_load_loop.wav` |
+| Combi engine | 20 s idling, 20 s at steady medium revs and 20 s at high revs, parked, from outside near the back | `placeholder_engine_*_loop.wav` |
+| Gear lever, bad start | The lever going into gear, and the engine almost dying | `placeholder_gear.wav`, `placeholder_starve.wav` |
+| Smashing | An old crate and a bucket thrown on the floor | `placeholder_smash.wav`, `placeholder_bang.wav` |
 | Horn | 3 short taps and 1 long press | `placeholder_horn.wav` |
 | Tire skid | Optional. Never record this on an open street. | `placeholder_skid_loop.wav` |
 | Bump | A hand hitting a car door or a sheet of metal, 5 times | `placeholder_thump.wav` |
@@ -44,9 +53,8 @@ The sounds in the game today are placeholders. A phone recording in a quiet mome
 | Camotes | The steam whistle of the cart. Ask the seller first. | `placeholder_camotes.wav` |
 | Ice cream cart | Its bells, 5 seconds. Ask the seller first. | `placeholder_paletas.wav` |
 | Church bell | A few strokes, from outside | `placeholder_church.wav` |
-| Radio host | A person who agrees to it reads the `RADIO_POLVAREDA_...` lines of `strings.csv`, close to the phone, one file per line | `radio/placeholder_host_*.ogg` |
-| Passengers | Optional: short shouts such as "¡Aguas!" or "¡Bajan!", by people who agree to it | Nothing yet, they only have text |
+| Radio host | Best of all: a person from Neza who agrees to it reads the `RADIO_POLVAREDA_...` lines of `strings.csv`, one file per line | `radio/voice/*.ogg` |
+| Passengers | Short shouts such as "¡Aguas!" or "¡Bajan!", by people who agree to it | `voices/*.ogg` |
 | Cash, sliding door, tick | Coins on a dashboard, a real combi door that opens and slams | `placeholder_cash.wav`, `placeholder_door.wav`, `placeholder_tick.wav` |
-| Speaker wall | Nothing to record: it needs an original cumbia, by a musician who agrees to it | `placeholder_cumbia_loop.wav` |
 
 Do not record music, radio or voices of people who have not agreed to it.

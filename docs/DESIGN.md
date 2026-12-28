@@ -7,7 +7,9 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 
 | System | How it works |
 |---|---|
-| Fare loop | Pickup, timer, dropoff. Near misses, drifts and shortcuts build a combo that multiplies the tip. |
+| Fare loop | Pickup, timer, dropoff. Tricks build a combo that multiplies the tip and gives seconds back. Passengers have dares. |
+| Gearbox | Shifts by itself with a pause, a clunk and a kick. It coughs at careless starts and rewards a good launch. |
+| Chaos | Plank ramps on wide avenues, things to smash at the curb, and cars that tumble away. Nobody is ever hurt. |
 | El Sonido | The combo fills a boost meter through your sound system. A big combo triggers a *saludo* to your passenger and crew. |
 | Respeto | One reputation value per colonia. It changes prices, shortcuts and available missions. |
 | Living city | Tianguis close real streets on set days, rain floods intersections, topes and potholes reward knowing the route. |

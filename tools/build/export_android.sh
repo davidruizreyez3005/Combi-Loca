@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build the game for Android.
-# Usage: export_android.sh debug | release-apk | release-aab
+# Usage: export_android.sh debug | fast | release-apk | release-aab
+#   fast is the best one to play: the quick engine without debugging, signed with the test key.
 #
 # Optional variables:
 #   VERSION_CODE  number that must grow with each build (default 1)
@@ -17,6 +18,7 @@ VERSION_NAME="${VERSION_NAME:-$(sed -n 's/^config\/version="\(.*\)"/\1/p' "$GAME
 
 case "$MODE" in
   debug) PRESET="Android"; FLAG=--export-debug; OUT="neza-debug.apk" ;;
+  fast) PRESET="Android"; FLAG=--export-release; OUT="neza-prueba.apk" ;;
   release-apk) PRESET="Android"; FLAG=--export-release; OUT="neza-release.apk" ;;
   release-aab) PRESET="Android AAB"; FLAG=--export-release; OUT="neza-release.aab" ;;
   *) die "unknown mode: $MODE" ;;
@@ -26,7 +28,7 @@ esac
   || die "run tools/build/setup_toolchain.sh first"
 mkdir -p "$BUILD_DIR"
 
-if [ "$MODE" = debug ]; then
+if [ "$MODE" = debug ] || [ "$MODE" = fast ]; then
   if [ -z "${GODOT_ANDROID_KEYSTORE_DEBUG_PATH:-}" ]; then
     export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$TOOLCHAIN_DIR/debug.keystore"
     export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
@@ -35,6 +37,11 @@ if [ "$MODE" = debug ]; then
       -keystore "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" -storepass android -keypass android \
       -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
       -dname "CN=Android Debug,O=Android,C=US"
+  fi
+  if [ "$MODE" = fast ]; then
+    export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
+    export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$GODOT_ANDROID_KEYSTORE_DEBUG_USER"
+    export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD"
   fi
 else
   for name in PATH USER PASSWORD; do

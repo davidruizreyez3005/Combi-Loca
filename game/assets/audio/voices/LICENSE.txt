@@ -1,0 +1,5 @@
+Files named line_*.ogg
+
+The reactions of the passengers, spoken by the computer voices ef_dora and
+em_alex of Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M), which has
+the Apache License 2.0. The words are original. Made by tools/audio/make_voices.py.

@@ -10,6 +10,8 @@ var _vehicle: ArcadeVehicle
 var _body: Node3D
 var _wheels: Array[Node3D] = []
 var _spin := 0.0
+## 0 to 1, from the speakers on the roof.
+var beat := 0.0
 # Springs: x = pitch, y = squash, z = roll.
 var _spring := Vector3.ZERO
 var _spring_speed := Vector3.ZERO
@@ -36,6 +38,9 @@ func setup(vehicle: ArcadeVehicle, body: MeshInstance3D, make_wheel: Callable) -
 	_ray.collision_mask = ArcadeVehicle.LAYER_GROUND
 	vehicle.landed.connect(_on_landed)
 	vehicle.crashed.connect(_on_crashed)
+	vehicle.gearbox.shifted.connect(func(up: bool) -> void: _spring_speed.x += -1.1 if up else 0.7)
+	vehicle.gearbox.stalled.connect(func() -> void: _spring_speed.x += 1.6)
+	vehicle.gearbox.launched.connect(func(quality: float) -> void: _spring_speed.x += 2.2 * quality)
 	vehicle.drift_started.connect(func() -> void: _spring_speed += Vector3(0, 1.0, -_vehicle.drift_side * 1.4))
 
 
@@ -51,7 +56,10 @@ func _physics_process(delta: float) -> void:
 	_spring_speed += ((target - _spring) * spec.body_spring - _spring_speed * spec.body_spring_damping) * delta
 	_spring += _spring_speed * delta
 	_spring = _spring.clamp(Vector3(-0.2, -0.22, -0.3), Vector3(0.2, 0.22, 0.3))
-	var stretch := 1.0 + _spring.y
+	var stretch := 1.0 + _spring.y + beat * 0.13
+	if _vehicle.gearbox.revving or _vehicle.gearbox.is_stalling():
+		# The whole van shakes.
+		_spring_speed.z += randf_range(-1.0, 1.0) * 0.5
 	_body.basis = Basis.from_euler(Vector3(_spring.x, 0, _spring.z)) \
 			.scaled(Vector3(1.0 - _spring.y * 0.5, stretch, 1.0 - _spring.y * 0.5))
 
@@ -68,7 +76,7 @@ func _physics_process(delta: float) -> void:
 	var sliding := _vehicle.grounded_wheels >= 2 \
 			and (_vehicle.is_drifting or absf(_vehicle.slip_speed) > 3.0) \
 			and _vehicle.linear_velocity.length() > 4.0
-	_dust.emitting = sliding
+	_dust.emitting = sliding or _vehicle.gearbox.revving or (_vehicle.boost and _vehicle.grounded_wheels >= 2)
 	if sliding:
 		_add_marks()
 	else:

@@ -20,7 +20,10 @@ var throttle := 0.0
 var brake := 0.0
 var steer := 0.0
 var drift := false
+## El Sonido pushes: faster, and nothing slows the vehicle down much.
+var boost := false
 
+var gearbox: Gearbox
 var forward_speed := 0.0
 var slip_speed := 0.0
 var steer_angle := 0.0
@@ -40,7 +43,8 @@ var pothole_depth := 0.16
 var _anchors: Array[Vector3] = []
 var _ray := PhysicsRayQueryParameters3D.new()
 var _last_velocity := Vector3.ZERO
-var _air_time := 0.0
+## Seconds since the wheels left the ground.
+var air_time := 0.0
 var _flipped_time := 0.0
 var _drift_blend := 0.0
 var _flip_time := 0.0
@@ -50,6 +54,8 @@ var _safe_transform := Transform3D.IDENTITY
 func setup(vehicle_spec: VehicleSpec) -> void:
 	spec = vehicle_spec
 	_anchors = spec.wheel_anchors()
+	gearbox = Gearbox.new(spec)
+	gearbox.launched.connect(_on_launch)
 	mass = spec.mass
 	can_sleep = false
 	collision_layer = 8
@@ -81,6 +87,9 @@ func place(where: Transform3D) -> void:
 	_flipped_time = 0.0
 	_drift_blend = 0.0
 	is_drifting = false
+	air_time = 0.0
+	if gearbox != null:
+		gearbox.reset()
 	_safe_transform = where
 	reset_physics_interpolation()
 
@@ -103,15 +112,16 @@ func _physics_process(delta: float) -> void:
 
 	_update_suspension()
 	apply_central_force(Vector3.DOWN * spec.extra_gravity * mass)
+	var pull := gearbox.update(delta, forward_speed, throttle, brake, grounded_wheels >= 2, is_drifting)
 	if grounded_wheels >= 2:
-		if _air_time > 0.25:
-			landed.emit(_air_time)
-		_air_time = 0.0
-		_drive(delta)
+		if air_time > 0.25:
+			landed.emit(air_time)
+		air_time = 0.0
+		_drive(delta, pull)
 	else:
-		_air_time += delta
+		air_time += delta
 		# A small hop must not end a drift.
-		if _air_time > 0.35:
+		if air_time > 0.35:
 			is_drifting = false
 	_stay_upright(delta)
 	_check_flipped(delta)
@@ -157,7 +167,13 @@ func _pothole_at(point: Vector3) -> float:
 	return 0.0
 
 
-func _drive(delta: float) -> void:
+## The start after revving with the brake on.
+func _on_launch(quality: float) -> void:
+	linear_velocity += -global_basis.z * lerpf(1.5, 6.5, quality)
+
+
+## "pull" is the strength of the gear, or zero between two gears.
+func _drive(delta: float, pull: float) -> void:
 	var forward := (-global_basis.z).slide(ground_normal).normalized()
 	var right := forward.cross(ground_normal)
 	forward_speed = linear_velocity.dot(forward)
@@ -166,11 +182,18 @@ func _drive(delta: float) -> void:
 	# Engine, brake and reverse.
 	var push := 0.0
 	if throttle > 0.0:
-		var ratio := clampf(forward_speed / spec.max_speed, 0.0, 1.0)
-		push += throttle * spec.acceleration * (1.0 - ratio * ratio)
+		var top := spec.boost_speed if boost else spec.max_speed
+		var ratio := clampf(forward_speed / top, 0.0, 1.2)
+		if boost:
+			push += spec.boost_acceleration * (1.0 - ratio * ratio)
+		else:
+			push += throttle * spec.acceleration * pull * (1.0 - ratio * ratio * ratio)
 		if forward_speed < 0.0:
 			push += spec.brake_deceleration * 0.5
-	if brake > 0.0:
+	if gearbox.revving:
+		# Brake and gas together: hold still and let the engine scream.
+		push = -signf(forward_speed) * minf(spec.brake_deceleration, absf(forward_speed) / delta)
+	elif brake > 0.0:
 		if forward_speed > 0.5:
 			push -= brake * minf(spec.brake_deceleration, forward_speed / delta)
 		elif forward_speed > -spec.reverse_speed:

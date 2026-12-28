@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   debug:
-    name: Test and build debug APK
+    name: Test and build the APKs
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -60,6 +60,22 @@ jobs:
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: tools/build/export_android.sh debug
+
+      # The same game with the quick engine, signed with the same test key.
+      - name: Export the APK to play
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: tools/build/export_android.sh fast
+
+      - name: Upload the APK to play
+        uses: actions/upload-artifact@v7
+        with:
+          name: neza-prueba-apk
+          path: |
+            build/neza-prueba.apk
+            build/neza-prueba.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload the debug APK
         uses: actions/upload-artifact@v7

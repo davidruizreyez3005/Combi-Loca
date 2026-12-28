@@ -40,6 +40,7 @@ var _task_builder: ChunkBuilder
 var _queue: Array[Callable] = []
 var _sign_labels: Array[Node3D] = []
 var _sign_timer := 0.0
+var _look := 0.0
 
 
 func build(after_step: Callable) -> void:
@@ -75,7 +76,11 @@ func _process(delta: float) -> void:
 	if focus == null:
 		return
 	var at := focus.global_position
-	_update_chunks(at)
+	# Pieces that wait come one per frame. Looking for new ones is slower and can wait.
+	_look -= delta
+	if not _queue.is_empty() or _look <= 0.0:
+		_look = 0.12
+		_update_chunks(at)
 	crowd.update(delta, at, _people_near, focus)
 	_sign_timer -= delta
 	if _sign_timer <= 0.0:

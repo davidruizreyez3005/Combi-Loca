@@ -1,0 +1,6 @@
+{
+	"note": "Homemade ramps on the wide avenues. size is width, height and length in meters. One of every 'one_in' long streets has a ramp.",
+	"size": [3.3, 1.75, 7.0],
+	"one_in": 1,
+	"shortest_street": 105.0
+}

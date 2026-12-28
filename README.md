@@ -17,6 +17,8 @@ stand where the map has them, with parody names such as Banco Maya, Xoox and Pem
 | Gas | PÍSALE | Right trigger | W or up |
 | Brake, then reverse | FRENO | Left trigger | S or down |
 | Drift | DERRAPE while turning | A or right bumper | Space |
+| El Sonido (turbo) | SONIDO, when its ring is yellow | B or left bumper | Shift or E |
+| Rev the engine and launch | FRENO and PÍSALE together, then let go of FRENO | Both triggers, then let go of the left one | S and W, then let go of S |
 | Horn | PITO | X or left stick click | H |
 | Radio on or off | Pause menu | D-pad up | T |
 | Pause | II or the Back button | Start | Esc |
@@ -28,12 +30,23 @@ to arrows or tilt, and lower the graphics if the game is slow.
 
 1. Follow the arrow to someone who waves, and stop in the ring next to them.
 2. Drive to their destination before the clock ends, and stop in the ring there.
-3. Near misses, drifts, jumps and shortcuts fill the tip. Each trick in a row multiplies it, up to 8 times.
-   A hard crash loses the tip that is not banked yet.
-4. Trips in a row pay more, get longer and give less time.
+3. Near misses, drifts, jumps, shortcuts, flying cars and smashed buckets fill the tip. Each trick in a row
+   multiplies it, up to 8 times. When the combo ends you also win seconds on the clock.
+   Hitting a wall hard loses the tip that is not banked yet. Hitting a car does not.
+4. Many passengers have an *antojo*, a dare such as flying off a ramp. It pays double and gives 5 seconds.
+5. Tricks charge El Sonido. It makes you much faster, and cars fly farther when you hit them.
+6. Trips in a row pay more, get longer and give less time.
 
 Prices, times and points are numbers in [game/data/fares/fares.json](game/data/fares/fares.json), and the
 cars are in [game/data/traffic/traffic.json](game/data/traffic/traffic.json).
+
+The plank ramps on the wide avenues are listed by one rule in
+[game/data/traffic/ramps.json](game/data/traffic/ramps.json). They are part of the game, not of the real map.
+
+## The gearbox
+
+The combi shifts by itself, but it feels like an old manual one. Flooring it from a stop makes the engine
+cough. Holding brake and gas revs it: let go of the brake while the lights are yellow for a perfect launch.
 
 ## How to drift
 
@@ -43,7 +56,7 @@ other way to swing into the opposite drift. Let go to grip again.
 
 ## Tune the driving
 
-Speed, grip, drift (`drift_...`) and bounce of the combi are numbers in
+Speed, gears (`gears`, `shift_...`, `stall_time`), turbo (`boost_...`), grip, drift (`drift_...`) and bounce of the combi are numbers in
 [game/data/vehicles/combi.json](game/data/vehicles/combi.json).
 
 ## Put the game on your phone
@@ -52,8 +65,9 @@ Speed, grip, drift (`drift_...`) and bounce of the combi are numbers in
 
 1. Sign in to GitHub in your phone's browser and open this repository.
 2. Open **Actions**, then the newest **Android** run with a green check.
-3. Scroll to **Artifacts** and tap **neza-debug-apk**. You get a ZIP file.
-4. Open the ZIP in your Files app and tap `neza-debug.apk`.
+3. Scroll to **Artifacts** and tap **neza-prueba-apk**. You get a ZIP file. (**neza-debug-apk** is the same
+   game with a slower engine that helps to find errors.)
+4. Open the ZIP in your Files app and tap `neza-prueba.apk`.
 5. If Android asks, allow your browser or Files app to install unknown apps.
 6. Tap **Install**, then **Open**.
 
@@ -75,7 +89,8 @@ To avoid it for GitHub builds, add the optional debug key in [docs/RELEASE.md](d
 
 All game text is in [game/data/i18n/strings.csv](game/data/i18n/strings.csv).
 Edit the `es` column. `LINE_...` is what passengers say and `RADIO_...` is the radio host. To add a line,
-continue the numbers, for example `LINE_HELLO_9`. Lines with `%s` get the name of the destination. Put a sentence in "double quotes" if it has a comma,
+continue the numbers, for example `LINE_HELLO_9`.
+The radio and the reactions are also spoken. After a correction, tell the developer to record that line again. Lines with `%s` get the name of the destination. Put a sentence in "double quotes" if it has a comma,
 and leave codes such as `%d` as they are.
 
 ## Build on a Linux computer
@@ -110,7 +125,8 @@ a color, edit its line and run `node tools/art/build_atlas.js`. The map does not
 
 `node tools/art/build_splash.js` draws the cover, the start screen and the layers of the icon.
 `python3 tools/audio/make_placeholders.py` makes the placeholder sounds again.
-`python3 tools/audio/make_radio.py` plays and records the songs of the radio again. It needs ffmpeg.
+`python3 tools/audio/make_voices.py` speaks the lines of the radio host and the passengers again, and
+`python3 tools/audio/make_radio.py` plays and mixes the songs. Both explain at the top what they need.
 
 ## More
 

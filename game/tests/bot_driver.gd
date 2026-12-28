@@ -8,6 +8,8 @@ var fares: FareGame
 var traffic: Traffic
 ## 1 is careful, more takes corners faster.
 var nerve := 1.0
+## Plays for fun: El Sonido on the straights, and does not brake for traffic.
+var wild := false
 
 var _trip: RoadGraph.Trip
 var _person: FareGame.Ride
@@ -46,7 +48,8 @@ func step(delta: float) -> void:
 	var speed := car.forward_speed
 	var target := Vector2(goal.x, goal.z)
 	var away := at.distance_to(target)
-	var fast := 25.0
+	var fast := 32.0 if wild else 27.0
+	var straight := true
 	if away > 26.0 and spot.edge >= 0:
 		var route := graph.route_points(trip, spot, 50.0)
 		var look := 7.0 + maxf(speed, 0.0) * 0.45
@@ -62,11 +65,13 @@ func step(delta: float) -> void:
 			if i < route.size() - 1:
 				var bend := absf(route[i - 1].direction_to(route[i]).angle_to(route[i].direction_to(route[i + 1])))
 				if bend > 0.2:
+					straight = false
 					fast = minf(fast, sqrt(pow(lerpf(18.0, 6.5, clampf(bend / 1.4, 0.0, 1.0)) * nerve, 2.0) + 2.0 * 9.0 * maxf(walked - 6.0, 0.0)))
 	else:
 		fast = sqrt(2.0 * 6.0 * maxf(away - 2.0, 0.0))
+		straight = false
 	var facing := Vector2(-car.global_basis.z.x, -car.global_basis.z.z).normalized()
-	for other in traffic.cars:
+	for other: Traffic.Car in ([] as Array[Traffic.Car]) if wild else traffic.cars:
 		var to := other.at - at
 		var ahead := to.dot(facing)
 		if ahead > 0.0 and ahead < 9.0 + speed * 1.3 and absf(to.dot(facing.orthogonal())) < 2.1:
@@ -76,6 +81,8 @@ func step(delta: float) -> void:
 	car.drift = false
 	if absf(turn) > 1.9 and speed < 6.0:
 		fast = minf(fast, 4.0)
+	if wild and straight and away > 130.0 and speed > 8.0:
+		fares.sonido.start()
 	# Backwards out of a corner when nothing moves.
 	_stuck = _stuck + delta if absf(speed) < 0.7 and away > 8.0 else maxf(_stuck - delta, 0.0)
 	if _stuck > 2.5:
@@ -85,7 +92,7 @@ func step(delta: float) -> void:
 		_back -= delta
 		car.steer = -car.steer
 		_pedals(0.0, 1.0)
-	elif speed < fast - 0.5:
+	elif speed < fast - 0.5 or car.boost:
 		_pedals(1.0, 0.0)
 	elif speed > fast + 0.5:
 		_pedals(0.0, clampf((speed - fast) * 0.4, 0.2, 1.0))

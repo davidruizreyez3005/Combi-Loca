@@ -21,3 +21,4 @@
 __pycache__/
 *.pyc
 /tools/osm/cache/
+/tools/audio/shouts/

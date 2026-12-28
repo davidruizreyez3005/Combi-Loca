@@ -1,14 +1,17 @@
 class_name Radio
 extends Node
 ## A radio station: jingle, the host says something, the name of the song, the song, and again.
-## The songs are original. The voice of the host is a placeholder; the words are on the screen.
+## The songs are original. The host has one sound file for each of his lines.
 
 ## The host talks. The key is a line of the text file.
 signal spoke(who: String, key: String)
 
 const DATA_PATH := "res://data/radio/polvareda.json"
-const MUSIC_VOLUME := -13.0
-const VOICE_VOLUME := -9.0
+const MUSIC_VOLUME := -6.0
+const VOICE_PATH := "res://assets/audio/radio/voice/%s.ogg"
+const VOICE_VOLUME := -4.0
+## El Sonido turns everything up.
+const BOOST_VOLUME := 0.0
 ## The host waits until the passenger has finished, but not forever.
 const PATIENCE := 9.0
 ## The host also talks over the music now and then.
@@ -17,6 +20,8 @@ const CHAT_EVERY := [38.0, 60.0]
 ## Returns true while someone else talks.
 var is_busy := func() -> bool: return false
 
+## Louder while El Sonido pushes.
+var boost := false
 var _station := {}
 var _music := AudioStreamPlayer.new()
 var _voice := AudioStreamPlayer.new()
@@ -58,11 +63,12 @@ func _process(delta: float) -> void:
 		return
 	# The music goes down while the host or a passenger talks.
 	var quiet: bool = _voice.playing or is_busy.call()
-	_volume = move_toward(_volume, MUSIC_VOLUME - (7.0 if quiet else 0.0), delta * 20.0)
+	var wanted := BOOST_VOLUME if boost else MUSIC_VOLUME - (7.0 if quiet else 0.0)
+	_volume = move_toward(_volume, wanted, delta * (60.0 if boost else 20.0))
 	VehicleAudio.set_volume(_music, _volume)
 	if _music.playing:
 		_chat -= delta
-		if _playing_song and _chat <= 0.0 and not is_busy.call() and _music.stream.get_length() - _music.get_playback_position() > 14.0:
+		if _playing_song and _chat <= 0.0 and not boost and not is_busy.call() and _music.stream.get_length() - _music.get_playback_position() > 14.0:
 			_chat = randf_range(CHAT_EVERY[0], CHAT_EVERY[1])
 			_talk(Speech.pick(_station.lines))
 		return
@@ -87,7 +93,8 @@ func _process(delta: float) -> void:
 			_playing_song = true
 			_chat = randf_range(CHAT_EVERY[0], CHAT_EVERY[1])
 			_play(_song.file)
-			spoke.emit(_station.name_key, _song.line)
+			# He talks over the first bars, like on a real station.
+			_talk(_song.line)
 
 
 func _next_song() -> void:
@@ -107,6 +114,8 @@ func _play(path: String) -> void:
 func _talk(key: String) -> void:
 	if key == "":
 		return
-	_voice.stream = load(_station.voices[randi() % _station.voices.size()])
-	_voice.play()
+	var path := VOICE_PATH % key.to_lower()
+	if ResourceLoader.exists(path):
+		_voice.stream = load(path)
+		_voice.play()
 	spoke.emit(_station.name_key, key)

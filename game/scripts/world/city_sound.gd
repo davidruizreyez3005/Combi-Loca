@@ -5,7 +5,7 @@ extends Node3D
 
 const CITY: AudioStreamWAV = preload("res://assets/audio/placeholder_city_loop.wav")
 const BIRDS: AudioStreamWAV = preload("res://assets/audio/placeholder_birds_loop.wav")
-const CUMBIA: AudioStreamWAV = preload("res://assets/audio/placeholder_cumbia_loop.wav")
+const CUMBIA: AudioStreamOggVorbis = preload("res://assets/audio/radio/speaker_wall_loop.ogg")
 const DOG: AudioStreamWAV = preload("res://assets/audio/placeholder_dog.wav")
 const CAMOTES: AudioStreamWAV = preload("res://assets/audio/placeholder_camotes.wav")
 const PALETAS: AudioStreamWAV = preload("res://assets/audio/placeholder_paletas.wav")
@@ -38,7 +38,9 @@ func setup(city: CityMap, vehicle: ArcadeVehicle) -> void:
 	_hum = _flat(CITY, -19.0)
 	_birds = _flat(BIRDS, -60.0)
 	_music = _placed(14.0, MUSIC_REACH)
-	_music.stream = make_loop(CUMBIA)
+	var wall: AudioStreamOggVorbis = CUMBIA
+	wall.loop = true
+	_music.stream = wall
 	_voice = _placed(16.0, 110.0)
 	_bell = _placed(45.0, BELL_REACH)
 	_bell.stream = CHURCH

@@ -174,7 +174,7 @@ LINE_NEAR_1,¡Aguas! ¡Aguas!,Watch out! Watch out!
 LINE_NEAR_2,"¡Ay, nanita! Pasó rozando.",Yikes! That one brushed us.
 LINE_NEAR_3,"Ahí no cabía ni un volante de tortería.","You couldn't fit a sandwich shop flyer in there."
 LINE_NEAR_4,"¡No manche, chofer! Otra vez, otra vez.","No way, driver! Again, again."
-LINE_NEAR_5,Ese ya nos conoce hasta el espejo.,That one knows our mirror personally.
+LINE_NEAR_5,Ese carro ya nos conoce hasta el espejo.,That one knows our mirror personally.
 LINE_DRIFT_1,"¡Agárrense, que va de ladito!","Hold on, we're going sideways!"
 LINE_DRIFT_2,¡Eso! ¡Como en el baile!,That's it! Just like on the dance floor!
 LINE_DRIFT_3,Ya se me fue el desayuno para el otro lado.,My breakfast just slid to the other side.
@@ -224,3 +224,39 @@ RADIO_POLVAREDA_SONG_1,"Suena ""Tolvanera"", de Los Bafles del Bordo.","Now play
 RADIO_POLVAREDA_SONG_2,"Suena ""Cumbia de la Última Combi"", con Grupo Paradero.","Now playing ""Cumbia de la Última Combi"" by Grupo Paradero."
 RADIO_POLVAREDA_SONG_3,"Suena ""Paso Mojado"", de Las Hijas del Lago.","Now playing ""Paso Mojado"" by Las Hijas del Lago."
 FARE_HINT,"Sigue la flecha y párate en el aro, junto al pasajero","Follow the arrow and stop in the ring, next to the passenger"
+BTN_SONIDO,SONIDO,SOUND
+HUD_TIMES,Física: %.1f  Lógica: %.1f  Dibujo: %.1f ms  3D: %d%%,Physics: %.1f  Logic: %.1f  Drawing: %.1f ms  3D: %d%%
+STYLE_HIT,¡Quítense!,Out of the way!
+STYLE_SMASH,¡Tiradero!,What a mess!
+STYLE_LAUNCH,¡Arrancón!,Launch!
+STYLE_FAST,¡A más de cien!,Over a hundred!
+POP_LAUNCH,¡ARRE!,GO!
+POP_CRASH,¡MOLES!,CRASH!
+POP_HIT_1,¡ZAZ!,ZAZ!
+POP_HIT_2,¡PÁCATELAS!,WHAM!
+POP_HIT_3,¡A VOLAR!,FLY!
+POP_HIT_4,¡TÓMALA!,TAKE THAT!
+POP_HIT_5,"¡AY, CARAY!","OH, BOY!"
+POP_SMASH_1,¡CUAS!,CLONK!
+POP_SMASH_2,¡PUM!,BOOM!
+POP_SMASH_3,¡TRAZ!,SMASH!
+POP_SMASH_4,¡CLANC!,CLANG!
+WISH_NEAR,Antojo: pasa rozando carros,Dare: brush past cars
+WISH_DRIFT,Antojo: derrapa sabroso,Dare: slide in style
+WISH_JUMP,Antojo: ¡vuela una rampa!,Dare: fly off a ramp!
+WISH_SMASH,Antojo: tira cubetas y huacales,Dare: smash buckets and crates
+WISH_HIT,Antojo: manda a volar carros,Dare: send cars flying
+WISH_FAST,Antojo: pasa de 100 km/h,Dare: go over 100 km/h
+WISH_OK,¡Cumplido!,Done!
+FARE_WISH_PART,· Antojo $%d,· Dare $%d
+LINE_WISH_DONE_1,¡Eso mero quería! Ahí va más tiempo.,That's exactly what I wanted! Take some more time.
+LINE_WISH_DONE_2,"¡Otra, otra, otra!","Again, again, again!"
+LINE_WISH_DONE_3,"¡Ya puedo morir en paz! Mejor no, siga.","I can die in peace now! Actually, no, keep going."
+LINE_FLY_1,"¡No me baje, estoy volando!","Don't put me down, I'm flying!"
+LINE_FLY_2,"¡Mire, mamá, estoy en las nubes!","Mom, look, I'm up in the clouds!"
+LINE_FLY_3,"¡Ay, mis quesadillas!","Oh no, my quesadillas!"
+LINE_HIT_1,"¡Hágase a un lado, compadre!","Move over, buddy!"
+LINE_HIT_2,¡Ese ni lo vio venir!,He never saw it coming!
+LINE_HIT_3,¡Luego le pagamos la salpicadera!,We'll pay for the fender later!
+LINE_HIT_4,¡Strike! ¿Hay premio?,Strike! Do I get a prize?
+RADIO_POLVAREDA_SONG_4,"Suena ""Súbale, Hay Lugares"", con la Sonora Sin Frenos.","Now playing ""Súbale, Hay Lugares"" by Sonora Sin Frenos."

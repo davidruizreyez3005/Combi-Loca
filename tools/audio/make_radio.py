@@ -1,226 +1,313 @@
 #!/usr/bin/env python3
-"""Compose and record the music of the radio stations, and the PLACEHOLDER voice of their hosts.
+"""Play and mix the music of the radio stations.
 
-The songs are original: the notes are written here and every instrument is made from math.
-No recordings, samples or existing songs were used. Needs numpy, and ffmpeg for the ogg files.
+The songs are original: the notes are written here. The instruments are the samples of the
+FluidR3 GM sound font by Frank Wen (MIT license), played by FluidSynth. No existing songs were
+used. The shouts over the music come from make_voices.py, so run that one first.
+
+Needs numpy, ffmpeg, fluidsynth and the sound font (Debian: fluidsynth, fluid-soundfont-gm).
 Run: python3 tools/audio/make_radio.py
 """
+import struct
 import subprocess
+import sys
 import tempfile
 import wave
 from concurrent.futures import ProcessPoolExecutor
-from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
-RATE = 32000
+RATE = 44100
+FONT = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 OUT = Path(__file__).resolve().parents[2] / "game/assets/audio/radio"
+SHOUTS = Path(__file__).resolve().parent / "shouts"
 
+# Instruments of the sound font: program, volume, highs for a phone speaker (dB), place, echo.
+ACCORDION = (21, 1.0, 3.0, 0.12, 0.30)
+ORGAN = (16, 0.8, 4.0, -0.12, 0.34)
+SYNTH = (81, 0.62, 1.0, 0.0, 0.45)
+GUITAR = (27, 0.8, 4.0, -0.45, 0.10)
+PIANO = (0, 0.7, 3.0, -0.40, 0.10)
+BRASS = (61, 0.62, 2.0, 0.38, 0.20)
+BASS = (33, 1.15, 5.0, 0.0, 0.0)
 
-def seconds(length):
-    return np.arange(int(RATE * length)) / RATE
-
-
-def envelope(t, attack, release):
-    return np.clip(t / attack, 0, 1) * np.clip((t[-1] - t) / release, 0, 1)
-
-
-def pitch(note):
-    return 440.0 * 2 ** ((note - 69) / 12)
-
-
-# Instruments --------------------------------------------------------------------
-
-@lru_cache(None)
-def accordion(note, long):
-    """Two reeds, a little out of tune with each other."""
-    t = seconds(long)
-    out = np.zeros_like(t)
-    for detune, level in ((1.0, 1.0), (1.006, 0.8), (0.5, 0.25)):
-        f = pitch(note) * detune
-        for k in range(1, 13):
-            if f * k < RATE * 0.42:
-                out += level * np.sin(2 * np.pi * f * k * t + k) / k ** 0.85 * (1.0 if k % 2 else 0.7)
-    bellows = 1 + 0.06 * np.sin(2 * np.pi * 5.5 * t)
-    return out * bellows * envelope(t, 0.018, 0.05) * 0.3
-
-
-@lru_cache(None)
-def organ(note, long):
-    t = seconds(long)
-    f = pitch(note)
-    shake = 0.35 * np.sin(2 * np.pi * 6.3 * t)
-    out = sum(level * np.sin(2 * np.pi * f * k * t + shake * k ** 0.5) for k, level in ((1, 1), (2, 0.8), (3, 0.5), (4, 0.4), (6, 0.25), (8, 0.18)))
-    return out * envelope(t, 0.006, 0.04) * 0.36
-
-
-@lru_cache(None)
-def lead(note, long):
-    """An old synthesizer with a slow vibrato."""
-    t = seconds(long)
-    f = pitch(note)
-    phase = 2 * np.pi * f * t + 0.5 * np.clip((t - 0.15) / 0.2, 0, 1) * np.sin(2 * np.pi * 5.2 * t)
-    out = sum(np.sin(k * phase) / k * np.exp(-0.9 * (k - 1) * np.clip(t, 0, 0.5)) for k in range(1, 10) if f * k < RATE * 0.42)
-    return out * envelope(t, 0.012, 0.09) * 0.55
-
-
-@lru_cache(None)
-def bass(note, long):
-    t = seconds(long)
-    f = pitch(note)
-    pluck = np.exp(-3.2 * t)
-    out = np.sin(2 * np.pi * f * t) + 0.5 * np.sin(4 * np.pi * f * t) * pluck + 0.25 * np.sin(6 * np.pi * f * t) * pluck ** 2
-    return np.tanh(1.5 * out) * envelope(t, 0.006, 0.05) * (0.5 + 0.5 * pluck)
-
-
-@lru_cache(None)
-def guitar(note, long):
-    """Short chords on the offbeat."""
-    t = seconds(long)
-    f = pitch(note)
-    return sum(np.sin(2 * np.pi * f * k * t) / k * np.exp(-(7 + 3 * k) * t) for k in range(1, 9) if f * k < RATE * 0.42) * envelope(t, 0.003, 0.03)
-
-
-@lru_cache(None)
-def drum(f, decay, bend, noise):
-    t = seconds(0.42)
-    rng = np.random.default_rng(int(f * 7 + decay))
-    body = np.sin(2 * np.pi * (f * t + f * bend * (1 - np.exp(-28 * t)) / 28)) * np.exp(-decay * t)
-    return body + noise * rng.standard_normal(len(t)) * np.exp(-70 * t)
-
-
-def bands(noise, low, high):
-    spectrum = np.fft.rfft(noise)
-    f = np.fft.rfftfreq(len(noise), 1 / RATE)
-    spectrum *= 1 / (1 + (low / np.maximum(f, 1)) ** 4) / (1 + (f / high) ** 4)
-    return np.fft.irfft(spectrum, len(noise))
-
-
-@lru_cache(None)
-def scrape(long, teeth, number):
-    """One stroke on the güira."""
-    t = seconds(long)
-    rng = np.random.default_rng(100 + number)
-    ticks = 0.35 + 0.65 * np.abs(np.sin(np.pi * teeth * t / long)) ** 3
-    return bands(rng.standard_normal(len(t)), 2600, 9000) * ticks * np.sin(np.pi * np.clip(t / long, 0, 1)) ** 0.6
-
-
-@lru_cache(None)
-def bell(f):
-    t = seconds(0.3)
-    return (np.sign(np.sin(2 * np.pi * f * t)) * 0.5 + np.sign(np.sin(2 * np.pi * f * 1.503 * t)) * 0.4) * np.exp(-17 * t)
-
-
-@lru_cache(None)
-def cymbal():
-    t = seconds(1.6)
-    return bands(np.random.default_rng(5).standard_normal(len(t)), 4200, 11000) * np.exp(-3.2 * t)
-
-
-# Songs --------------------------------------------------------------------------
-
-class Song:
-    def __init__(self, tempo, bars):
-        self.beat = 60.0 / tempo
-        self.dry = np.zeros(int(RATE * (bars * 4 * self.beat + 2.5)))
-        self.wet = np.zeros_like(self.dry)
-
-    def add(self, at, signal, level, echo=0.0):
-        start = int(at * self.beat * RATE)
-        part = signal[:len(self.dry) - start]
-        self.dry[start:start + len(part)] += part * level
-        if echo:
-            self.wet[start:start + len(part)] += part * level * echo
-
-    def rhythm(self, bar, busy, rng):
-        """The heart of a cumbia: long, short-short on the güira, and the drums that answer."""
-        for beat in range(4):
-            at = bar * 4 + beat
-            self.add(at, scrape(self.beat * 0.46, 9, beat % 2), 0.20)
-            self.add(at + 0.5, scrape(self.beat * 0.17, 4, 2), 0.13)
-            self.add(at + 0.75, scrape(self.beat * 0.17, 4, 3), 0.16)
-            if beat % 2 == 0:
-                self.add(at, drum(58, 11, 1.6, 0.1), 0.62)
-            self.add(at + 0.5, drum(196, 17, 0.5, 0.1), 0.2, 0.2)
-            if beat % 2 == 1:
-                self.add(at, drum(150, 14, 0.4, 0.3), 0.26, 0.2)
-                self.add(at + 0.75, drum(232, 18, 0.5, 0.05), 0.2, 0.2)
-            if busy:
-                self.add(at, bell(540 if beat % 2 == 0 else 800), 0.05)
-
-    def fill(self, bar, rng):
-        """Timbales that announce the next part."""
-        for i, offset in enumerate((2, 2.25, 2.5, 2.75, 3, 3.25, 3.5)):
-            self.add(bar * 4 + offset, drum((420, 420, 360, 360, 300, 300, 250)[i], 13, 0.25, 0.35), 0.24, 0.4)
-        self.add(bar * 4 + 4, cymbal(), 0.13, 0.2)
-
-    def chords(self, bar, root, notes, comp, level):
-        half = self.beat
-        for base in (0, 2):
-            at = bar * 4 + base
-            self.add(at, bass(root, half * 0.95), 0.42)
-            self.add(at + 1, bass(root + 7, half * 0.45), 0.36)
-            self.add(at + 1.5, bass(root + 12 if base == 0 else root + 10, half * 0.42), 0.34)
-        for beat in range(4):
-            for note in notes:
-                self.add(bar * 4 + beat + 0.5, comp(note, half * 0.36), level, 0.25)
-
-    def tune(self, bar, notes, voice, level, up=0, echo=0.35):
-        for at, note, long in notes:
-            self.add(bar * 4 + at, voice(note + up, long * self.beat * 0.93), level, echo)
-
-    def finish(self):
-        t = seconds(1.3)
-        room = np.random.default_rng(9).standard_normal(len(t)) * np.exp(-5.2 * t)
-        room = bands(room, 300, 5200)
-        size = len(self.wet) + len(room)
-        tail = np.fft.irfft(np.fft.rfft(self.wet, size) * np.fft.rfft(room, size), size)[:len(self.dry)]
-        out = self.dry + tail * 0.05
-        # Like an old tape: warm, and never too loud.
-        out = np.tanh(out / np.percentile(np.abs(out), 99.5) * 1.1)
-        out *= np.clip((len(out) - np.arange(len(out))) / (RATE * 1.5), 0, 1)
-        return out / np.max(np.abs(out)) * 0.85
-
+KICK, RIM, CLAP, HAT = 36, 37, 39, 42
+CRASH, COWBELL = 49, 56
+CONGA_MUTE, CONGA_OPEN, CONGA_LOW = 62, 63, 64
+TIMBAL_HIGH, TIMBAL_LOW, MARACA = 65, 66, 70
+GUIRO_SHORT, GUIRO_LONG = 73, 74
 
 MINOR = {"i": (0, (12, 15, 19)), "iv": (5, (12, 17, 20)), "v": (7, (11, 14, 19)), "VI": (8, (12, 15, 20)), "VII": (10, (14, 17, 22)), "III": (3, (15, 19, 22))}
 
 
-def play(tempo, key, verse, chorus, verse_tune, chorus_tune, comp, voice, answer, seed, busy):
-    """Intro, verse, chorus, drums alone, verse with an answer, chorus, chorus one more time."""
-    rng = np.random.default_rng(seed)
+# Playing ------------------------------------------------------------------------
+
+def number(value):
+    """A number the way MIDI files write it."""
+    out = [value & 127]
+    while value := value >> 7:
+        out.insert(0, value & 127 | 128)
+    return bytes(out)
+
+
+class Part:
+    """One musician. Nobody plays exactly on the grid, or every note equally loud."""
+
+    def __init__(self, tempo, seed, loose=0.007, drums=False):
+        self.tempo, self.drums = tempo, drums
+        self.rng = np.random.default_rng(seed)
+        self.loose = loose * tempo / 60.0
+        self.events = []
+
+    def note(self, at, note, long, force, late=0.0):
+        at = max(at + late + self.rng.normal(0, self.loose), 0.0)
+        force = int(np.clip(force * 127 * self.rng.normal(1, 0.06), 1, 127))
+        channel = 9 if self.drums else 0
+        self.events.append((at, 1, bytes((0x90 | channel, int(note), force))))
+        self.events.append((at + max(long, 0.05), 0, bytes((0x80 | channel, int(note), 0))))
+
+    def control(self, at, which, value):
+        self.events.append((max(at, 0.0), 0, bytes((0xB0, which, int(value)))))
+
+    def sound(self, program, length):
+        """Two channels of samples."""
+        track = b"\x00\xff\x51\x03" + int(60e6 / self.tempo).to_bytes(3, "big")
+        if not self.drums:
+            track += bytes((0, 0xC0, program))
+        now = 0
+        for at, _, data in sorted(self.events, key=lambda e: (e[0], e[1])):
+            tick = round(at * 480)
+            track += number(tick - now) + data
+            now = tick
+        track += number(480 * 2) + b"\xff\x2f\x00"
+        with tempfile.TemporaryDirectory() as folder:
+            score, raw = Path(folder) / "part.mid", Path(folder) / "part.wav"
+            score.write_bytes(b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track)) + track)
+            subprocess.run(["fluidsynth", "-niq", "-R", "0", "-C", "0", "-g", "0.5", "-r", str(RATE), "-F", str(raw), FONT, str(score)],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return fit(read(raw), length)
+
+
+def read(path):
+    with wave.open(str(path)) as f:
+        data = np.frombuffer(f.readframes(f.getnframes()), "<i2").reshape(-1, f.getnchannels()).T / 32768.0
+        assert f.getframerate() == RATE, path
+    return data if len(data) == 2 else np.vstack([data, data])
+
+
+def nice(length):
+    """A length that the Fourier transform likes. With a big prime number it takes minutes."""
+    return -(-length // 32768) * 32768
+
+
+def fit(sound, length):
+    out = np.zeros((2, length))
+    part = sound[:, :length]
+    out[:, :part.shape[1]] = part
+    return out
+
+
+# Mixing -------------------------------------------------------------------------
+
+def shape(sound, low=None, high=None, bright=0.0, body=0.0):
+    """Cut the lows and highs, and lift the parts that small speakers can play."""
+    original, size = sound.shape[1], nice(sound.shape[1])
+    f = np.fft.rfftfreq(size, 1 / RATE)
+    gain = np.ones_like(f)
+    if low:
+        gain *= 1 / np.sqrt(1 + (low / np.maximum(f, 1)) ** 4)
+    if high:
+        gain *= 1 / np.sqrt(1 + (f / high) ** 4)
+    octave = np.log2(np.maximum(f, 1))
+    gain *= 10 ** ((bright * np.exp(-((octave - np.log2(3000)) / 1.0) ** 2) + body * np.exp(-((octave - np.log2(450)) / 0.9) ** 2)) / 20)
+    return np.fft.irfft(np.fft.rfft(sound, size) * gain, size)[:, :original]
+
+
+def place(sound, where):
+    angle = (where + 1) * np.pi / 4
+    middle = sound.mean(axis=0)
+    side = sound - middle
+    return np.vstack([middle * np.cos(angle), middle * np.sin(angle)]) * 1.41 + side * 0.6
+
+
+def room(sound, long=1.5, seed=4):
+    t = np.arange(nice(int(RATE * long))) / RATE
+    noise = np.random.default_rng(seed).standard_normal((2, len(t))) * np.exp(-6.9 * t / long)
+    noise[:, :int(0.018 * RATE)] = 0
+    noise = shape(noise, 260, 6500)
+    size = nice(sound.shape[1] + len(t))
+    wet = np.fft.irfft(np.fft.rfft(sound, size) * np.fft.rfft(noise, size), size)[:, :sound.shape[1]]
+    return wet / np.sqrt(np.sum(noise[0] ** 2))
+
+
+def repeat(sound, step, times=4, fade=0.5):
+    """The echo of the sonideros, from side to side."""
+    out = np.zeros_like(sound)
+    hop = int(step * RATE)
+    for i in range(1, times + 1):
+        shifted = np.zeros_like(sound)
+        shifted[:, hop * i:] = sound[:, :-hop * i]
+        out += place(shape(shifted, 300, 4200), 0.6 if i % 2 else -0.6) * fade ** i
+    return out
+
+
+# The band -----------------------------------------------------------------------
+
+def rhythm(kit, scraper, bar, part, turn):
+    """The heart of a cumbia: long, short-short on the guiro, and the congas that answer."""
+    loud = part.startswith("chorus") or part == "drums"
+    for beat in range(4):
+        at = bar * 4 + beat
+        scraper.note(at, GUIRO_LONG, 0.45, 0.80 if beat % 2 == 0 else 0.72)
+        scraper.note(at + 0.5, GUIRO_SHORT, 0.2, 0.62, 0.015)
+        scraper.note(at + 0.75, GUIRO_SHORT, 0.2, 0.74, 0.008)
+        for i in range(4):
+            scraper.note(at + i / 4, MARACA, 0.1, 0.44 if i == 2 else 0.24)
+        kit.note(at, KICK, 0.3, 0.92 if beat % 2 == 0 else 0.62)
+        if beat % 2 == 1:
+            kit.note(at, CONGA_MUTE, 0.2, 0.62)
+            kit.note(at + 0.5, CONGA_OPEN, 0.3, 0.86)
+            kit.note(at + 0.75, CONGA_OPEN, 0.3, 0.72)
+        else:
+            kit.note(at + 0.5, CONGA_LOW, 0.3, 0.70)
+            kit.note(at + 0.75, CONGA_MUTE, 0.2, 0.42)
+        kit.note(at + 0.5, HAT, 0.1, 0.42)
+        if loud:
+            kit.note(at, COWBELL, 0.2, 0.66 if beat % 2 == 0 else 0.5)
+            kit.note(at + 0.5, COWBELL, 0.2, 0.36)
+            if beat % 2 == 1:
+                kit.note(at, CLAP, 0.2, 0.62)
+        else:
+            kit.note(at + (0 if beat % 2 else 0.5), RIM, 0.1, 0.4)
+    if part == "drums":
+        for offset, drum in ((0, TIMBAL_HIGH), (0.75, TIMBAL_HIGH), (1.5, TIMBAL_LOW), (2.25, TIMBAL_HIGH), (2.5, TIMBAL_HIGH), (3, TIMBAL_LOW))[turn % 2:]:
+            kit.note(bar * 4 + offset, drum, 0.2, 0.74)
+
+
+def fill(kit, bar, turn):
+    """Timbales that announce the next part."""
+    ways = (((2, 1), (2.25, 1), (2.5, 1), (2.75, 0), (3, 0), (3.25, 1), (3.5, 0)),
+            ((1.5, 1), (2, 1), (2.5, 0), (2.667, 0), (2.833, 0), (3, 1), (3.25, 1), (3.5, 0), (3.75, 0)))
+    for offset, high in ways[turn % 2]:
+        kit.note(bar * 4 + offset, TIMBAL_HIGH if high else TIMBAL_LOW, 0.2, 0.66 + 0.1 * offset / 2)
+    kit.note(bar * 4 + 4, CRASH, 2.0, 0.72)
+
+
+def play(tempo, key, verse, chorus, verse_tune, chorus_tune, comp, lead, answer, brass, seed):
+    """Intro, verse, chorus, drums alone, verse with an answer, chorus, and the big chorus."""
     plan = [("intro", 4), ("verse", 8), ("chorus", 8), ("drums", 4), ("verse2", 8), ("chorus", 8), ("chorus2", 8)]
-    song = Song(tempo, sum(bars for _, bars in plan))
+    bars = sum(count for _, count in plan)
+    names = ("kit", "scraper", "bass", "comp", "lead", "second", "answer", "brass")
+    band = {name: Part(tempo, seed * 100 + i, drums=i < 2, loose=0.004 if name == "bass" else 0.007) for i, name in enumerate(names)}
+    # A little vibrato on the long notes.
+    for name in ("lead", "second"):
+        band[name].control(0, 1, 34)
+
+    def tune(part, start, notes, up=0, force=0.8):
+        for at, note, long in notes:
+            strong = force * (1.08 if at % 2 == 0 else 0.94)
+            # A quick slide up into the long notes, like an accordion player.
+            if long >= 1 and part.rng.random() < 0.55:
+                part.note(start * 4 + at - 0.09, key + note + up - 1, 0.09, strong * 0.65)
+            part.note(start * 4 + at, key + note + up, long * 0.92, strong)
+
+    def below(notes):
+        """A second voice, a third below in the scale."""
+        return [(a, n - (3 if n % 12 in (3, 5, 8, 10) else 4), l) for a, n, l in notes]
+
     bar = 0
-    for part, bars in plan:
-        for i in range(bars):
-            song.rhythm(bar + i, busy and part.startswith("chorus") or part == "drums", rng)
+    breaks = []
+    for turn, (part, count) in enumerate(plan):
+        for i in range(count):
+            here = bar + i
+            rhythm(band["kit"], band["scraper"], here, part, i)
             line = chorus if part.startswith("chorus") else verse
             step, notes = MINOR[line[i % len(line)]]
-            if part != "drums":
-                song.chords(bar + i, key - 12 + step - (12 if step > 7 else 0), [key + n for n in notes], comp, 0.085 if part != "intro" else 0.1)
-            else:
-                song.add((bar + i) * 4, bass(key - 12, song.beat * 0.9), 0.42)
-                song.add((bar + i) * 4 + 1.5, bass(key - 5, song.beat * 0.4), 0.36)
-        if part in ("verse", "verse2"):
-            song.tune(bar, verse_tune, voice, 0.2, key)
-            song.tune(bar + 4, [(a, n, l) for a, n, l in verse_tune if a < 12] + [(12, 12, 1.5), (14, 7, 0.5), (14.5, 10, 0.5), (15, 12, 1)], voice, 0.2, key)
+            root = key - 12 + step - (12 if step > 7 else 0)
+            while root < 31:
+                root += 12
+            if part == "drums":
+                for at, up, long in ((0, 0, 0.9), (1.5, 7, 0.45), (2, 12, 0.45), (3.5, 7, 0.4)):
+                    band["bass"].note(here * 4 + at, key - 12 + up + (12 if key < 55 else 0), long, 0.86)
+                continue
+            for base in (0, 2):
+                at = here * 4 + base
+                last = 12 if base == 0 else 10
+                for offset, up, long, force in ((0, 0, 0.92, 0.92), (1, 7, 0.45, 0.78), (1.5, last, 0.42, 0.82)):
+                    band["bass"].note(at + offset, root + up, long, force)
+            for beat in range(4):
+                for k, note in enumerate(notes):
+                    up = 12 if key < 55 else 0
+                    band["comp"].note(here * 4 + beat + 0.5, key + note + up, 0.30, 0.68, k * 0.012)
+                    if part.startswith("chorus"):
+                        band["comp"].note(here * 4 + beat + 0.75, key + note + up, 0.14, 0.44, k * 0.010)
+            if brass and part.startswith("chorus") and i % 2 == 1:
+                for at, long in ((2.5, 0.25), (3, 0.25), (3.5, 0.4)):
+                    for note in notes:
+                        band["brass"].note(here * 4 + at, key + note, long, 0.78)
+        if part.startswith("verse"):
+            tune(band["lead"], bar, verse_tune)
+            tune(band["lead"], bar + 4, [n for n in verse_tune if n[0] < 12] + [(12, 12, 1.5), (14, 7, .5), (14.5, 10, .5), (15, 12, 1)])
             if part == "verse2":
-                song.tune(bar, [(a + 2, n, l * 0.6) for a, n, l in verse_tune if a % 4 < 1.5], answer, 0.09, key + 12)
+                tune(band["answer"], bar, [(a + 2, n, l * 0.6) for a, n, l in verse_tune if a % 4 < 1.5], 12, 0.62)
         elif part.startswith("chorus"):
             for start in (0, 4):
-                song.tune(bar + start, chorus_tune, voice, 0.21, key)
+                tune(band["lead"], bar + start, chorus_tune, 0, 0.88)
+                tune(band["second"], bar + start, below(chorus_tune), 0, 0.6)
                 if part == "chorus2":
-                    # A second voice, a third below in the scale.
-                    song.tune(bar + start, [(a, n - (3 if (n % 12) in (3, 5, 8, 10) else 4), l) for a, n, l in chorus_tune], answer, 0.12, key)
+                    tune(band["answer"], bar + start, chorus_tune, 12, 0.62)
         elif part == "intro":
-            song.tune(bar + 2, [(0, 12, 0.5), (0.5, 15, 0.5), (1, 19, 1), (2.5, 17, 0.5), (3, 15, 0.5), (3.5, 14, 0.5), (4, 12, 1.5), (6, 7, 0.5), (6.5, 10, 0.5), (7, 11, 0.75)], voice, 0.19, key)
-        song.fill(bar + bars - 1, rng)
-        bar += bars
+            call = [(0, 12, .5), (.5, 15, .5), (1, 19, 1), (2.5, 17, .5), (3, 15, .5), (3.5, 14, .5), (4, 12, 1.5), (6, 7, .5), (6.5, 10, .5), (7, 11, .75)]
+            tune(band["lead"], bar, call)
+            tune(band["lead"], bar + 2, call)
+            tune(band["second"], bar + 2, below(call), 0, 0.6)
+        else:
+            breaks.append(bar)
+        fill(band["kit"], bar + count - 1, turn)
+        bar += count
     for note in (0, 12, 15, 19, 24):
-        song.add(bar * 4, comp(key + note, 1.6), 0.13, 0.5)
-    song.add(bar * 4, bass(key - 12, 1.6), 0.5)
-    return song.finish()
+        band["comp"].note(bar * 4, key + note, 2.5, 0.9)
+        band["lead"].note(bar * 4, key + note + (12 if key < 55 else 0), 1.6, 0.7)
+    band["bass"].note(bar * 4, key - 12 + (12 if key < 55 else 0), 2.5, 0.95)
+
+    beat = 60.0 / tempo
+    length = nice(int(RATE * (bars * 4 * beat + 3.0)))
+    mix, wet = np.zeros((2, length)), np.zeros((2, length))
+
+    def put(sound, level, where, echo=0.0, air=0.0):
+        nonlocal mix, wet
+        sound = place(sound, where) * level
+        mix += sound
+        wet += sound * air
+        if echo:
+            mix += repeat(sound, beat * 0.75) * echo
+
+    put(shape(band["kit"].sound(0, length), 45, None, 3.0), 1.0, 0.0, 0, 0.12)
+    put(shape(band["scraper"].sound(0, length), 500, None, 2.0), 0.95, 0.22, 0, 0.08)
+    deep = shape(band["bass"].sound(BASS[0], length), 45, 2600, 0, BASS[2])
+    # A bit of distortion adds the overtones that a phone can play.
+    deep = deep * 0.6 + shape(np.tanh(deep * 9.0) * 0.12, 130, 2400) * 0.9
+    put(deep, BASS[1], 0.0)
+    for name, voice, level in (("comp", comp, 0.72), ("lead", lead, 1.0), ("second", lead, 0.55), ("answer", answer, 0.6), ("brass", BRASS, 0.8)):
+        if not band[name].events[1:]:
+            continue
+        where = voice[3] if name != "second" else -voice[3] - 0.15
+        put(shape(band[name].sound(voice[0], length), 170, None, voice[2]), voice[1] * level, where, voice[4] if name in ("lead", "answer") else 0, 0.2)
+    mix += room(wet) * 0.8
+
+    # The DJ greets the people over the drums, as at every street dance.
+    voices = sorted(SHOUTS.glob("shout_*.wav"))
+    for i, start in enumerate([1] + breaks):
+        if voices:
+            shout = read(voices[(seed * 2 + i) % len(voices)])
+            at = int((start * 4 + (0 if i else 2)) * beat * RATE)
+            line = fit(np.hstack([np.zeros((2, at)), shout]), length)
+            line = line / np.max(np.abs(line)) * np.max(np.abs(mix)) * 0.62
+            mix *= 1 - 0.35 * np.clip(shape(np.abs(line), None, 3) * 9 / np.max(np.abs(line)), 0, 1)
+            mix += line + repeat(line, beat * 0.5, 5, 0.55) * 0.75
+    mix *= np.clip((length - np.arange(length)) / (RATE * 1.2), 0, 1)
+    return mix
 
 
 def tolvanera():
@@ -229,7 +316,7 @@ def tolvanera():
              (8, 17, .5), (8.5, 15, .5), (9, 14, .5), (9.5, 12, .5), (10, 11, 1), (11.5, 7, .5), (12, 14, .5), (12.5, 15, .5), (13, 14, .5), (13.5, 11, .5), (14, 12, 1.5)]
     chorus = [(0, 24, .75), (.75, 22, .25), (1, 24, .5), (1.5, 19, .5), (2.5, 19, .5), (3, 20, .5), (3.5, 22, .5), (4, 22, .75), (4.75, 20, .25), (5, 22, .5), (5.5, 17, .5), (6.5, 17, .5), (7, 19, .5), (7.5, 20, .5),
               (8, 20, .5), (8.5, 19, .5), (9, 17, .5), (9.5, 15, .5), (10, 17, .5), (10.5, 19, 1), (12, 17, .5), (12.5, 15, .5), (13, 14, .5), (13.5, 11, .5), (14, 12, 1.5)]
-    return play(98, 57, ("i", "iv", "v", "i"), ("i", "VII", "VI", "v"), verse, chorus, guitar, accordion, organ, 1, True)
+    return play(100, 57, ("i", "iv", "v", "i"), ("i", "VII", "VI", "v"), verse, chorus, comp=GUITAR, lead=ACCORDION, answer=ORGAN, brass=True, seed=1)
 
 
 def ultima_combi():
@@ -238,92 +325,89 @@ def ultima_combi():
              (8.5, 12, .5), (9, 17, .5), (9.5, 20, .5), (10, 20, 1), (11.5, 19, .5), (12, 17, .5), (12.5, 15, .5), (13, 14, .5), (13.5, 15, .5), (14, 14, 1)]
     chorus = [(0, 19, .5), (.5, 19, .5), (1, 20, .5), (1.5, 19, 1), (3, 15, .5), (3.5, 17, .5), (4, 19, .5), (4.5, 17, .5), (5, 15, .5), (5.5, 14, 1), (7, 10, .5), (7.5, 14, .5),
               (8, 15, .5), (8.5, 15, .5), (9, 17, .5), (9.5, 15, 1), (11, 12, .5), (11.5, 14, .5), (12, 15, .5), (12.5, 14, .5), (13, 11, .5), (13.5, 14, .5), (14, 12, 1.5)]
-    return play(92, 62, ("i", "i", "iv", "v"), ("III", "VII", "VI", "v"), verse, chorus, guitar, organ, accordion, 2, True)
+    return play(94, 62, ("i", "i", "iv", "v"), ("III", "VII", "VI", "v"), verse, chorus, comp=PIANO, lead=ORGAN, answer=ACCORDION, brass=True, seed=2)
 
 
 def paso_mojado():
     """Rain on the avenue. Slowed down, as the sonideros like it."""
     verse = [(0, 12, 1.5), (1.5, 14, .5), (2, 15, 1), (3, 19, 1), (4, 17, 1.5), (5.5, 15, .5), (6, 14, 1.5), (8, 15, 1.5), (9.5, 17, .5), (10, 19, 1), (11, 22, 1), (12, 19, 1), (13, 17, .5), (13.5, 15, .5), (14, 14, 1.5)]
     chorus = [(0, 24, 1), (1, 22, .5), (1.5, 24, 1), (3, 19, 1), (4, 20, 1), (5, 19, .5), (5.5, 20, 1), (7, 15, 1), (8, 17, 1), (9, 15, .5), (9.5, 17, 1), (11, 14, 1), (12, 15, .5), (12.5, 14, .5), (13, 11, 1), (14, 12, 1.75)]
-    return play(80, 52, ("i", "VI", "VII", "v"), ("i", "VI", "iv", "v"), verse, chorus, organ, lead, accordion, 3, False)
+    return play(82, 52, ("i", "VI", "VII", "v"), ("i", "VI", "iv", "v"), verse, chorus, comp=GUITAR, lead=SYNTH, answer=ACCORDION, brass=False, seed=3)
 
 
-# The host -------------------------------------------------------------------------
-
-VOWELS = {"a": (760, 1300, 2500), "e": (480, 1900, 2550), "i": (310, 2250, 2950), "o": (500, 920, 2450), "u": (340, 800, 2300)}
-
-
-def babble(length, seed):
-    """Words without meaning, in the voice of a man at a microphone. A stand-in until someone records it."""
-    rng = np.random.default_rng(seed)
-    out = np.zeros(int(RATE * (length + 0.3)))
-    at = 0.05
-    while at < length - 0.2:
-        word = rng.integers(2, 5)
-        for syllable in range(word):
-            long = rng.uniform(0.1, 0.17) * (1.4 if syllable == word - 2 else 1.0)
-            t = seconds(long)
-            f0 = (138 if syllable == word - 2 else 116) * rng.uniform(0.93, 1.1) * (1 - 0.12 * t / long)
-            phase = 2 * np.pi * np.cumsum(f0) / RATE
-            shape = VOWELS["aeiou"[rng.choice(5, p=(0.3, 0.28, 0.12, 0.22, 0.08))]]
-            voice = np.zeros_like(t)
-            for k in range(1, 28):
-                f = 120.0 * k
-                level = sum(gain / (1 + ((f - peak) / wide) ** 2) for peak, wide, gain in zip(shape, (90, 130, 190), (1.0, 0.6, 0.3)))
-                voice += level * np.sin(k * phase) / k ** 0.25
-            signal = voice * envelope(t, 0.02, 0.04)
-            if rng.random() < 0.45:
-                hiss = bands(rng.standard_normal(int(RATE * 0.05)), 2500, 7000) * 2.2
-                start = int(at * RATE)
-                out[start:start + len(hiss)] += hiss * np.hanning(len(hiss))
-                at += 0.035
-            start = int(at * RATE)
-            out[start:start + len(signal)] += signal[:len(out) - start]
-            at += long * 0.96
-        at += rng.uniform(0.04, 0.16)
-    out = bands(out, 220, 3600)
-    return np.tanh(out / np.max(np.abs(out)) * 2.0) * 0.6
+def subale():
+    """Get in, there is room at the back. Fast, with trumpets that do not wait for their turn."""
+    verse = [(0, 12, .5), (.5, 12, .5), (1, 19, .5), (1.5, 15, .5), (2, 17, .5), (2.5, 15, .5), (3, 12, .75), (4, 12, .5), (4.5, 12, .5), (5, 20, .5), (5.5, 17, .5), (6, 19, 1.5),
+             (8, 14, .5), (8.5, 14, .5), (9, 22, .5), (9.5, 17, .5), (10, 20, .5), (10.5, 17, .5), (11, 14, .75), (12, 19, .5), (12.5, 17, .5), (13, 14, .5), (13.5, 11, .5), (14, 12, 1.5)]
+    chorus = [(0, 19, .75), (.75, 19, .25), (1, 24, 1), (2.5, 22, .25), (2.75, 24, .25), (3, 22, .5), (3.5, 20, .5), (4, 20, .75), (4.75, 20, .25), (5, 24, 1), (6.5, 22, .25), (6.75, 24, .25), (7, 20, .5), (7.5, 19, .5),
+              (8, 17, .75), (8.75, 17, .25), (9, 22, 1), (10.5, 20, .25), (10.75, 22, .25), (11, 20, .5), (11.5, 17, .5), (12, 19, .5), (12.5, 14, .5), (13, 17, .5), (13.5, 14, .5), (14, 12, 1.5)]
+    return play(108, 60, ("i", "iv", "VII", "v"), ("i", "iv", "VII", "v"), verse, chorus, comp=PIANO, lead=(56, 0.8, 1.0, 0.1, 0.25), answer=ORGAN, brass=True, seed=4)
 
 
 def jingle():
-    """The call sign of the station: four notes and a cymbal."""
-    song = Song(120, 2)
+    """The call sign of the station: four notes, a crash, and its name with a lot of echo."""
+    length = nice(int(RATE * 5.4))
+    horns, keys, kit = Part(120, 51), Part(120, 52), Part(120, 53, drums=True)
     for at, note in ((0, 69), (0.5, 72), (1, 76), (1.5, 81)):
-        song.add(at, organ(note, 0.5), 0.3, 0.6)
-        song.add(at, accordion(note - 12, 0.4), 0.2, 0.6)
-    song.add(2, cymbal(), 0.2, 0.3)
-    for note in (57, 69, 76, 81, 85):
-        song.add(2, organ(note, 1.1), 0.16, 0.6)
-    return song.finish()[:int(RATE * 3.2)]
+        horns.note(at, note, 0.4, 0.95)
+        keys.note(at, note - 12, 0.4, 0.8)
+        kit.note(at, TIMBAL_HIGH, 0.2, 0.8)
+    for note in (57, 69, 72, 76, 81):
+        horns.note(2, note, 1.6, 0.9)
+        keys.note(2, note, 2.2, 0.8)
+    kit.note(2, CRASH, 2, 0.95)
+    kit.note(2, KICK, 1, 1.0)
+    mix = shape(horns.sound(BRASS[0], length), 170, None, 2) + shape(keys.sound(ORGAN[0], length), 170, None, 3) * 0.7 + kit.sound(0, length)
+    mix += room(mix) * 0.25
+    if (SHOUTS / "station.wav").exists():
+        name = read(SHOUTS / "station.wav")
+        line = fit(np.hstack([np.zeros((2, int(1.35 * RATE))), name]), length)
+        line = line / np.max(np.abs(line)) * np.max(np.abs(mix)) * 0.95
+        mix = mix * 0.55 + line + repeat(line, 0.24, 6, 0.6) * 0.8
+    return mix * np.clip((length - np.arange(length)) / (RATE * 0.6), 0, 1)
+
+
+def speaker_wall():
+    """Four bars that go around, for the walls of speakers on the street."""
+    whole = subale()
+    beat = 60.0 / 108
+    from_, to = int(12 * 4 * beat * RATE), int(20 * 4 * beat * RATE)
+    loop = whole[:, from_:to].mean(axis=0, keepdims=True)
+    blend = int(0.02 * RATE)
+    loop[:, :blend] = loop[:, :blend] * np.linspace(0, 1, blend) + whole.mean(axis=0, keepdims=True)[:, to:to + blend] * np.linspace(1, 0, blend)
+    return loop
 
 
 def save(job):
-    name, title, artist, make, args = job
-    signal = make(*args)
+    name, title, artist, make = job
+    signal = make()
+    signal = signal / np.max(np.abs(signal)) * 0.9
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(suffix=".wav") as raw:
         with wave.open(raw.name, "wb") as f:
-            f.setnchannels(1)
+            f.setnchannels(len(signal))
             f.setsampwidth(2)
             f.setframerate(RATE)
-            f.writeframes((np.clip(signal, -1, 1) * 32767).astype("<i2").tobytes())
+            f.writeframes((signal.T * 32767).astype("<i2").tobytes())
         target = OUT / f"{name}.ogg"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw.name, "-c:a", "libvorbis", "-q:a", "3", "-fflags", "+bitexact", "-flags:a", "+bitexact",
+        # The compressor glues the band together, the limiter keeps it loud without breaking.
+        glue = "acompressor=threshold=-20dB:ratio=3:attack=12:release=160:makeup=2dB,volume=0dB,alimiter=limit=0.89:attack=4:release=60:level=false"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw.name, "-af", glue, "-ar", str(RATE), "-c:a", "libvorbis", "-q:a", "3", "-fflags", "+bitexact", "-flags:a", "+bitexact",
                         "-metadata", f"title={title}", "-metadata", f"artist={artist}", "-metadata", "comment=Original, made by tools/audio/make_radio.py", str(target)], check=True)
-    return f"{name}: {len(signal) / RATE:.1f} s, {target.stat().st_size / 1024:.0f} KB, level {np.sqrt(np.mean(signal ** 2)):.3f}"
+    return f"{name}: {signal.shape[1] / RATE:.1f} s, {target.stat().st_size / 1024:.0f} KB"
 
 
 JOBS = [
-    ("tolvanera", "Tolvanera", "Los Bafles del Bordo", tolvanera, ()),
-    ("ultima_combi", "Cumbia de la Última Combi", "Grupo Paradero", ultima_combi, ()),
-    ("paso_mojado", "Paso Mojado", "Las Hijas del Lago", paso_mojado, ()),
-    ("jingle", "La Polvareda 57", "", jingle, ()),
-    ("placeholder_host_1", "Placeholder voice", "", babble, (4.2, 11)),
-    ("placeholder_host_2", "Placeholder voice", "", babble, (5.0, 12)),
-    ("placeholder_host_3", "Placeholder voice", "", babble, (3.4, 13)),
+    ("tolvanera", "Tolvanera", "Los Bafles del Bordo", tolvanera),
+    ("ultima_combi", "Cumbia de la Última Combi", "Grupo Paradero", ultima_combi),
+    ("paso_mojado", "Paso Mojado", "Las Hijas del Lago", paso_mojado),
+    ("subale", "Súbale, Hay Lugares", "Sonora Sin Frenos", subale),
+    ("jingle", "La Polvareda 57", "", jingle),
+    ("speaker_wall_loop", "Súbale, Hay Lugares (bafles)", "Sonora Sin Frenos", speaker_wall),
 ]
 
 if __name__ == "__main__":
+    wanted = [job for job in JOBS if len(sys.argv) < 2 or job[0] in sys.argv[1:]]
     with ProcessPoolExecutor(4) as pool:
-        for text in pool.map(save, JOBS):
+        for text in pool.map(save, wanted):
             print(text)

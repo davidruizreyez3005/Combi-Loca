@@ -18,6 +18,17 @@ var suspension_damping := 0.0
 var max_speed := 0.0
 var reverse_speed := 0.0
 var acceleration := 0.0
+## Speed at the end of each gear, and how strong each one pulls.
+var gears := []
+var gear_pull := []
+## Seconds without push while the gear changes, and with extra push after it.
+var shift_time := 0.0
+var shift_kick := 0.0
+## Seconds that the engine coughs after flooring it from a stop.
+var stall_time := 0.0
+## With El Sonido at full power.
+var boost_speed := 0.0
+var boost_acceleration := 0.0
 var brake_deceleration := 0.0
 var coast_deceleration := 0.0
 var turn_radius := 0.0

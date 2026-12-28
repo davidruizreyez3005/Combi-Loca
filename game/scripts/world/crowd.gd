@@ -8,6 +8,8 @@ const COUNT := [7, 12, 18]
 const SEE := 62.0
 const FORGET := 75.0
 const OUTLINE_DISTANCE := 28.0
+## Nobody farther away has to jump.
+const CLOSE := 45.0
 const WALK_SPEED := 1.1
 const HOP_TIME := 0.45
 ## How far from the side of the vehicle people keep, in meters.
@@ -31,12 +33,15 @@ class Figure:
 	var hop_from := Vector3.ZERO
 	var hop_to := Vector3.ZERO
 	var used := false
+	## Time that has not been drawn yet, for people who are far away.
+	var owed := 0.0
 
 var figures: Array[Figure] = []
 var jumps := 0
 
 var _meshes: Array = []
 var _timer := 0.0
+var _turn := 0
 var _ray := PhysicsRayQueryParameters3D.new()
 
 
@@ -66,9 +71,17 @@ func update(delta: float, at: Vector3, people: Callable, vehicle: ArcadeVehicle)
 	if _timer <= 0.0:
 		_timer = 0.4
 		_choose(at, people.call())
-	for figure in figures:
-		if figure.used:
-			_move(figure, delta, vehicle)
+	_turn += 1
+	for i in figures.size():
+		var figure := figures[i]
+		if not figure.used:
+			continue
+		figure.owed += delta
+		# Far people move every fourth frame.
+		if figure.hop <= 0.0 and (_turn + i) % 4 != 0 and figure.node.position.distance_squared_to(at) > CLOSE * CLOSE:
+			continue
+		_move(figure, figure.owed, vehicle)
+		figure.owed = 0.0
 
 
 func _choose(at: Vector3, people: Dictionary) -> void:
@@ -154,7 +167,7 @@ func _move(figure: Figure, delta: float, vehicle: ArcadeVehicle) -> void:
 		figure.node.position = at + Vector3.UP * (bounce * 0.07 if walking else 0.0)
 		figure.node.scale = Vector3(1.0, 1.0 + bounce * (0.05 if walking else 0.025), 1.0)
 	figure.node.rotation = Vector3(0, heading, sin(figure.step * 6.5) * 0.06 if walking else 0.0)
-	if vehicle != null:
+	if vehicle != null and at.distance_squared_to(vehicle.global_position) < CLOSE * CLOSE:
 		_dodge(figure, at, vehicle)
 
 

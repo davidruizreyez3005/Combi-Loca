@@ -18,6 +18,11 @@ var _sound := VehicleAudio.new()
 var traffic: Traffic
 var fares: FareGame
 var fare_hud: FareHud
+var clutter: Clutter
+var ramps: Ramps
+var radio: Radio
+var _visual: VehicleVisual
+var _pacer: FramePacer
 
 
 func _ready() -> void:
@@ -43,13 +48,20 @@ func _ready() -> void:
 	_vehicle.potholes = _world.potholes
 	_vehicle.pothole_depth = _world.pothole_depth
 	_vehicle.place(_world.spawn)
-	var visual := VehicleVisual.new()
-	_vehicle.add_child(visual)
-	visual.setup(_vehicle, CombiModel.build_body(), CombiModel.build_wheel)
+	_visual = VehicleVisual.new()
+	_vehicle.add_child(_visual)
+	_visual.setup(_vehicle, CombiModel.build_body(), CombiModel.build_wheel)
 	add_child(_sound)
 	_sound.setup(_vehicle)
 	_camera.follow(_vehicle)
 	_hud.vehicle = _vehicle
+	_pacer = FramePacer.new()
+	add_child(_pacer)
+	_hud.pacer = _pacer
+	var lines := SpeedLines.new()
+	lines.vehicle = _vehicle
+	$UI.add_child(lines)
+	$UI.move_child(lines, 0)
 	if _world is CityMap:
 		_world.focus = _vehicle
 		_hud.city = _world
@@ -60,6 +72,13 @@ func _ready() -> void:
 		traffic = Traffic.new()
 		add_child(traffic)
 		traffic.setup(_world, roads, _vehicle)
+		ramps = Ramps.new()
+		add_child(ramps)
+		ramps.setup(_world, roads, _vehicle)
+		traffic.ramps = ramps
+		clutter = Clutter.new()
+		add_child(clutter)
+		clutter.setup(_world, roads, _vehicle)
 		traffic.refill()
 		_start_fares(roads)
 
@@ -77,6 +96,7 @@ func _ready() -> void:
 		fare_hud.show()
 	_touch.show()
 	ready_to_play = true
+	_pacer.may_change = true
 	print("World ready in %d ms, %d vertices" % [Time.get_ticks_msec() - started, _world.vertex_count])
 
 
@@ -84,13 +104,24 @@ func _start_fares(roads: RoadGraph) -> void:
 	fares = FareGame.new()
 	add_child(fares)
 	fares.setup(_world, roads, _vehicle, _camera, traffic)
+	fares.ramps = ramps
+	clutter.smashed.connect(fares.on_smashed)
+	clutter.smashed.connect(func(_kind: String, _at: Vector3) -> void: _sound.smash())
+	traffic.bumped.connect(func(strength: float, _at: Vector3) -> void: _sound.bang(strength))
+	fares.sonido.started.connect(_sound.drop)
+	var voice := PassengerVoice.new()
+	add_child(voice)
+	voice.setup(fares)
+	_touch.sonido = fares.sonido
 	fare_hud = FareHud.new()
 	$UI.add_child(fare_hud)
 	$UI.move_child(fare_hud, _hud.get_index() + 1)
 	fare_hud.setup(fares)
+	$UI.add_child(fares.pops)
+	$UI.move_child(fares.pops, 1)
 	fare_hud.hide()
 	_hud.fares = fares
-	var radio := Radio.new()
+	radio = Radio.new()
 	add_child(radio)
 	radio.is_busy = fare_hud.talking
 	radio.spoke.connect(func(who: String, key: String) -> void: fare_hud.say(who, key))
@@ -103,6 +134,9 @@ func _process(_delta: float) -> void:
 	var sky := _world.get_node_or_null("Sky") as Node3D
 	if sky != null:
 		sky.global_position = _camera.global_position
+	if fares != null:
+		_visual.beat = fares.sonido.beat
+		radio.boost = fares.sonido.active
 
 
 func _physics_process(_delta: float) -> void:
@@ -111,10 +145,15 @@ func _physics_process(_delta: float) -> void:
 	# Nothing should let the vehicle through the ground, but the city is big.
 	if _vehicle.global_position.y < -5.0:
 		_recover()
+	# On a roof, or on its side: no wheel on the street and no way out.
+	if _vehicle.air_time > 2.2 and _vehicle.linear_velocity.length() < 3.0:
+		_recover()
 	_vehicle.steer = Controls.steer()
 	_vehicle.throttle = Controls.strength("gas")
 	_vehicle.brake = Controls.strength("brake")
 	_vehicle.drift = Controls.held("drift")
+	if fares != null and Controls.held("sonido"):
+		fares.sonido.start()
 	if Controls.held("horn"):
 		_sound.honk()
 
@@ -153,6 +192,8 @@ func _set_paused(paused: bool) -> void:
 	if fare_hud != null:
 		fare_hud.visible = not paused
 	get_tree().paused = paused
+	if fares != null and paused:
+		fares.pops.stop()
 	if paused:
 		_menu.open()
 	else:
@@ -178,6 +219,7 @@ func _change_map() -> void:
 	GameSettings.practice = not GameSettings.practice
 	GameSettings.save_file()
 	ready_to_play = false
+	_pacer.may_change = false
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
@@ -207,6 +249,7 @@ func _travel(place: Dictionary) -> void:
 
 func move_to(where: Transform3D) -> void:
 	ready_to_play = false
+	_pacer.may_change = false
 	_loading.open()
 	_vehicle.freeze = true
 	_vehicle.place(where)
@@ -217,8 +260,11 @@ func move_to(where: Transform3D) -> void:
 	if traffic != null:
 		traffic.refill()
 		fares.reset()
+		ramps.reset()
+		clutter.reset()
 	_loading.close()
 	ready_to_play = true
+	_pacer.may_change = true
 
 
 ## Look at every model. The game stays paused behind it.

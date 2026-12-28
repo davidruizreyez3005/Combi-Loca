@@ -11,6 +11,23 @@ const TEAL := Color("17b0a4")
 const YELLOW := Color("ffc53d")
 
 
+static var _disc: Texture2D
+
+
+## A white circle with soft edges. Everything round uses it, so the phone can draw it all at once.
+static func disc() -> Texture2D:
+	if _disc == null:
+		var size := 128
+		var image := Image.create_empty(size, size, true, Image.FORMAT_RGBA8)
+		for y in size:
+			for x in size:
+				var away := Vector2(x + 0.5 - size * 0.5, y + 0.5 - size * 0.5).length()
+				image.set_pixel(x, y, Color(1, 1, 1, clampf(size * 0.5 - 1.0 - away, 0.0, 1.0)))
+		image.generate_mipmaps()
+		_disc = ImageTexture.create_from_image(image)
+	return _disc
+
+
 static func label(size: int, color := CREAM) -> Label:
 	var node := Label.new()
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE

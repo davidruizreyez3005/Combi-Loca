@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Synthesize the PLACEHOLDER sound effects in game/assets/audio.
 
-Every sound, the short cumbia too, is made from math only, so it is original. Needs numpy.
+Every sound is made from math only, so it is original. Needs numpy.
 Run: python3 tools/audio/make_placeholders.py
 """
 import wave
@@ -38,30 +38,104 @@ def looped_noise(length, low, high):
     return noise / np.max(np.abs(noise))
 
 
-def pulses(rate, tones, noise, wobble):
-    """One second of engine: a small explosion per stroke, each cylinder a bit different."""
+def engine(rate, load, seed):
+    """One second of an old air-cooled four-cylinder engine, at "rate" explosions a second.
+
+    Every stroke is a pressure pulse with its own strength. The pulses go through the exhaust
+    pipe, which rings at its own notes whatever the speed is. That is why there is one recording
+    for each speed: playing one recording faster would also move the ringing, like a toy.
+    """
+    rng = np.random.default_rng(seed)
     count = RATE
-    out = np.zeros(count)
-    step = count // rate
-    t = np.arange(step * 3) / RATE
-    burst = looped_noise(1.0, 500, 5000)[:len(t)]
-    for i in range(rate):
-        strength = 1 + wobble * (0.0, 0.7, -0.4, 0.3)[i % 4]
-        hit = sum(level * np.sin(2 * np.pi * f * t) * np.exp(-decay * t) for f, level, decay in tones)
-        hit = (hit + noise * burst * np.exp(-90 * t)) * strength
-        where = (i * count // rate + np.arange(len(t))) % count
-        out[where] += hit
-    return out
+    train = np.zeros(count)
+    cylinders = (1.0, 0.72, 0.9, 0.6)
+    cycles = rate // 4 * 4
+    for i in range(cycles):
+        at = int((i + rng.normal(0, 0.012)) * count / cycles) % count
+        strength = cylinders[i % 4] * rng.normal(1, 0.10 if load else 0.16)
+        width = int(RATE * (0.0016 if load else 0.0026))
+        pulse = np.hanning(width * 2) * strength
+        np.add.at(train, (at + np.arange(len(pulse))) % count, pulse)
+        # The valve closes and sucks a bit back.
+        np.add.at(train, (at + width * 2 + np.arange(len(pulse))) % count, -0.55 * pulse)
+    f = np.fft.rfftfreq(count, 1 / RATE)
+    pipe = 0.25 + sum(level / (1 + ((f - peak) / wide) ** 2) for peak, wide, level in
+                      ((92, 34, 2.2), (184, 45, 1.7), (345, 80, 1.3 if load else 0.7), (690, 150, 1.0 if load else 0.35), (1250, 300, 0.75 if load else 0.18), (2300, 700, 0.5 if load else 0.08)))
+    sound = np.fft.irfft(np.fft.rfft(train) * pipe * (f > 28), count)
+    sound /= np.max(np.abs(sound))
+    # Air, belts and valves.
+    beat = np.abs(np.fft.irfft(np.fft.rfft(np.abs(train)) / (1 + (f / 60) ** 2), count))
+    air = looped_noise(1.0, 700, 6500) * (0.35 + beat / np.max(beat))
+    clatter = looped_noise(1.0, 2800, 5200) * (np.abs(np.sin(np.pi * cycles / 2 * np.arange(count) / count)) ** 14)
+    return np.tanh((2.6 if load else 1.5) * sound) + air * (0.20 if load else 0.07) + clatter * (0.06 if load else 0.12)
 
 
-def engine():
-    """An old four-cylinder engine at rest."""
-    return np.tanh(1.4 * pulses(32, ((62, 1.0, 26), (124, 0.7, 34), (248, 0.3, 50)), 0.25, 0.35))
+def starve():
+    """The engine almost dies: it coughs four times and catches again."""
+    t = seconds(0.75)
+    out = np.zeros_like(t)
+    for start, tone, level in ((0.02, 70, 1.0), (0.17, 58, 0.8), (0.36, 50, 0.9), (0.50, 62, 0.8), (0.58, 74, 0.9), (0.65, 88, 1.0)):
+        k = t - start
+        hit = np.where(k > 0, np.exp(-26 * np.maximum(k, 0)), 0)
+        out += level * hit * (np.sin(2 * np.pi * tone * k) + 0.6 * np.sin(2 * np.pi * tone * 2.7 * k) + 0.45 * RNG.standard_normal(len(t)) * np.exp(-30 * np.maximum(k, 0)))
+    return fade(np.tanh(1.8 * out))
 
 
-def engine_load():
-    """The same engine working hard: brighter and rougher."""
-    return np.tanh(2.6 * pulses(32, ((62, 0.8, 22), (124, 0.9, 26), (248, 0.6, 34), (496, 0.35, 50), (870, 0.2, 70)), 0.6, 0.2))
+def gear():
+    """The lever goes in: a click, a clunk, and a bit of grinding."""
+    t = seconds(0.24)
+    k = np.maximum(t - 0.07, 0)
+    grind = bandpass(RNG.standard_normal(len(t)), 900, 3600) * (np.sin(2 * np.pi * 74 * t) > 0) * np.clip(1 - np.abs(t - 0.045) / 0.045, 0, 1)
+    clunk = np.where(t > 0.07, np.sin(2 * np.pi * 105 * k) * np.exp(-32 * k) + 0.6 * np.sin(2 * np.pi * 430 * k) * np.exp(-55 * k) + 0.25 * np.sin(2 * np.pi * 1270 * k) * np.exp(-75 * k), 0)
+    return fade(clunk + 0.35 * grind, 0.002)
+
+
+def pop():
+    """Unburned gas goes off in the exhaust pipe, twice."""
+    t = seconds(0.4)
+    out = np.zeros_like(t)
+    for start, level in ((0.0, 1.0), (0.13, 0.65)):
+        k = np.maximum(t - start, 0)
+        out += (t >= start) * level * (np.sin(2 * np.pi * 88 * k) * np.exp(-20 * k) + bandpass(RNG.standard_normal(len(t)), 250, 3500) * np.exp(-38 * k))
+    return fade(np.tanh(2 * out), 0.001)
+
+
+def smash():
+    """Wood, plastic and tin fly away and come down somewhere."""
+    t = seconds(0.7)
+    out = bandpass(RNG.standard_normal(len(t)), 300, 6000) * np.exp(-24 * t) * 1.4
+    for start, tone, level in ((0, 380, 1.0), (0.02, 910, 0.6), (0.21, 520, 0.5), (0.33, 760, 0.35), (0.44, 640, 0.25)):
+        k = np.maximum(t - start, 0)
+        out += (t >= start) * level * sum(np.sin(2 * np.pi * tone * m * k) / m for m in (1, 1.51, 2.37)) * np.exp(-30 * k)
+    return fade(np.tanh(out), 0.001)
+
+
+def bang():
+    """Sheet metal against sheet metal. Loud, but nobody gets hurt."""
+    t = seconds(0.6)
+    body = np.sin(2 * np.pi * (120 * t - 110 * t * t)) * np.exp(-13 * t) * 1.3
+    tin = sum(np.sin(2 * np.pi * f * t + p) * np.exp(-d * t) for f, p, d in ((310, 0, 15), (523, 1, 18), (871, 2, 21), (1390, 0.5, 26), (2210, 1.5, 32))) * 0.35
+    crunch = bandpass(RNG.standard_normal(len(t)), 500, 5500) * (np.exp(-26 * t) + 0.35 * np.exp(-90 * np.abs(t - 0.11)))
+    return fade(np.tanh(1.7 * (body + tin + crunch)), 0.001)
+
+
+def drop():
+    """El Sonido starts: a sweep up, then a very fat bass."""
+    t = seconds(1.3)
+    rise = np.clip(t / 0.3, 0, 1) * (t < 0.3) * bandpass(RNG.standard_normal(len(t)), 600, 7000)
+    k = np.maximum(t - 0.3, 0)
+    f = 48 + 90 * np.exp(-11 * k)
+    boom = (t >= 0.3) * np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-3.0 * k)
+    # Overtones, or a phone plays nothing at all.
+    return fade(np.tanh(3.2 * boom) + 0.35 * rise, 0.002, 0.15)
+
+
+def bandpass(noise, low, high):
+    spectrum = np.fft.rfft(noise)
+    f = np.fft.rfftfreq(len(noise), 1 / RATE)
+    spectrum[(f < low) | (f > high)] = 0
+    out = np.fft.irfft(spectrum, len(noise))
+    return out / np.max(np.abs(out))
 
 
 def skid():
@@ -170,48 +244,6 @@ def click():
     return np.sin(2 * np.pi * (900 * t - 3000 * t * t)) * np.exp(-55 * t) + 0.3 * RNG.standard_normal(len(t)) * np.exp(-300 * t)
 
 
-def cumbia():
-    """An original cumbia of four bars for the walls of speakers. It is not based on any song."""
-    beat = 60 / 94
-    out = np.zeros(int(RATE * beat * 16))
-    note = lambda n: 440 * 2 ** ((n - 69) / 12)
-
-    def scrape(long, level):
-        t = seconds(long)
-        return level * RNG.standard_normal(len(t)) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 85 * t))) * np.sin(np.pi * t / t[-1])
-
-    def drum(f, level, decay):
-        t = seconds(0.3)
-        return level * np.sin(2 * np.pi * (f * t + f * 0.12 * np.exp(-30 * t))) * np.exp(-decay * t)
-
-    def keys(n, long, level, bright):
-        t = seconds(long)
-        tone = sum(np.sin(2 * np.pi * note(n) * k * t) / k ** bright for k in range(1, 7))
-        return level * fade(tone, 0.008, 0.05)
-
-    chords = ((45, (57, 60, 64)), (50, (57, 62, 65)), (43, (55, 59, 62)), (45, (57, 60, 64)))
-    tune = ((0, 76, .5), (.5, 74, .5), (1, 72, .5), (2, 69, .5), (2.5, 72, .5), (3, 76, 1), (4, 77, .75), (5, 74, .5), (5.5, 69, .5), (6.5, 74, .5), (7, 77, .5),
-            (8, 79, .5), (8.5, 77, .5), (9, 74, .5), (9.5, 71, .5), (10.5, 74, 1), (12, 72, .5), (12.5, 71, .5), (13, 69, 1), (14.5, 64, .5), (15, 69, .75))
-    for bar, (root, chord) in enumerate(chords):
-        for half in (0, 2):
-            at = bar * 4 + half
-            loop_at(out, at * beat, keys(root, beat * 0.9, 0.55, 1.6))
-            loop_at(out, (at + 1) * beat, keys(root + 7, beat * 0.45, 0.45, 1.6))
-            loop_at(out, (at + 1.5) * beat, keys(root + 12, beat * 0.4, 0.45, 1.6))
-            loop_at(out, at * beat, drum(70, 0.6, 16))
-            loop_at(out, (at + 1) * beat, drum(210, 0.3, 22))
-            loop_at(out, (at + 1.5) * beat, drum(280, 0.3, 24))
-        for k in range(4):
-            loop_at(out, (bar * 4 + k) * beat, scrape(beat * 0.42, 0.13))
-            for off in (0.5, 0.75):
-                loop_at(out, (bar * 4 + k + off) * beat, scrape(beat * 0.16, 0.1))
-            for n in chord:
-                loop_at(out, (bar * 4 + k + 0.5) * beat, keys(n, beat * 0.28, 0.09, 0.9))
-    for start, n, long in tune:
-        loop_at(out, start * beat, keys(n, long * beat * 0.92, 0.17, 0.7))
-    return np.tanh(1.3 * out)
-
-
 def cash():
     """Coins on the dashboard and a little bell."""
     out = np.zeros(int(RATE * 0.9))
@@ -268,8 +300,15 @@ def late():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    save("engine_loop", engine())
-    save("engine_load_loop", engine_load())
+    for name, rate in (("low", 40), ("mid", 88), ("high", 168)):
+        save(f"engine_{name}_loop", engine(rate, False, rate))
+        save(f"engine_{name}_load_loop", engine(rate, True, rate + 1))
+    save("starve", starve())
+    save("gear", gear())
+    save("pop", pop())
+    save("smash", smash())
+    save("bang", bang())
+    save("drop", drop(), 0.9)
     save("skid_loop", skid())
     save("horn", horn(), 0.6)
     save("thump", thump())
@@ -280,7 +319,6 @@ if __name__ == "__main__":
     save("paletas", paletas())
     save("church", church())
     save("click", click())
-    save("cumbia_loop", cumbia())
     save("cash", cash(), 0.7)
     save("door", door(), 0.7)
     save("trick", trick(), 0.6)

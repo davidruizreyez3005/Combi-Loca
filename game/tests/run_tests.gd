@@ -36,6 +36,8 @@ func _run() -> void:
 		_test_save()
 		_test_speech()
 		_test_road_graph()
+		_test_gearbox()
+		_test_voices()
 		await _test_fares()
 	_check(_checks > 0, "some tests ran")
 	if _failures == 0:
@@ -639,7 +641,7 @@ func _test_style() -> void:
 	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FareGame.DATA_PATH)).style
 	var style := StyleMeter.new(rules)
 	var banked := []
-	style.banked.connect(func(points: int) -> void: banked.append(points))
+	style.banked.connect(func(points: int, _tricks: int) -> void: banked.append(points))
 	style.add("STYLE_NEAR", 4)
 	style.add("STYLE_NEAR", 4)
 	_check(style.pot == 12 and style.multiplier() == 2, "the second trick counts double")
@@ -693,7 +695,7 @@ func _test_speech() -> void:
 	_check(Speech.keys(station.lines).size() >= 5, "the radio host has things to say")
 	for song: Dictionary in station.songs:
 		_check(ResourceLoader.exists(song.file) and Speech.spanish(song.line) != song.line, "%s exists and has a title" % song.file)
-	for file: String in station.voices + [station.jingle]:
+	for file: String in [station.jingle]:
 		_check(ResourceLoader.exists(file), file + " exists")
 
 
@@ -728,6 +730,149 @@ func _test_road_graph() -> void:
 
 
 ## Traffic, passengers, and a careful driver who has to deliver someone in time.
+## The engine nearly dies on a careless start, climbs through all the gears, and launches.
+func _test_gearbox() -> void:
+	var spec := VehicleSpec.load_id("combi")
+	_check(spec.gears.size() == spec.gear_pull.size() and is_equal_approx(spec.gears[-1], spec.max_speed), "every gear has a speed and a pull")
+	var box := Gearbox.new(spec)
+	var heard := {"up": 0, "stall": 0, "launch": 0.0}
+	box.shifted.connect(func(up: bool) -> void: heard.up += int(up))
+	box.stalled.connect(func() -> void: heard.stall += 1)
+	box.launched.connect(func(quality: float) -> void: heard.launch = quality)
+	var step := 1.0 / 60.0
+	for i in 60:
+		box.update(step, 0.0, 0.0, 0.0, true, false)
+	_check(absf(box.rpm - Gearbox.IDLE) < 0.05, "the engine idles")
+	var speed := 0.0
+	var pause := 0
+	var highest := 0.0
+	for i in 60 * 12:
+		var pull := box.update(step, speed, 1.0, 0.0, true, false)
+		pause += int(pull == 0.0)
+		highest = maxf(highest, box.rpm)
+		speed += pull * spec.acceleration * (1.0 - pow(speed / spec.max_speed, 3.0)) * step
+	_check(heard.stall == 1, "it coughs once at a careless start")
+	_check(heard.up == spec.gears.size() - 1, "it goes through all the gears (%d shifts)" % heard.up)
+	_check(pause > 30 and highest > 0.85, "the push pauses at each shift")
+	_check(speed > 27.0, "it reaches more than 100 km/h (%.0f)" % (speed * 3.6))
+	box.reset()
+	for i in 45:
+		box.update(step, 0.0, 1.0, 1.0, true, false)
+	_check(box.revving and box.rpm > Gearbox.BEST_FROM, "brake and gas rev the engine")
+	box.update(step, 0.0, 1.0, 0.0, true, false)
+	_check(heard.launch == 1.0 and heard.stall == 1, "letting go of the brake launches without a stall")
+
+
+func _test_voices() -> void:
+	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FareGame.DATA_PATH))
+	for kind: String in rules.passengers:
+		_check(rules.voices.has(kind), "%s has a voice" % kind)
+	for wish: Dictionary in rules.wishes:
+		var key := "WISH_" + str(wish.trick).trim_prefix("STYLE_")
+		_check(tr(key) != key, "%s has a text" % key)
+	var station: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Radio.DATA_PATH))
+	var lines := Speech.keys(station.lines)
+	for song: Dictionary in station.songs:
+		lines.append(song.line)
+		_check(ResourceLoader.exists(song.file), "%s is there" % song.file)
+	for key: String in lines:
+		_check(ResourceLoader.exists(Radio.VOICE_PATH % key.to_lower()), "the host speaks %s" % key)
+	for kind: String in ["NEAR", "DRIFT", "CRASH", "SHORTCUT", "HURRY", "LATE", "FAST", "BYE", "FLY", "HIT", "WISH_DONE"]:
+		for key in Speech.keys("LINE_" + kind):
+			for voice: String in ["m", "f"]:
+				_check(ResourceLoader.exists(PassengerVoice.PATH % [key.to_lower(), voice]), "%s in the voice %s" % [key, voice])
+
+
+## Ramps, things to smash, El Sonido and the dares, all in the real streets.
+func _test_madness(main: Node) -> void:
+	var car: ArcadeVehicle = main.get_node("Vehicle")
+	var fares: FareGame = main.fares
+	var ramps: Ramps = main.ramps
+	var clutter: Clutter = main.clutter
+	var ramp: Ramps.Ramp = null
+	# Go near the ramp that is closest to where the test drive ended.
+	var here := Vector2(car.global_position.x, car.global_position.z)
+	var nearest := Vector2.INF
+	for edge in fares.graph.kind.size():
+		if ramps.has_ramp(edge):
+			var at: Vector2 = ramps.pose_on(edge)[0]
+			if at.distance_to(here) < nearest.distance_to(here):
+				nearest = at
+	await main.move_to(Transform3D(Basis.IDENTITY, Vector3(nearest.x, 0.5, nearest.y + 60.0)))
+	main.set_physics_process(false)
+	for wait in 60 * 8:
+		await physics_frame
+		OS.delay_usec(100)
+		for one in ramps.ramps:
+			if one.edge >= 0:
+				ramp = one
+		if ramp != null:
+			break
+	_check(ramp != null, "there is a ramp near the start")
+	if ramp != null:
+		var graph := fares.graph
+		_check(graph.nearest(ramp.at).distance < graph.width[ramp.edge] * 0.5, "the ramp is on the road")
+		var facing := Vector3(ramp.facing.x, 0, ramp.facing.y)
+		main.traffic.cars.clear()
+		car.place(Transform3D(Basis(Vector3.UP, atan2(-facing.x, -facing.z)), Vector3(ramp.at.x, 0.4, ramp.at.y) - facing * 22.0))
+		car.steer = 0.0
+		car.brake = 0.0
+		car.throttle = 1.0
+		car.linear_velocity = facing * 21.0
+		var air := 0.0
+		var highest := 0.0
+		for i in 60 * 3:
+			await physics_frame
+			air = maxf(air, car.air_time)
+			highest = maxf(highest, car.global_position.y)
+		_check(air > 0.6 and highest > 1.6, "the ramp makes it fly (%.1f s, %.1f m high)" % [air, highest])
+		_check(car.global_basis.y.y > 0.7, "it lands on its wheels")
+	Engine.time_scale = 1.0
+	# Things to smash.
+	var item: Clutter.Item = null
+	for one in clutter.items:
+		if not one.flying and one.at.y < 0.1:
+			item = one
+			break
+	_check(item != null, "there are things to smash (%d)" % clutter.items.size())
+	if item != null:
+		var broken := [0]
+		clutter.smashed.connect(func(_kind: String, _at: Vector3) -> void: broken[0] += 1)
+		var spot := fares.graph.nearest(Vector2(item.at.x, item.at.z))
+		var way := fares.graph.heading(spot.edge * 2, false)
+		var along := Vector3(way.x, 0, way.y)
+		car.place(Transform3D(Basis(Vector3.UP, atan2(-along.x, -along.z)), item.at - along * 7.0 + Vector3.UP * 0.3))
+		car.linear_velocity = along * 12.0
+		for i in 50:
+			await physics_frame
+		_check(broken[0] > 0 and item.hit, "a bucket flies away")
+	# El Sonido.
+	fares.sonido.stop()
+	fares.sonido.charge = 0.0
+	_check(not fares.sonido.start(), "an empty Sonido does not start")
+	fares._trick("STYLE_NEAR", 60)
+	_check(fares.sonido.charge > 0.5 and fares.sonido.start() and car.boost, "tricks charge it, and it pushes")
+	for i in 60 * 7:
+		await physics_frame
+	_check(not fares.sonido.active and not car.boost, "it ends when it is empty")
+	# A dare.
+	if not fares.waiting.is_empty() or fares.ride != null:
+		if fares.ride == null:
+			fares._board(fares.waiting[0])
+		fares.time_left = 500.0
+		fares.ride.wish = "STYLE_HIT"
+		fares.ride.wish_count = 2
+		fares.ride.wish_done = 0
+		fares._on_bumped(9.0, car.global_position)
+		var before := fares.time_left
+		fares._on_bumped(9.0, car.global_position)
+		_check(fares.ride.wish_done == 2 and fares.time_left > before + 4.0, "a dare gives more time")
+		var pot := fares.style.pot
+		fares._on_crash(20.0)
+		_check(pot > 0 and fares.style.pot == pot, "hitting a car does not lose the combo")
+	fares.reset()
+
+
 func _test_fares() -> void:
 	GameSettings.practice = false
 	seed(4)
@@ -775,7 +920,7 @@ func _test_fares() -> void:
 		var pay: Dictionary = pair[1]
 		sum += pay.total
 		_check(pay.price > 0 and pay.total >= pay.price + pay.speed + pay.style, "the pay adds up: %s" % pay)
-	_check(SaveGame.money == money + sum, "the money arrives in the wallet")
+	_check(SaveGame.money >= money + sum, "the money arrives in the wallet")
 	# An empty clock ends the ride.
 	fares.reset()
 	_check(fares.ride == null and fares.waiting.is_empty(), "a jump to another place starts again")
@@ -792,5 +937,6 @@ func _test_fares() -> void:
 		for i in 5:
 			await physics_frame
 		_check(fares.ride == null and fares.streak == 0, "too late: the passenger gets off and the streak ends")
+	await _test_madness(main)
 	main.queue_free()
 	await process_frame

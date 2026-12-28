@@ -4,7 +4,7 @@ extends RefCounted
 ## The pot becomes a tip when the combo ends in peace. A crash loses it.
 
 signal scored(kind: String, points: int)
-signal banked(points: int)
+signal banked(points: int, tricks: int)
 signal lost(points: int)
 
 var rules := {}
@@ -43,9 +43,10 @@ func tick(delta: float, holding: bool) -> void:
 
 func bank() -> void:
 	var points := pot
+	var tricks := chain
 	clear()
 	if points > 0:
-		banked.emit(points)
+		banked.emit(points, tricks)
 
 
 func crash() -> void:

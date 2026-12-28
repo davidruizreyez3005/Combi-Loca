@@ -1,11 +1,15 @@
-tolvanera.ogg, ultima_combi.ogg, paso_mojado.ogg, jingle.ogg
+tolvanera.ogg, ultima_combi.ogg, paso_mojado.ogg, subale.ogg, jingle.ogg,
+speaker_wall_loop.ogg
 
-Original music for "NEZA: Puro Barrio", composed and synthesized by
-tools/audio/make_radio.py. No recordings, samples or existing songs were used.
-The songs, the bands and the station "La Polvareda 57" are invented.
-Same license as the project.
+Original music for "NEZA: Puro Barrio", composed in tools/audio/make_radio.py.
+No existing songs were used. The songs, the bands and the station "La Polvareda
+57" are invented. Same license as the project.
+The instruments are samples of the FluidR3 GM sound font, Copyright 2000-2002,
+2008 Frank Wen, under the MIT license. See docs/licenses/FluidR3_GM.txt.
 
-placeholder_host_*.ogg
+voice/*.ogg, and the shouts over the music
 
-PLACEHOLDERS: a synthesized voice that says no words, made by the same tool.
-To be replaced by a person who agrees to record the lines.
+A computer voice: Piper with es_MX-ald-medium, which was trained on recordings
+that a Mexican speaker gave to the public domain (Unlicense):
+https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset
+The words are original. Made by tools/audio/make_voices.py.

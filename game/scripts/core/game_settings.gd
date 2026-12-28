@@ -44,11 +44,16 @@ static func save_file(path := PATH) -> void:
 		push_warning("Settings could not be saved")
 
 
+## Size of the 3D picture compared to the screen.
+static func resolution() -> float:
+	return [0.6, 0.8, 1.0][quality]
+
+
 static func apply(tree: SceneTree) -> void:
 	TranslationServer.set_locale(language)
 	AudioServer.set_bus_mute(0, not sound)
 	var view := tree.root
-	view.scaling_3d_scale = [0.6, 0.8, 1.0][quality]
+	view.scaling_3d_scale = resolution()
 	view.msaa_3d = Viewport.MSAA_2X if quality == Quality.HIGH else Viewport.MSAA_DISABLED
 	for lines: Node3D in tree.get_nodes_in_group("outlines"):
 		lines.visible = quality != Quality.LOW

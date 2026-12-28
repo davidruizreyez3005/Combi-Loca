@@ -1,0 +1,5 @@
+# Only to make the voices and the music again. The game and its build do not need them.
+numpy>=2
+piper-tts==1.9.2
+kokoro-onnx==0.7.0
+faster-whisper

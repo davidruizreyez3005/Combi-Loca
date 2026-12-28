@@ -28,6 +28,12 @@ var _shown_money := 0.0
 var _tick: AudioStreamPlayer
 var _sounds := {}
 var _last_second := -1
+var _wish: Label
+var _won: Label
+var _won_left := 0.0
+var _refresh := 0.0
+var _hurry := false
+var _shown_combo := ""
 
 
 func _ready() -> void:
@@ -37,7 +43,9 @@ func _ready() -> void:
 	_clock = UiStyle.label(58)
 	_goal = UiStyle.label(25, UiStyle.YELLOW)
 	_result = UiStyle.label(36, UiStyle.YELLOW)
-	for label: Label in [_clock, _goal, _result]:
+	_wish = UiStyle.label(26, UiStyle.TEAL.lightened(0.45))
+	_won = UiStyle.label(38, UiStyle.TEAL.lightened(0.3))
+	for label: Label in [_clock, _goal, _result, _wish]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_money = UiStyle.label(38, UiStyle.YELLOW)
 	_streak = UiStyle.label(22, UiStyle.TEAL.lightened(0.35))
@@ -48,7 +56,7 @@ func _ready() -> void:
 	_bar = ColorRect.new()
 	_bar.color = UiStyle.PINK
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for node: Control in [_clock, _goal, _money, _streak, _combo, _trick, _bar, _result]:
+	for node: Control in [_clock, _goal, _money, _streak, _combo, _trick, _bar, _result, _wish, _won]:
 		add_child(node)
 	_make_talk()
 	for sound: String in ["cash", "door", "trick", "lost", "tick", "late"]:
@@ -74,7 +82,11 @@ func setup(game: FareGame) -> void:
 	game.said.connect(func(who: String, key: String, place: String) -> void:
 		say("MODEL_" + who.to_upper(), key, place, 2))
 	game.style.scored.connect(_on_scored)
-	game.style.banked.connect(func(points: int) -> void: _show_trick(tr("STYLE_BANKED") % points))
+	game.style.banked.connect(func(points: int, _tricks: int) -> void:
+		_show_trick(tr("STYLE_BANKED") % (points if game.ride != null else roundi(points * float(game.rules.free_share)))))
+	game.time_won.connect(func(seconds: float) -> void:
+		_won.text = "+%d s" % roundi(seconds)
+		_won_left = 1.6)
 	game.style.lost.connect(func(points: int) -> void:
 		_show_trick(tr("STYLE_LOST") % points)
 		_play("lost"))
@@ -143,6 +155,10 @@ func _layout() -> void:
 	_clock.position = Vector2(middle - 150, safe.y + 30)
 	_goal.size = Vector2(660, 34)
 	_goal.position = Vector2(middle - 330, safe.y + 96)
+	_wish.size = Vector2(660, 30)
+	_wish.position = Vector2(middle - 330, safe.y + 128)
+	_won.size = Vector2(160, 50)
+	_won.position = Vector2(middle + 78, safe.y + 42)
 	_result.size = Vector2(760, 120)
 	_result.position = Vector2(middle - 380, area.y * 0.24)
 	# Right side, under and beside the pause button.
@@ -157,46 +173,66 @@ func _layout() -> void:
 	_trick.position = Vector2(right - 420, safe.y + 150)
 	_bar.size = Vector2(200, 8)
 	_bar.position = Vector2(right - 200, safe.y + 142)
-	_talk.position = Vector2(safe.x, safe.y + (62 if GameSettings.show_stats else 4))
+	_talk.position = Vector2(safe.x, safe.y + (90 if GameSettings.show_stats else 4))
 
 
 func _process(delta: float) -> void:
 	if fares == null:
 		return
 	var ride := fares.ride
+	var second := ceili(fares.time_left) if ride != null else -1
+	if second != _last_second:
+		_last_second = second
+		_clock.text = "%d:%02d" % [maxi(second, 0) / 60, maxi(second, 0) % 60]
+		var hurry := ride != null and fares.time_left < float(fares.rules.hurry_at)
+		if hurry:
+			_play("tick")
+		if hurry != _hurry:
+			# Changing a color makes the label start from zero, so only when it is needed.
+			_hurry = hurry
+			_clock.add_theme_color_override("font_color", UiStyle.PINK if hurry else UiStyle.CREAM)
+	_trick_left -= delta
+	_result_left -= delta
+	_talk_left -= delta
+	_won_left -= delta
+	_won.visible = _won_left > 0.0
+	if _bar.visible:
+		_bar.size.x = 200.0 * clampf(fares.style.left / float(fares.style.rules.combo_time), 0.0, 1.0)
+		_bar.position.x = _combo.position.x + _combo.size.x - _bar.size.x
+	# The rest changes slowly enough for ten times a second.
+	_refresh -= delta
+	if _refresh <= 0.0:
+		_refresh = 0.1
+		_update(ride)
+
+
+func _update(ride: FareGame.Ride) -> void:
 	_clock.visible = ride != null
+	_trick.visible = _trick_left > 0.0
+	_result.visible = _result_left > 0.0
+	if _talk_left <= 0.0:
+		_talk.hide()
 	# The first trips need an explanation.
 	_goal.visible = ride != null or (SaveGame.trips < 2 and _result_left <= 0.0 and not fares.waiting.is_empty())
 	if ride == null:
 		_goal.text = tr("FARE_HINT")
-	if ride != null:
-		var second := ceili(fares.time_left)
-		_clock.text = "%d:%02d" % [second / 60, second % 60]
-		var hurry := fares.time_left < float(fares.rules.hurry_at)
-		_clock.add_theme_color_override("font_color", UiStyle.PINK if hurry else UiStyle.CREAM)
-		if hurry and second != _last_second:
-			_play("tick")
-		_last_second = second
+	else:
 		_goal.text = "%s · %s" % [place_name(ride), distance_text(fares.meters_left)]
+	_wish.visible = ride != null and ride.wish != ""
+	if _wish.visible:
+		var wish := tr("WISH_" + ride.wish.trim_prefix("STYLE_"))
+		_wish.text = "%s  %s" % [wish, tr("WISH_OK") if ride.wish_done >= ride.wish_count else "%d/%d" % [ride.wish_done, ride.wish_count]]
 	# The money counts up.
-	_shown_money = move_toward(_shown_money, SaveGame.money, delta * maxf(absf(SaveGame.money - _shown_money) * 3.0, 20.0))
-	_money.text = "$ %s" % thousands(roundi(_shown_money))
+	if roundi(_shown_money) != SaveGame.money or _money.text == "":
+		_shown_money = move_toward(_shown_money, SaveGame.money, 0.1 * maxf(absf(SaveGame.money - _shown_money) * 3.0, 20.0))
+		_money.text = "$ %s" % thousands(roundi(_shown_money))
 	_streak.visible = fares.streak > 0
 	_streak.text = tr("FARE_STREAK") % fares.streak
 	var style := fares.style
-	_combo.visible = ride != null and style.chain > 0
+	_combo.visible = style.chain > 0
 	_bar.visible = _combo.visible
 	if _combo.visible:
 		_combo.text = "x%d  $%d" % [style.multiplier(), style.pot]
-		_bar.size.x = 200.0 * clampf(style.left / float(style.rules.combo_time), 0.0, 1.0)
-		_bar.position.x = _combo.position.x + _combo.size.x - _bar.size.x
-	_trick_left -= delta
-	_trick.visible = _trick_left > 0.0
-	_result_left -= delta
-	_result.visible = _result_left > 0.0
-	_talk_left -= delta
-	if _talk_left <= 0.0:
-		_talk.hide()
 
 
 func place_name(ride: FareGame.Ride) -> String:
@@ -227,6 +263,8 @@ func _on_scored(kind: String, points: int) -> void:
 func _on_delivered(_ride: FareGame.Ride, pay: Dictionary) -> void:
 	var text := tr("FARE_DONE") % int(pay.total)
 	text += "\n" + tr("FARE_PARTS") % [int(pay.price), int(pay.speed), int(pay.style)]
+	if pay.wish > 0:
+		text += "  " + tr("FARE_WISH_PART") % int(pay.wish)
 	if pay.streak > 0:
 		text += "  " + tr("FARE_STREAK_PART") % int(pay.streak)
 	_show_result(text, UiStyle.YELLOW)

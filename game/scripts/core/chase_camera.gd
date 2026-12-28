@@ -6,13 +6,15 @@ extends Camera3D
 @export var height := 3.5
 @export var look_height := 1.5
 @export var base_fov := 58.0
-@export var speed_fov := 14.0
+@export var speed_fov := 22.0
+@export var boost_fov := 14.0
 
 var target: ArcadeVehicle
 
 var _heading := 0.0
 var _focus := Vector3.ZERO
 var _shake := 0.0
+var _flight := 0.0
 var _ray := PhysicsRayQueryParameters3D.new()
 
 
@@ -21,7 +23,8 @@ func follow(vehicle: ArcadeVehicle) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	top_level = true
 	_ray.collision_mask = ArcadeVehicle.LAYER_WALL
-	vehicle.crashed.connect(func(impact: float) -> void: _shake = clampf(impact * 0.03, 0.1, 0.4))
+	vehicle.crashed.connect(func(impact: float) -> void: _shake = clampf(impact * 0.035, 0.1, 0.55))
+	vehicle.landed.connect(func(air: float) -> void: _shake = maxf(_shake, clampf(air * 0.35, 0.0, 0.45)))
 	snap()
 
 
@@ -52,14 +55,18 @@ func _update(delta: float) -> void:
 
 	var back := Vector3(sin(_heading), 0, cos(_heading))
 	var look := _focus + Vector3.UP * look_height
-	var eye := _focus + back * distance + Vector3.UP * height
+	# Lower and closer when fast. In the air it drops down and looks up at the belly.
+	var fast := clampf(speed / 32.0, 0.0, 1.0)
+	_flight = move_toward(_flight, clampf((target.air_time - 0.2) * 3.0, 0.0, 1.0), delta * 3.0)
+	var eye := _focus + back * (distance - 0.7 * fast + 1.6 * _flight) + Vector3.UP * (height - 0.75 * fast - 1.0 * _flight)
 	_ray.from = look
 	_ray.to = eye
 	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
 	if not hit.is_empty():
 		eye = look.lerp(hit.position, 0.9)
 	_shake = move_toward(_shake, 0.0, delta)
-	if _shake > 0.0:
-		eye += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.5
+	var tremble := maxf(_shake, 0.05 if target.boost else 0.0)
+	if tremble > 0.0:
+		eye += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * tremble * 0.5
 	look_at_from_position(eye, look - back * 2.0)
-	fov = lerpf(fov, base_fov + speed_fov * clampf(speed / 25.0, 0.0, 1.0), 1.0 - exp(-4.0 * delta))
+	fov = lerpf(fov, base_fov + speed_fov * fast * fast + (boost_fov if target.boost else 0.0), 1.0 - exp(-5.0 * delta))

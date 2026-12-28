@@ -7,6 +7,10 @@ signal boarded(ride: Ride)
 ## "pay" has the parts: price, speed, style, streak, total.
 signal delivered(ride: Ride, pay: Dictionary)
 signal gave_up(ride: Ride)
+## A combo gave the passenger patience.
+signal time_won(seconds: float)
+## The passenger asked for something crazy, or got it.
+signal wish_changed
 ## Someone says something. The key is a line of the text file.
 signal said(who: String, key: String, place: String)
 
@@ -33,6 +37,10 @@ class Ride:
 	var time := 0.0
 	var figure: Node3D
 	var marker: Node3D
+	## A dare: which trick, how many times, and how many are done.
+	var wish := ""
+	var wish_count := 0
+	var wish_done := 0
 
 ## The passenger on board, or null.
 var ride: Ride
@@ -68,6 +76,18 @@ var _warned := false
 var _time := 0.0
 ## Figures that hop in or out: [node, from, to or null for the vehicle, time, ends small].
 var _hops: Array = []
+var sonido := Sonido.new()
+var pops := Pops.new()
+var ramps: Ramps
+var _bumped := -10
+var _wall_hit := 0.0
+var _smash_wait := 0.0
+var _was_fast := false
+var _flight_shown := false
+## The passenger who hangs out of the door.
+var _rider: Node3D
+var _lean := 0.0
+var _lean_speed := 0.0
 
 
 func setup(city: CityMap, roads: RoadGraph, vehicle: ArcadeVehicle, camera: Camera3D, traffic: Traffic) -> void:
@@ -77,13 +97,19 @@ func setup(city: CityMap, roads: RoadGraph, vehicle: ArcadeVehicle, camera: Came
 	_camera = camera
 	rules = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
 	style = StyleMeter.new(rules.style)
-	style.banked.connect(func(points: int) -> void:
-		tip += points
-		SaveGame.best_combo = maxi(SaveGame.best_combo, points))
+	style.banked.connect(_on_banked)
 	style.lost.connect(func(_points: int) -> void: _remark("LINE_CRASH"))
 	vehicle.crashed.connect(_on_crash)
 	vehicle.landed.connect(_on_landed)
 	traffic.near_miss.connect(_on_near_miss)
+	traffic.bumped.connect(_on_bumped)
+	vehicle.gearbox.launched.connect(func(quality: float) -> void:
+		if quality == 1.0:
+			_trick("STYLE_LAUNCH", rules.style.launch)
+			pops.pop(_vehicle.global_position + Vector3.UP * 2.0, tr("POP_LAUNCH"), UiStyle.YELLOW))
+	add_child(sonido)
+	sonido.setup(vehicle, rules.sonido)
+	pops.camera = camera
 	_make_arrow()
 	_goal_marker = _make_marker(UiStyle.PINK, UiStyle.YELLOW)
 	_goal_marker.hide()
@@ -93,6 +119,8 @@ func setup(city: CityMap, roads: RoadGraph, vehicle: ArcadeVehicle, camera: Came
 
 
 func _exit_tree() -> void:
+	if not pops.is_inside_tree():
+		pops.free()
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
@@ -103,6 +131,9 @@ func reset() -> void:
 	if ride != null:
 		ride = null
 		streak = 0
+		_drop_rider()
+	sonido.stop()
+	pops.stop()
 	_goal_marker.hide()
 	style.clear()
 	for person in waiting:
@@ -128,6 +159,7 @@ func _physics_process(delta: float) -> void:
 		_look = LOOK_TIME
 		if ride != null:
 			_watch_route()
+	_stunts(delta)
 	if ride != null:
 		_ride(delta)
 	else:
@@ -142,6 +174,8 @@ func _process(delta: float) -> void:
 		return
 	_animate(delta)
 	_turn_arrow(delta)
+	if _rider != null:
+		_move_rider(delta)
 
 
 # People who wait ----------------------------------------------------------------
@@ -178,6 +212,7 @@ func _find_people() -> void:
 	if not _choose_goal(person):
 		return
 	person.kind = rules.passengers[randi() % rules.passengers.size()]
+	_choose_wish(person)
 	_next = person
 	# Measuring the streets takes a moment on a phone, so it does not happen in this frame.
 	_task = WorkerThreadPool.add_task(func() -> void: person.trip = graph.trip_to(Vector2(person.goal.x, person.goal.z)), false, "Fare route")
@@ -319,12 +354,10 @@ func _board(person: Ride) -> void:
 	time_left = person.time
 	meters_left = person.meters
 	tip = 0
-	style.clear()
 	_warned = false
 	_best_left = INF
 	_since_best = 0.0
 	_last_at = _vehicle.global_position
-	_drift_time = 0.0
 	_remark_wait = REMARK_TIME
 	person.marker.queue_free()
 	person.marker = null
@@ -333,6 +366,7 @@ func _board(person: Ride) -> void:
 	_goal_marker.show()
 	_aim = _goal_marker.position
 	_look = 0.0
+	_hang_rider(person.kind)
 	boarded.emit(person)
 	var own := "LINE_HELLO_" + person.kind.to_upper()
 	_say(own if randf() < 0.7 and not Speech.keys(own).is_empty() else "LINE_HELLO")
@@ -343,18 +377,6 @@ func _ride(delta: float) -> void:
 	_remark_wait -= delta
 	_since_best += Vector2(_vehicle.global_position.x - _last_at.x, _vehicle.global_position.z - _last_at.z).length()
 	_last_at = _vehicle.global_position
-	var sliding := _vehicle.is_drifting and _vehicle.grounded_wheels >= 2
-	if sliding:
-		var before := _drift_time
-		_drift_time += delta
-		var every := float(rules.style.drift_every)
-		if floorf(_drift_time / every) > floorf(before / every):
-			style.add("STYLE_DRIFT", rules.style.drift, before < every)
-			if _drift_time > every * 2.0:
-				_remark("LINE_DRIFT")
-	else:
-		_drift_time = 0.0
-	style.tick(delta, sliding)
 	if _is_stopped_at(ride.goal):
 		_deliver()
 	elif time_left <= 0.0:
@@ -385,7 +407,7 @@ func _watch_route() -> void:
 	if left < _best_left:
 		var saved := _best_left - left - _since_best * 1.4 - 15.0
 		if _best_left != INF and saved > float(rules.style.shortcut_from):
-			style.add("STYLE_SHORTCUT", float(rules.style.shortcut) + saved * float(rules.style.shortcut_per_meter))
+			_trick("STYLE_SHORTCUT", float(rules.style.shortcut) + saved * float(rules.style.shortcut_per_meter))
 			_remark("LINE_SHORTCUT")
 		_best_left = left
 		_since_best = 0.0
@@ -397,7 +419,8 @@ func _deliver() -> void:
 	var spare := clampf(time_left / done.time, 0.0, 1.0)
 	streak += 1
 	var pay := {"price": done.price, "speed": roundi(done.price * spare * float(rules.fast_bonus) * 2.0), "style": tip}
-	var sum: int = pay.price + pay.speed + pay.style
+	pay.wish = roundi(done.price * float(rules.wish_pay)) if done.wish != "" and done.wish_done >= done.wish_count else 0
+	var sum: int = pay.price + pay.speed + pay.style + pay.wish
 	var share := minf((streak - 1) * float(rules.streak_bonus), rules.streak_bonus_most)
 	pay.streak = roundi(sum * share)
 	pay.total = sum + pay.streak
@@ -432,6 +455,7 @@ func _end_ride(to: Vector3, turn: float) -> void:
 	add_child(figure)
 	_hops.append([figure, null, to, 0.0])
 	ride = null
+	_drop_rider()
 	_arrow_rest = _time + 2.4
 	_goal_marker.hide()
 	for person in waiting:
@@ -441,25 +465,143 @@ func _end_ride(to: Vector3, turn: float) -> void:
 
 # Style and remarks --------------------------------------------------------------
 
-func _on_near_miss(gap: float) -> void:
+## Everything crazy goes through here: the combo, El Sonido and the dare of the passenger.
+func _trick(kind: String, points: float, grows := true) -> void:
+	style.add(kind, points, grows)
+	sonido.fill(points)
+	if ride != null and ride.wish == kind and ride.wish_done < ride.wish_count:
+		ride.wish_done += 1
+		wish_changed.emit()
+		if ride.wish_done >= ride.wish_count:
+			time_left += float(rules.wish_time)
+			time_won.emit(float(rules.wish_time))
+			_say("LINE_WISH_DONE")
+
+
+func _on_banked(points: int, tricks: int) -> void:
+	SaveGame.best_combo = maxi(SaveGame.best_combo, points)
 	if ride == null:
+		# People on the street throw coins.
+		SaveGame.money += roundi(points * float(rules.free_share))
 		return
+	tip += points
+	if tricks > 1:
+		var more := minf(tricks * float(rules.seconds_per_trick), rules.seconds_most)
+		time_left += more
+		time_won.emit(more)
+
+
+## Tricks that take time: drifts, flights, top speed.
+func _stunts(delta: float) -> void:
+	_wall_hit -= delta
+	_smash_wait -= delta
+	var sliding := _vehicle.is_drifting and _vehicle.grounded_wheels >= 2
+	if sliding:
+		var before := _drift_time
+		_drift_time += delta
+		var every := float(rules.style.drift_every)
+		if floorf(_drift_time / every) > floorf(before / every):
+			_trick("STYLE_DRIFT", rules.style.drift, before < every)
+			if _drift_time > every * 2.0:
+				_remark("LINE_DRIFT")
+	else:
+		_drift_time = 0.0
+	var fast := _vehicle.linear_velocity.length()
+	if fast > 27.8 and not _was_fast:
+		_was_fast = true
+		_trick("STYLE_FAST", rules.style.smash)
+	elif fast < 21.0:
+		_was_fast = false
+	# High in the air: enjoy it.
+	var flying := _vehicle.air_time > 0.28 and _vehicle.global_position.y > 1.7
+	if flying and not _flight_shown:
+		_flight_shown = true
+		pops.slow_motion(0.55)
+		_remark("LINE_FLY")
+	elif _vehicle.air_time <= 0.0:
+		_flight_shown = false
+	style.tick(delta, sliding or _vehicle.air_time > 0.2)
+
+
+func _on_near_miss(gap: float) -> void:
 	# Closer is better.
-	style.add("STYLE_NEAR", float(rules.style.near_miss) * (1.5 if gap < 0.5 else 1.0))
+	_trick("STYLE_NEAR", float(rules.style.near_miss) * (1.5 if gap < 0.5 else 1.0))
 	_remark("LINE_NEAR")
 
 
 func _on_landed(air: float) -> void:
-	if ride != null and air > float(rules.style.jump_air):
-		style.add("STYLE_JUMP", rules.style.jump)
+	if air > float(rules.style.jump_air):
+		_trick("STYLE_JUMP", float(rules.style.jump) + air * float(rules.style.jump_per_second))
+		pops.pop(_vehicle.global_position + Vector3.UP * 2.4, "%.1f s" % air, UiStyle.TEAL.lightened(0.3), 1.2)
+
+
+## Bumping a car is fun, not a crash. It still costs speed.
+func _on_bumped(strength: float, at: Vector3) -> void:
+	_bumped = Engine.get_physics_frames()
+	if strength < 4.0:
+		return
+	pops.pop(at, tr("POP_HIT_%d" % (1 + randi() % 5)), UiStyle.PINK, clampf(strength / 12.0, 0.8, 1.6))
+	_trick("STYLE_HIT", float(rules.style.hit) * (2.0 if sonido.active else 1.0))
+	_remark("LINE_HIT")
+
+
+func on_smashed(_kind: String, at: Vector3) -> void:
+	_trick("STYLE_SMASH", rules.style.smash, _smash_wait <= 0.0)
+	if _smash_wait <= 0.0:
+		pops.pop(at + Vector3.UP, tr("POP_SMASH_%d" % (1 + randi() % 4)), UiStyle.YELLOW, 0.8)
+	_smash_wait = 0.35
 
 
 func _on_crash(impact: float) -> void:
-	if ride != null and impact > float(rules.style.crash):
+	if Engine.get_physics_frames() - _bumped < 3 or sonido.active and impact < 14.0:
+		return
+	if impact > float(rules.style.crash) and _wall_hit <= 0.0:
+		_wall_hit = 0.8
+		pops.pop(_vehicle.global_position + Vector3.UP * 1.6 - _vehicle.global_basis.z * 2.0, tr("POP_CRASH"), UiStyle.CREAM, 1.4)
 		if style.chain > 0:
 			style.crash()
 		else:
 			_remark("LINE_CRASH")
+
+
+# Dares --------------------------------------------------------------------------
+
+func _choose_wish(person: Ride) -> void:
+	if randf() > float(rules.wish_chance):
+		return
+	var wish: Dictionary = rules.wishes[randi() % rules.wishes.size()]
+	if wish.trick == "STYLE_JUMP" and (ramps == null or not ramps.ramps.any(func(r: Ramps.Ramp) -> bool: return r.edge >= 0)):
+		wish = rules.wishes[0]
+	person.wish = wish.trick
+	person.wish_count = int(wish.count)
+
+
+## They ride "de mosca": standing in the open door, holding on with one hand.
+func _hang_rider(kind: String) -> void:
+	_drop_rider()
+	_rider = _make_figure(kind)
+	_rider.scale = Vector3.ONE * 0.92
+	add_child(_rider)
+	_rider.hide()
+
+
+func _drop_rider() -> void:
+	if _rider != null:
+		_rider.queue_free()
+		_rider = null
+
+
+func _move_rider(delta: float) -> void:
+	# The hop into the van comes first.
+	_rider.visible = _hops.is_empty()
+	var force := clampf(_vehicle.slip_speed * 0.09, -0.75, 0.75) - _vehicle.steer_angle * clampf(_vehicle.forward_speed / 25.0, 0.0, 1.0) * 0.35
+	var flying := _vehicle.air_time > 0.15
+	var wanted := -0.38 - force * 0.8 if not flying else -1.15
+	_lean_speed += ((wanted - _lean) * 70.0 - _lean_speed * 6.0) * minf(delta, 0.03)
+	_lean = clampf(_lean + _lean_speed * minf(delta, 0.03), -1.35, 0.05)
+	var pose := _vehicle.get_global_transform_interpolated()
+	var shake := sin(_time * 23.0) * 0.02 * clampf(_vehicle.forward_speed / 15.0, 0.0, 1.0)
+	_rider.global_transform = pose * Transform3D(Basis(Vector3.FORWARD, -_lean + shake) * Basis(Vector3.UP, -0.5 + sin(_time * 1.7) * 0.3), Vector3(0.93, 0.42 + shake, -0.35)).scaled_local(Vector3.ONE * 0.92)
 
 
 ## A passenger does not talk all the time.
