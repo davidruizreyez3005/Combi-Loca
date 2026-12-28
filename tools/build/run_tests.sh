@@ -7,7 +7,13 @@ run_godot --import
 logs="$(mktemp -d)"
 trap 'rm -rf "${logs:?}"' EXIT
 groups=(basics models driving city whole fares barrio story missions crew yard)
-for group in "${groups[@]}"; do
+# One group for each processor. With more, the streets load too late for the test drivers.
+most="$(nproc)"
+# The long ones first.
+for group in yard crew missions fares story barrio whole city driving models basics; do
+	while [ "$(jobs -rp | wc -l)" -ge "$most" ]; do
+		wait -n || true
+	done
 	# A fixed frame time makes the driving tests repeatable and faster than real time.
 	# Each group has its own folder for saved games, so they do not disturb each other.
 	mkdir -p "$logs/home_$group"

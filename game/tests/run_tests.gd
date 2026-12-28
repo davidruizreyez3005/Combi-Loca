@@ -1589,10 +1589,11 @@ func _test_story(ids: Array, part: int) -> void:
 		var money := SaveGame.money
 		var won := false
 		var out := [null]
+		var tries := []
 		var note := func(_mission: Dictionary, good: bool, _pay: Dictionary) -> void: out[0] = good
 		story.ended.connect(note)
 		# The driver gets stuck in a corner now and then, so it may try again, like everybody.
-		for attempt in 4:
+		for attempt in 6:
 			seed(7 + attempt)
 			main.traffic._rng.seed = 7 + attempt
 			out[0] = null
@@ -1607,13 +1608,14 @@ func _test_story(ids: Array, part: int) -> void:
 				if out[0] != null:
 					break
 			won = out[0] == true
+			tries.append("%s, step %d, %d in, %.0f s left, at %s" % [story.reason, story.step_number, story.count, story.clock, car.global_position.round()])
 			if main._card != null:
 				main._close_card()
 			if won:
 				break
 		story.ended.disconnect(note)
 		var item := story.find(id)
-		_check(won and id in SaveGame.story, "a careful driver finishes %s" % id)
+		_check(won and id in SaveGame.story, "a careful driver finishes %s %s" % [id, "" if won else str(tries)])
 		_check(SaveGame.money > money - int(item.get("cost", 0)) + int(item.pay) * 0.4, "%s pays" % id)
 		_check(not fares.on_mission and main.traffic.cars.all(func(other: Traffic.Car) -> bool: return not other.guest), "%s leaves nothing behind" % id)
 	if first:

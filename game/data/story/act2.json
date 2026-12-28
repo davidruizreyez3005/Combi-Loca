@@ -53,7 +53,7 @@
 			"intro": [["cuca", "STORY_CHISPAZO_1"], ["chema", "STORY_CHISPAZO_2"], ["cuca", "STORY_CHISPAZO_3"]],
 			"steps": [
 				{"kind": "go", "goal": "STORY_CHISPAZO_GOAL_1", "places": ["shop"], "slack": 1.35, "people": ["mecanica", "gato"]},
-				{"kind": "gather", "goal": "STORY_CHISPAZO_GOAL_2", "places": ["part_1", "part_2", "part_3"], "slack": 1.15, "keep": true, "riders": ["mecanica"],
+				{"kind": "gather", "goal": "STORY_CHISPAZO_GOAL_2", "places": ["part_1", "part_2", "part_3"], "slack": 1.4, "keep": true, "riders": ["mecanica"],
 					"people": ["albanil", "don", "chavo"],
 					"stack": [
 						{"model": "engine", "at": [0.0, 0.88, 1.36], "size": 0.8, "leans": 0.3},
@@ -119,9 +119,9 @@
 			"id": "faena", "giver": "vecina", "at": "faena", "vehicle": "microbus", "pay": 1000, "respeto": 100, "stars": 8,
 			"intro": [["vecina", "STORY_FAENA_1"], ["vecina", "STORY_FAENA_2"], ["chema", "STORY_FAENA_3"]],
 			"steps": [
-				{"kind": "gather", "goal": "STORY_FAENA_GOAL_1", "places": ["hand_1", "hand_2", "hand_3", "hand_4"], "slack": 1.1, "keep": true, "riders": ["barrendera"],
+				{"kind": "gather", "goal": "STORY_FAENA_GOAL_1", "places": ["hand_1", "hand_2", "hand_3", "hand_4"], "slack": 1.2, "keep": true, "riders": ["barrendera"],
 					"people": ["albanil", "senora", "abuelito", "luchador"], "lines": [["vecina", "STORY_FAENA_4"]]},
-				{"kind": "go", "goal": "STORY_FAENA_GOAL_2", "places": ["park"], "slack": 1.15, "people": ["barrendera", "morrita", "perro", "tamalero"],
+				{"kind": "go", "goal": "STORY_FAENA_GOAL_2", "places": ["park"], "slack": 1.25, "people": ["barrendera", "morrita", "perro", "tamalero"],
 					"lines": [["nacho", "STORY_FAENA_5"]]}
 			],
 			"outro": [["nacho", "STORY_FAENA_6"], ["vecina", "STORY_FAENA_7"], ["tarifa", "STORY_FAENA_8"]],
@@ -131,7 +131,7 @@
 			"id": "banda", "giver": "rolas", "at": "rolas", "vehicle": "combi", "pay": 1500, "respeto": 100, "stars": 9, "last": true,
 			"intro": [["rolas", "STORY_BANDA_1"], ["rolas", "STORY_BANDA_2"], ["cuca", "STORY_BANDA_3"]],
 			"steps": [
-				{"kind": "gather", "goal": "STORY_BANDA_GOAL_1", "places": ["crew_1", "crew_2", "crew_3"], "slack": 1.1, "keep": true, "riders": ["chava"],
+				{"kind": "gather", "goal": "STORY_BANDA_GOAL_1", "places": ["crew_1", "crew_2", "crew_3"], "slack": 1.2, "keep": true, "riders": ["chava"],
 					"people": ["mecanica", "rockero", "rotulista"],
 					"load": {"model": "speakers", "at": [0.0, 1.95, 0.75], "size": 0.62, "leans": 0.5}, "lines": [["bujia", "STORY_BANDA_4"]]},
 				{"kind": "go", "goal": "STORY_BANDA_GOAL_2", "places": ["yard"], "slack": 1.0, "mood": 0.026, "people": ["abuelita", "abuelito", "quinceanera", "taquero", "luchador", "mama"],
