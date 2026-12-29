@@ -861,7 +861,7 @@ func _test_gearbox() -> void:
 func _test_groove(radio: Radio) -> void:
 	for station: Dictionary in Radio.stations():
 		for song: String in station.songs:
-			_check(radio._beats.has(song) and radio._beats[song][0] >= 60 and radio._beats[song][1] in [1, 2, 3], "%s has its beats" % song)
+			_check(radio._beats.has(song) and radio._beats[song][0] >= 60 and int(radio._beats[song][1]) in [1, 2, 3], "%s has its beats" % song)
 	var beat: Array = radio._beats[radio.current_song().get_file().get_basename()]
 	radio._playing_song = true
 	radio._music.play()
