@@ -11,7 +11,10 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 | Gearbox | Shifts by itself with a pause, a clunk and a kick. It coughs at careless starts and rewards a good launch. |
 | Chaos | Plank ramps on wide avenues, things to smash at the curb, and cars that tumble away. Nobody is ever hurt. |
 | El Sonido | The combo fills a boost meter through your sound system. A big combo triggers a *saludo* to your passenger and crew. |
-| Respeto | One reputation value per colonia. It changes prices, the charge of El Sonido and which vehicles you can buy. Some missions need stars. |
+| Respeto | One reputation value per colonia. It changes fares, discounts, the charge of El Sonido, the shortcuts and which vehicles you can buy. Some missions need stars. |
+| Anger | A second value per colonia. Wrecked stalls and barriers raise it, good trips lower it. From 5 on prices rise, from 10 on doors close. Missions do not count. |
+| Workshop | Five parts with three levels. Two belong to a vehicle, three to El Sonido. The speakers grow on the roof. |
+| Shortcuts | 85 real private streets and walkways with a barrier that friends of the colonia may pass. |
 | Missions | Seven in act 1: take someone, keep a cake whole, chase the gas truck, keep the party alive, win passengers from a rival, collect the family, run for papers. Seven in act 2: collect parts, paint signs faster than they turn gray, shake off tow trucks, collect a band, race El Veloz, bring the neighbors to work, and all of it at once. Seven in act 3: build the stage, announce the baile with a loudspeaker, save the generator, carry pozole, push sleeping trucks away, fetch the flags of your colonias, and play the baile. |
 | Living city | Tianguis close real streets on set days, rain floods 14 real zones, topes and potholes reward knowing the route. |
 | Vehicles | Bicitaxi, mototaxi, old compact taxi, combi, microbús. Each is a data file with its own handling. |
@@ -67,7 +70,11 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 - **The baile:** `baile.gd` closes one street and builds the stage, the crowd and the lights there. Routes go around the stage.
   The crowd is one draw call for each kind of person. Night only changes the light colors of the shared materials and lights some windows, so it costs almost nothing.
   The notes follow the position of the song, not the frames, and the game learns how late the sound of a phone is.
-- **Radio:** `radio.gd` plays six stations from `game/data/radio/stations.json`. The songs are played by code from notes, so nothing is borrowed.
+- **Shortcuts:** `shortcuts.py` looks for private streets and walkways that join two public streets, save 110 m or more and have
+  no wall, pole or house in the way. `shortcuts.gd` puts barriers at the closest ones and tells the arrow when one is worth it.
+- **Planes:** `planes.gd` flies one plane at a time along the landing line of the airport. The camera sees only 320 m, so a far plane is
+  drawn closer and smaller, which looks the same. They are 2.2 times too large, or a phone would hardly show them.
+- **Radio:** `radio.gd` plays seven stations from `game/data/radio/stations.json`. The songs are played by code from notes, so nothing is borrowed.
 - **Data files:** vehicles, fares, missions and text live in `game/data/`, so tuning does not need code changes.
 
 ## Folders

@@ -373,6 +373,17 @@ def thunder():
     return (looped_noise(length, 28, 150) + 0.35 * looped_noise(length, 150, 520)) * roll
 
 
+def plane():
+    """A jet that lands: a wide roar, a thin whistle of the engines, and a slow wobble in the air."""
+    length = 5.0
+    t = seconds(length)
+    wobble = 1 + 0.22 * np.sin(2 * np.pi * 0.6 * t) + 0.12 * np.sin(2 * np.pi * 1.4 * t + 2)
+    out = looped_noise(length, 60, 420) * wobble + 0.55 * looped_noise(length, 420, 2600) * (2 - wobble)
+    for f, loud in ((1240, 0.05), (1246, 0.05), (2480, 0.025)):
+        out += loud * np.sin(2 * np.pi * f * t)
+    return out
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for name, rate in (("low", 40), ("mid", 88), ("high", 168)):
@@ -408,3 +419,4 @@ if __name__ == "__main__":
     save("wade_loop", wade(), 0.6)
     save("splash", splash(), 0.7)
     save("thunder", thunder(), 0.8)
+    save("plane_loop", plane(), 0.7)

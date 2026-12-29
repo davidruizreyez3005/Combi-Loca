@@ -128,6 +128,16 @@ static func party() -> ShaderMaterial:
 	return _toon("party", 0.3)
 
 
+## Planes are far away, but no fog hides them.
+static func sky_things() -> ShaderMaterial:
+	var material := _toon("sky_things", 0.6)
+	material.set_shader_parameter("fog_start", 250.0)
+	material.set_shader_parameter("fog_end", 900.0)
+	# One sees them from below, where the sun does not shine.
+	material.set_shader_parameter("shade_tint", Color("d9b6c6"))
+	return material
+
+
 ## Between the afternoon and the night. Only colors of the materials that everything shares, so it
 ## costs nothing.
 static func set_night(amount: float) -> void:

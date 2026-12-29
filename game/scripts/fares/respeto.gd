@@ -1,11 +1,16 @@
 class_name Respeto
 extends Node
 ## What every colonia thinks of the player. Trips, dares and tricks earn points there, and
-## points become stars. Stars pay: better fares, more bass, and new vehicles in the garage.
+## points become stars. Stars pay: better fares, more bass, discounts, shortcuts and new vehicles.
+## Who wrecks things makes the colonia angry: first the prices rise, then the doors close.
 
 signal entered(colonia: int)
 signal gained(colonia: int, points: int)
 signal ranked(colonia: int, rank: int)
+## The colonia is upset now, or has closed its doors, or is friendly again.
+signal mood_changed(colonia: int, mood: Mood)
+
+enum Mood { FRIENDLY, UPSET, CLOSED }
 
 const DATA_PATH := "res://data/respeto/respeto.json"
 const TITLES := ["RESPETO_0", "RESPETO_1", "RESPETO_2", "RESPETO_3", "RESPETO_4"]
@@ -96,9 +101,56 @@ func gain(colonia: int, amount: float) -> void:
 		ranked.emit(colonia, rank(colonia))
 
 
-## A factor: 0.08 more for each star.
-func pay_share(colonia: int) -> float:
-	return rank(colonia) * float(rules.pay_per_rank)
+func anger(colonia: int) -> int:
+	return int(SaveGame.anger.get(colonias.all[colonia].id, 0)) if colonia >= 0 else 0
+
+
+func mood(colonia: int) -> Mood:
+	var now := anger(colonia)
+	if now >= int(rules.anger.closed):
+		return Mood.CLOSED
+	return Mood.UPSET if now >= int(rules.anger.upset) else Mood.FRIENDLY
+
+
+## Something was broken here.
+func offend(colonia: int, amount: float) -> void:
+	_set_anger(colonia, anger(colonia) + roundi(amount))
+
+
+## Somebody from here got home in time.
+func calm(colonia: int) -> void:
+	_set_anger(colonia, anger(colonia) - int(rules.anger.calm))
+
+
+func _set_anger(colonia: int, amount: int) -> void:
+	if colonia < 0:
+		return
+	var before := mood(colonia)
+	SaveGame.anger[colonias.all[colonia].id] = clampi(amount, 0, int(rules.anger.most))
+	if amount <= 0:
+		SaveGame.anger.erase(colonias.all[colonia].id)
+	if mood(colonia) != before:
+		mood_changed.emit(colonia, mood(colonia))
+
+
+## How many good trips until the doors open again.
+func trips_to_open(colonia: int) -> int:
+	return maxi(ceili(float(anger(colonia) - int(rules.anger.closed) + 1) / float(rules.anger.calm)), 0)
+
+
+## Factor for fares: 0.08 more for each star, and less when they are angry.
+func pay_factor(colonia: int) -> float:
+	return (1.0 + rank(colonia) * float(rules.pay_per_rank)) * (float(rules.anger.fare) if mood(colonia) != Mood.FRIENDLY else 1.0)
+
+
+## Factor for what the player buys here: a discount for each star, and more when they are angry.
+func price_factor(colonia: int) -> float:
+	return (1.0 - rank(colonia) * float(rules.discount_per_rank)) * (float(rules.anger.price) if mood(colonia) != Mood.FRIENDLY else 1.0)
+
+
+## The neighbors let the player use their streets.
+func opens_shortcuts(colonia: int) -> bool:
+	return rank(colonia) >= int(rules.shortcut_rank) and mood(colonia) != Mood.CLOSED
 
 
 func charge_share() -> float:

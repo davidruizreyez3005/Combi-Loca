@@ -847,3 +847,103 @@ TIP_STORY,"La estrella rosa del mapa es la historia. Don Chema te espera en Pant
 TIP_GARAGE,"Ya te alcanza para otro vehículo. Échale un ojo al Garaje, en la pausa.","You can afford another vehicle. Take a look at the Garage, in the pause menu."
 TIP_MAP,"En el mapa están los tianguis de hoy y las postales que te faltan.","The map shows today's street markets and the postcards you still need."
 TIP_WATER,"Las calles azules del mapa están inundadas. Rodéalas, o písale y salpica.","The blue streets on the map are flooded. Go around them, or step on it and make a splash."
+RADIO_FUELLE,La del Fuelle 97 · Don Chuy Botines,La del Fuelle 97 · Don Chuy Botines
+RADIO_FUELLE_KIND,"Norteñas, redovas y corridos de trabajo","Norteño, redovas and working people's corridos"
+RADIO_FUELLE_LINE_1,"Muy buenas, raza. Esta es La del Fuelle, y yo soy Don Chuy. Limpien sus botas, que hay baile.","Good day, folks. This is La del Fuelle, and I'm Don Chuy. Shine your boots, there's a dance."
+RADIO_FUELLE_LINE_2,"Dicen que la norteña es del norte. El norte de Neza también es norte, ¿o no?","They say norteño comes from the north. North Neza is north too, isn't it?"
+RADIO_FUELLE_LINE_3,"Mi compadre cruzó el Bordo en bicitaxi y ya se siente vaquero. Déjenlo, trae sombrero.","My buddy crossed the Bordo in a bike taxi and now he feels like a cowboy. Let him be, he has the hat."
+RADIO_FUELLE_LINE_4,"Saludos a los que llegaron de Zacatecas, de San Luis, de Oaxaca y de la vuelta. Aquí todos son de aquí.","Greetings to those who came from Zacatecas, San Luis, Oaxaca and around the corner. Here everybody is from here."
+RADIO_FUELLE_LINE_5,El acordeón se toca con las dos manos y se llora con los dos ojos.,You play the accordion with both hands and you cry with both eyes.
+RADIO_FUELLE_LINE_6,"Se vende caballo. Bueno, es una moto. Bueno, es media moto. Informes aquí.","Horse for sale. Well, it's a motorbike. Well, it's half a motorbike. Ask here."
+RADIO_FUELLE_LINE_7,Al que me pidió corridos de malosos: aquí nomás tocamos corridos de gente que madruga.,To whoever asked for corridos about bad guys: here we only play corridos about people who get up early.
+RADIO_FUELLE_LINE_8,El tololoche no cabe en la combi. Ya probamos. O va el tololoche o van los pasajeros.,The double bass doesn't fit in the van. We tried. It's either the bass or the passengers.
+RADIO_FUELLE_SONG_1,"Para las que fueron a pedirla: ""El Corrido del Agua"", con Los Hermanos Tezontle.","For the women who went to demand it: ""El Corrido del Agua"" by Los Hermanos Tezontle."
+RADIO_FUELLE_SONG_2,"Puro fuelle, sin palabras y sin permiso: ""Redova del Bordo"", del Dueto Polvo y Paja.","All accordion, no words and no permission: ""Redova del Bordo"" by Dueto Polvo y Paja."
+RADIO_FUELLE_SONG_3,"Levántense a bailar: ""Me Traje el Acordeón"", del Conjunto Recién Llegados.","Get up and dance: ""Me Traje el Acordeón"" by Conjunto Recién Llegados."
+DJ_SENORA,"¡Un saludo para la señora, que trae el mandado y el estilo!",A shout-out to the lady with the groceries and the style!
+DJ_ABUELITA,"¡Saludote a la abuelita, que no se agarró ni del tubo!",Big shout-out to the granny who didn't even hold the rail!
+DJ_DON,"¡Un saludo para el don, que ya soltó el periódico!",A shout-out to the gentleman who dropped his newspaper!
+DJ_CHAVO,"¡Para el chavo que va tarde, pero va con música!","For the kid who's late, but late with music!"
+DJ_CHAVA,¡Un saludo a la chava que se sabe todas las cumbias!,A shout-out to the girl who knows every cumbia!
+DJ_MORRITA,"¡Y para la morrita, que grita más fuerte que mis bafles!",And for the little girl who screams louder than my speakers!
+DJ_QUINCEANERA,"¡Que pase la quinceañera, pero bien agarrada!","Make way for the birthday girl, and hold on tight!"
+DJ_SONIDERO,"¡De sonidero a sonidero: saludos, colega!","From one DJ to another: greetings, colleague!"
+DJ_TAMALERO,"¡Saludos al tamalero, que no tiró ni un tamal!","Greetings to the tamale man, who didn't drop a single one!"
+DJ_POLICIA,"¡Saludos al oficial, que también sabe bailar!","Greetings to the officer, who can dance too!"
+DJ_ESTUDIANTE,"¡Para la estudiante: diez en física, que la calle voló!","For the student: straight A in physics, we were flying!"
+DJ_SKATER,"¡Para el skater, que hoy derrapó sentado!","For the skater, who did his sliding sitting down today!"
+DJ_BARRENDERA,¡Respeto para la que deja la calle brillando!,Respect to the woman who leaves the street shining!
+DJ_ALBANIL,"¡Un saludo al maistro, que levantó media colonia!",A shout-out to the builder who put up half the colonia!
+DJ_ENFERMERA,"¡Para la enfermera, que hoy le subió el pulso!","For the nurse, whose own pulse went up today!"
+DJ_TAQUERO,¡Con todo y con copia: saludos al taquero!,"With everything, and a double tortilla: greetings to the taco man!"
+DJ_GLOBERO,"¡Agarre bien sus globos, jefe, que esto despega!","Hold on to your balloons, boss, we're taking off!"
+DJ_LUCHADOR,¡A dos de tres derrapes: saludos al luchador!,Best two out of three drifts: greetings to the wrestler!
+DJ_ABUELITO,"¡Saludos al abuelito, que pidió otra vuelta!","Greetings to grandpa, who asked for another lap!"
+DJ_MARIACHI,"¡Para el mariachi, que hoy le tocó cumbia!","For the mariachi, who gets cumbia today!"
+DJ_REPARTIDOR,"¡Saludos al repartidor, que hoy lo llevan a él!","Greetings to the delivery guy, today he gets delivered!"
+DJ_MAMA,"¡Y para la jefecita, que no suelta al chamaco!","And for mom, who never lets go of the kid!"
+DJ_CREW_1,"¡Un saludo para Doña Cuca, la mera jefa de la ruta!","A shout-out to Doña Cuca, the real boss of the route!"
+DJ_CREW_2,"¡Saludos a la Chispa, que maneja como baila!","Greetings to Chispa, who drives the way she dances!"
+DJ_CREW_3,"¡Esto se oye hasta el Bordo, señores!",They can hear this all the way to the Bordo!
+DJ_CREW_4,¡Un saludo para toda la cuadra que salió a la banqueta!,A shout-out to the whole block out on the sidewalk!
+DJ_CREW_5,"¡Súbele, súbele, que hoy la calle es pista!","Turn it up, turn it up, today the street is the dance floor!"
+DJ_CREW_6,"¡Desde Neza, para el mundo, y de regreso!","From Neza, to the world, and back again!"
+MENU_CREDITS,Créditos y licencias,Credits and licenses
+GARAGE_WORKSHOP,Taller,Workshop
+WORKSHOP_TITLE,El taller,The workshop
+WORKSHOP_FULL,Al tope,Maxed out
+WORKSHOP_PLAIN,Estás en %s. Con estrellas de respeto te hacen descuento.,You are in %s. Stars of respect get you a discount.
+WORKSHOP_DISCOUNT,En %s ya te conocen: %d %% de descuento.,They know you in %s: %d %% off.
+WORKSHOP_UPSET,En %s andan sentidos por los destrozos: todo cuesta %d %% más.,%s is upset about the mess you made: everything costs %d %% more.
+WORKSHOP_CLOSED,"En %s te cerraron la cortina. Lleva bien a %d pasajeros de aquí, o busca taller en otra colonia.","%s has closed its shutters on you. Bring %d passengers from here home in time, or find a workshop in another colonia."
+WORKSHOP_MOTOR,Motor,Engine
+WORKSHOP_MOTOR_ABOUT,Afinación con cariño: más arranque y más velocidad.,A tune-up with love: quicker off the line and faster.
+WORKSHOP_CADENA,Cadena y piñón,Chain and sprocket
+WORKSHOP_CADENA_ABOUT,Aceite del bueno y piernas de campeón: más arranque y más velocidad.,Good oil and champion legs: quicker off the line and faster.
+WORKSHOP_LLANTAS,Llantas y frenos,Tires and brakes
+WORKSHOP_LLANTAS_ABOUT,"Seminuevas, pero con dibujo: frena antes y da vueltas más cerradas.","Nearly new, with real tread: it stops sooner and turns tighter."
+WORKSHOP_BAFLES,Bafles,Speakers
+WORKSHOP_BAFLES_ABOUT,"Más bafles en el techo: El Sonido dura más. Se ven, y se oyen hasta el Bordo.","More speakers on the roof: El Sonido lasts longer. You see them, and hear them all the way to the Bordo."
+WORKSHOP_AMPLIFICADOR,Amplificador,Amplifier
+WORKSHOP_AMPLIFICADOR_ABOUT,Más watts: El Sonido empuja con más fuerza y corre más.,More watts: El Sonido kicks harder and goes faster.
+WORKSHOP_CONSOLA,Consola del Rolas,El Rolas's mixer
+WORKSHOP_CONSOLA_ABOUT,"El Sonido carga más rápido, y El Rolas manda más saludos.","El Sonido charges faster, and El Rolas sends more shout-outs."
+SHORTCUT_SIGN,ATAJO,SHORTCUT
+SHORTCUT_CLOSED_SIGN,SOLO VECINOS,NEIGHBORS ONLY
+SHORTCUT_CLOSED,Paso de vecinos,Neighbors' passage
+SHORTCUT_CLOSED_HINT,Con dos estrellas en %s te suben la pluma,With two stars in %s they raise the barrier for you
+SHORTCUT_ANGRY_HINT,En %s siguen enojados. Haz viajes por aquí.,%s is still angry. Drive some passengers around here.
+SHORTCUT_NOW,¡Por aquí hay atajo!,There's a shortcut!
+SHORTCUT_NOW_HINT,Los vecinos te dejan pasar. Sigue la flecha.,The neighbors let you through. Follow the arrow.
+SHORTCUT_OPENED,¡Ya eres de confianza!,They trust you now!
+SHORTCUT_OPENED_HINT,En %s te abren sus atajos: %d. Están en el mapa.,%s opens its shortcuts for you: %d. They are on the map.
+MOOD_0,%s ya te perdonó,%s has forgiven you
+MOOD_0_HINT,Precios normales y puertas abiertas,Normal prices and open doors
+MOOD_1,%s anda sentida contigo,%s is upset with you
+MOOD_1_HINT,Suben los precios y baja el pasaje,Prices go up and fares go down
+MOOD_2,%s te cerró las puertas,%s has closed its doors on you
+MOOD_2_HINT,"Ni taller ni atajos, hasta que lleves bien a su gente",No workshop and no shortcuts until you take good care of its people
+POP_BARRIER_1,¡La pluma!,The barrier!
+POP_BARRIER_2,¡Era nueva!,It was new!
+POP_BARRIER_3,¡Nomás tocara!,Just knock!
+TIP_WORKSHOP,"Ya traes para mejorar tu Sonido. En la pausa: Garaje, y luego Taller.","You have enough to improve your Sonido. In the pause menu: Garage, then Workshop."
+CREDITS_GAME,El juego,The game
+CREDITS_GAME_TEXT,"Un juego hecho para Neza y su gente. Los personajes, las canciones, los murales y los negocios son inventados. Las calles son de verdad.","A game made for Neza and its people. The characters, songs, murals and businesses are invented. The streets are real."
+CREDITS_MAP,El mapa,The map
+CREDITS_MAP_TEXT,© OpenStreetMap contributors. Los datos del mapa están bajo la Open Database License: openstreetmap.org/copyright,© OpenStreetMap contributors. The map data is under the Open Database License: openstreetmap.org/copyright
+CREDITS_INEGI,Las colonias,The colonias
+CREDITS_INEGI_TEXT,"Fuente: INEGI, Directorio Estadístico Nacional de Unidades Económicas (DENUE) 11/2026. El cálculo es nuestro: INEGI no lo hizo ni lo aprobó.","Source: INEGI, Directorio Estadístico Nacional de Unidades Económicas (DENUE) 11/2026. The calculation is ours: INEGI did not make or approve it."
+CREDITS_CITY,Tianguis e inundaciones,Street markets and floods
+CREDITS_CITY_TEXT,Días y calles de los tianguis: H. Ayuntamiento de Nezahualcóyotl. Zonas de inundación: Atlas de Riesgo de Nezahualcóyotl 2023.,Days and streets of the markets: Ayuntamiento of Nezahualcóyotl. Flood zones: Atlas de Riesgo de Nezahualcóyotl 2023.
+CREDITS_MUSIC,La música,The music
+CREDITS_MUSIC_TEXT,"Toda la música es original. Los instrumentos son del banco de sonidos FluidR3 GM, © 2000-2002, 2008 Frank Wen, licencia MIT.","All the music is original. The instruments are from the FluidR3 GM sound font, © 2000-2002, 2008 Frank Wen, MIT license."
+CREDITS_VOICES,Las voces,The voices
+CREDITS_VOICES_TEXT,"Son voces de computadora: Kokoro-82M, de hexgrad (Apache License 2.0), y Piper con la voz es_MX-ald, de grabaciones de dominio público. Aquí va a ir el nombre de quien nos preste la suya.","They are computer voices: Kokoro-82M by hexgrad (Apache License 2.0), and Piper with the voice es_MX-ald, from recordings in the public domain. The names of the people who lend us theirs will go here."
+CREDITS_FONTS,Las letras,The lettering
+CREDITS_FONTS_TEXT,"Lilita One, Lobster, Bangers, Chango y Open Sans, con la SIL Open Font License 1.1.","Lilita One, Lobster, Bangers, Chango and Open Sans, under the SIL Open Font License 1.1."
+CREDITS_PARODY,Los letreros,The signs
+CREDITS_PARODY_TEXT,"Los negocios son parodias o inventos. No tenemos relación con ninguna marca, ni con el municipio.","The businesses are parodies or inventions. We have no connection with any brand, or with the municipality."
+CREDITS_THANKS,Gracias,Thank you
+CREDITS_THANKS_TEXT,"A quienes levantaron esta ciudad donde había un lago seco, y a quienes la mueven todos los días.","To those who built this city where there was a dry lake, and to those who keep it moving every day."
+CREDITS_GODOT_TEXT,"Este juego usa Godot Engine, con esta licencia:","This game uses Godot Engine, available under this license:"
+CREDITS_PARTS,Partes de Godot hechas por otras personas,Parts of Godot made by other people

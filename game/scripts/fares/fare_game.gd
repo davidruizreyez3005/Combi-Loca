@@ -100,6 +100,10 @@ var _wall_hit := 0.0
 var _smash_wait := 0.0
 var _was_fast := false
 var _flight_shown := false
+## The arrow shows the way through a closed street.
+signal knows_shortcut
+var shortcuts: Shortcuts
+var _on_shortcut := false
 ## The passenger who hangs out of the door.
 var _rider: Node3D
 var _lean := 0.0
@@ -124,7 +128,7 @@ func setup(city: CityMap, roads: RoadGraph, vehicle: ArcadeVehicle, camera: Came
 			_trick("STYLE_LAUNCH", rules.style.launch)
 			pops.pop(_vehicle.global_position + Vector3.UP * 2.0, tr("POP_LAUNCH"), UiStyle.YELLOW))
 	add_child(sonido)
-	sonido.setup(vehicle, rules.sonido)
+	sonido.setup(vehicle, Workshop.improved(rules.sonido, "sonido"))
 	pops.camera = camera
 	_make_arrow()
 	_goal_marker = _make_marker(UiStyle.PINK, UiStyle.YELLOW)
@@ -232,6 +236,7 @@ func _start_course() -> void:
 	_since_best = 0.0
 	_last_at = _vehicle.global_position
 	_aim = _goal_marker.position
+	_on_shortcut = false
 	_look = 0.0
 
 
@@ -439,7 +444,7 @@ func _accept(person: Ride) -> void:
 	person.meters = graph.remaining(person.trip, spot)
 	if person.meters > trip_range().y * 2.6 or person.meters < 150.0:
 		return
-	var share := _vehicle.spec.pay * (1.0 + (respeto.pay_share(respeto.at(person.stop)) if respeto != null else 0.0))
+	var share := _vehicle.spec.pay * (respeto.pay_factor(respeto.at(person.stop)) if respeto != null else 1.0)
 	var raining := rain != null and rain.fall > 0.5
 	if raining:
 		share *= float(rules.rain_pay)
@@ -533,8 +538,14 @@ func _ride(delta: float) -> void:
 func _watch_route() -> void:
 	var at := Vector2(_vehicle.global_position.x, _vehicle.global_position.z)
 	var spot := graph.nearest(at)
+	var through: Variant = null
+	if shortcuts != null:
+		through = shortcuts.guide(course().trip, graph.remaining(course().trip, spot) if spot.edge >= 0 else INF, at)
+		if through != null and not _on_shortcut:
+			knows_shortcut.emit()
+		_on_shortcut = through != null
 	if spot.edge < 0:
-		_aim = _goal_marker.position
+		_aim = through if through != null else _goal_marker.position
 		return
 	var left := graph.remaining(course().trip, spot)
 	if left == INF:
@@ -545,7 +556,7 @@ func _watch_route() -> void:
 		_aim = _goal_marker.position
 	else:
 		var ahead := graph.ahead_on_route(course().trip, spot, 38.0)
-		_aim = Vector3(ahead.x, 0, ahead.y)
+		_aim = through if through != null else Vector3(ahead.x, 0, ahead.y)
 	# The rules of the road said it was farther than what was driven: a shortcut.
 	if left < _best_left:
 		var saved := _best_left - left - _since_best * 1.4 - 15.0
@@ -586,6 +597,9 @@ func _earn_respeto(done: Ride, spare: float, wished: bool) -> void:
 	if respeto == null:
 		return
 	respeto.gain(respeto.at(done.stop), respeto.rules.fare_from)
+	respeto.calm(respeto.at(done.stop))
+	if respeto.at(done.goal) != respeto.at(done.stop):
+		respeto.calm(respeto.at(done.goal))
 	respeto.gain(respeto.at(done.goal), float(respeto.rules.fare_to) + (float(respeto.rules.wish) if wished else 0.0)
 			+ (float(respeto.rules.fast) if spare > 0.35 else 0.0))
 
@@ -718,6 +732,17 @@ func on_wrecked(at: Vector3) -> void:
 	_smash_wait = 0.35
 	if respeto != null:
 		respeto.gain(respeto.here, respeto.rules.stall)
+		if not on_mission:
+			respeto.offend(respeto.here, respeto.rules.anger.stall)
+
+
+## The barrier of a closed street. It works, but it is not the way to make friends.
+func on_barrier(at: Vector3) -> void:
+	_trick("STYLE_SMASH", rules.style.smash)
+	pops.pop(at, tr("POP_BARRIER_%d" % (1 + randi() % 3)), UiStyle.PINK, 1.1)
+	if respeto != null and not on_mission:
+		respeto.gain(respeto.at(at), respeto.rules.barrier)
+		respeto.offend(respeto.at(at), respeto.rules.anger.barrier)
 
 
 ## A wave to both sides. People on the sidewalk do not like that part.

@@ -11,6 +11,7 @@ signal models_pressed
 signal city_map_pressed
 signal test_pressed
 signal garage_pressed
+signal credits_pressed
 signal day_pressed
 signal story_pressed
 
@@ -86,7 +87,9 @@ func _ready() -> void:
 	var last := HBoxContainer.new()
 	last.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(last)
+	last.add_theme_constant_override("separation", 18)
 	_add(last, "test", UiStyle.INK.lightened(0.15), test_pressed.emit)
+	_add(last, "credits", UiStyle.INK.lightened(0.15), credits_pressed.emit)
 	_record = UiStyle.label(22, UiStyle.YELLOW)
 	_record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_record)
@@ -124,6 +127,7 @@ func apply_settings() -> void:
 		"city_map": tr("MENU_CITY_MAP"),
 		"test": tr("MENU_TEST"),
 		"garage": tr("MENU_GARAGE"),
+		"credits": tr("MENU_CREDITS"),
 		"story": story_text.call(),
 		"day": tr("MENU_DAY") % tr(Calendar.name_key()),
 		"weather": tr("MENU_WEATHER") % tr(["WEATHER_SOMETIMES", "WEATHER_RAIN", "WEATHER_DRY"][GameSettings.weather]),

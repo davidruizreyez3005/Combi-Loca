@@ -12,6 +12,10 @@ static var best_combo := 0
 static var best_streak := 0
 ## Points of respeto for each colonia, by its id.
 static var respeto := {}
+## How angry each colonia is, by its id. What is not here is not angry.
+static var anger := {}
+## Parts from the workshop: the level by "bafles" or "motor:combi".
+static var upgrades := {}
 static var garage: Array = ["bicitaxi", "combi"]
 static var vehicle := "combi"
 ## Landmarks that the player has visited.
@@ -31,12 +35,9 @@ static func load_file(path := PATH) -> void:
 	best_trip = _read(file, "best_trip", best_trip)
 	best_combo = _read(file, "best_combo", best_combo)
 	best_streak = _read(file, "best_streak", best_streak)
-	var known: Variant = file.get_value("barrio", "respeto", {})
-	respeto = {}
-	if known is Dictionary:
-		for id: Variant in known:
-			if id is String and (known[id] is int or known[id] is float):
-				respeto[id] = maxi(int(known[id]), 0)
+	respeto = _numbers(file, "respeto")
+	anger = _numbers(file, "anger")
+	upgrades = _numbers(file, "upgrades")
 	garage = ["bicitaxi", "combi"]
 	for id: Variant in _list(file, "garage"):
 		if id in VehicleSpec.IDS and not id in garage:
@@ -47,6 +48,17 @@ static func load_file(path := PATH) -> void:
 	postcards = _list(file, "postcards")
 	story = _list(file, "story")
 	tips = _list(file, "tips")
+
+
+## Whole numbers by name.
+static func _numbers(file: ConfigFile, field: String) -> Dictionary:
+	var out := {}
+	var found: Variant = file.get_value("barrio", field, {})
+	if found is Dictionary:
+		for id: Variant in found:
+			if id is String and (found[id] is int or found[id] is float):
+				out[id] = maxi(int(found[id]), 0)
+	return out
 
 
 static func _list(file: ConfigFile, field: String) -> Array:
@@ -60,6 +72,8 @@ static func save_file(path := PATH) -> void:
 		file.set_value("partida", field, {"money": money, "trips": trips, "best_trip": best_trip,
 				"best_combo": best_combo, "best_streak": best_streak}[field])
 	file.set_value("barrio", "respeto", respeto)
+	file.set_value("barrio", "anger", anger)
+	file.set_value("barrio", "upgrades", upgrades)
 	file.set_value("barrio", "garage", garage)
 	file.set_value("barrio", "vehicle", vehicle)
 	file.set_value("barrio", "postcards", postcards)

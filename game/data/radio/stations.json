@@ -30,6 +30,11 @@
 			"id": "comadre",
 			"jingle": "jingle_comadre",
 			"songs": ["lamina", "aguacero", "carta"]
+		},
+		{
+			"id": "fuelle",
+			"jingle": "jingle_fuelle",
+			"songs": ["agua", "redova", "acordeon"]
 		}
 	]
 }

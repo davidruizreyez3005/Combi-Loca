@@ -58,22 +58,24 @@ static func whole(id: String, simple := false, paint := Color.TRANSPARENT) -> Me
 
 ## What the player drives: the body, somebody at the handlebars when one can see them, and the
 ## speakers of El Sonido.
-static func player_body(id: String) -> MeshBuilder:
+static func player_body(id: String, speakers := 0) -> MeshBuilder:
 	var mesh := body(id)
 	match id:
 		"bicitaxi":
 			_driver(mesh, Vector3(0, 1.03, 0.0), Vector3(0.3, 1.08, -0.6), Vector3(0.12, 0.46, -0.27), TEAL)
-			_speakers(mesh, Vector3(0, 1.93, 0.62), 0.62)
+			_speakers(mesh, Vector3(0, 1.93, 0.62), 0.62, speakers)
 		"mototaxi":
 			_driver(mesh, Vector3(0, 0.76, 0.02), Vector3(0.4, 1.09, -0.55), Vector3(0.24, 0.42, -0.3), RED)
-			_speakers(mesh, Vector3(0, 1.96, 0.75), 0.74)
-		"taxi": _speakers(mesh, Vector3(0, 1.44, 0.52), 0.72)
-		"microbus": _speakers(mesh, Vector3(0, 2.74, 2.0), 1.15)
+			_speakers(mesh, Vector3(0, 1.96, 0.75), 0.74, speakers)
+		"taxi": _speakers(mesh, Vector3(0, 1.44, 0.52), 0.72, speakers)
+		"microbus": _speakers(mesh, Vector3(0, 2.74, 2.0), 1.15, speakers)
+		# Its two boxes are part of the model.
+		"combi": _more_speakers(mesh, Vector3(0, 2.1, 1.12), 1.0, speakers)
 	return mesh
 
 
 ## Four boxes would hide the road, so there are always two, facing back.
-static func _speakers(mesh: MeshBuilder, at: Vector3, size: float) -> void:
+static func _speakers(mesh: MeshBuilder, at: Vector3, size: float, level: int) -> void:
 	mesh.box(at + Vector3(0, 0.03, 0) * size, Vector3(1.4, 0.08, 0.7) * size, DARK, true)
 	for side: float in [-1.0, 1.0]:
 		var center := at + Vector3(side * 0.36, 0.37, 0) * size
@@ -81,6 +83,29 @@ static func _speakers(mesh: MeshBuilder, at: Vector3, size: float) -> void:
 		var cone := center + Vector3(0, -0.05, 0.31) * size
 		mesh.cylinder(cone, cone + Vector3(0, 0, 0.03), 0.2 * size, 12, DARK)
 		mesh.cylinder(cone, cone + Vector3(0, 0, 0.06), 0.09 * size, 8, CREAM)
+	_more_speakers(mesh, at, size, level)
+
+
+## What the workshop adds. It grows to the sides and to the back, so the road stays visible:
+## first horns, then a deep bass between the boxes, and at last a row of colored lamps.
+static func _more_speakers(mesh: MeshBuilder, at: Vector3, size: float, level: int) -> void:
+	for side: float in [-1.0, 1.0]:
+		if level >= 1:
+			var horn := at + Vector3(side * 0.86, 0.33, 0.0) * size
+			mesh.box(horn, Vector3(0.32, 0.5, 0.5) * size, TEAL, true)
+			for up: float in [-0.12, 0.12]:
+				mesh.cylinder(horn + Vector3(0, up, 0.25) * size, horn + Vector3(0, up, 0.36) * size, 0.05 * size, 8, DARK, 0.11 * size, CREAM)
+		if level >= 3:
+			for i in 4:
+				var lamp := at + Vector3(side * (0.14 + i * 0.27), 0.73, 0.2) * size
+				mesh.ball(lamp, Vector3.ONE * 0.13 * size, [YELLOW, PINK, TEAL, CREAM][i], 6, 4, false)
+	if level >= 2:
+		var deep := at + Vector3(0, 0.26, 0.48) * size
+		mesh.box(deep, Vector3(0.92, 0.5, 0.34) * size, DARK, true)
+		mesh.cylinder(deep + Vector3(0, 0, 0.17) * size, deep + Vector3(0, 0, 0.21) * size, 0.22 * size, 12, YELLOW)
+		mesh.cylinder(deep + Vector3(0, 0, 0.21) * size, deep + Vector3(0, 0, 0.25) * size, 0.12 * size, 10, PINK)
+	if level >= 3:
+		mesh.box(at + Vector3(0, 0.69, 0.2) * size, Vector3(2.06, 0.05, 0.12) * size, DARK)
 
 
 ## Somebody who sits, with the hands and the feet where the vehicle needs them. The points are

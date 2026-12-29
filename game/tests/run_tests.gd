@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless test runner. Groups: basics, driving, city, models, whole, fares, barrio, story,
-## missions, crew, yard, stage, baile, rain. Without a group it
+## missions, crew, yard, stage, baile, rain, vecinos. Without a group it
 ## runs all of them. Run it with tools/build/run_tests.sh, which also fails
 ## the build on script errors that would not change the exit code.
 
@@ -68,6 +68,12 @@ func _run() -> void:
 		await _test_story(["tarima", "perifoneo", "planta"], 5)
 	if runs.call("baile"):
 		await _test_story(["olla", "estorbos", "banderas", "baile"], 6)
+	if runs.call("vecinos"):
+		_test_workshop()
+		_test_anger()
+		_test_shortcut_data()
+		_test_dj_lines()
+		await _test_vecinos()
 	if runs.call("rain"):
 		_test_rain_data()
 		await _test_rain()
@@ -735,7 +741,11 @@ func _test_save() -> void:
 	SaveGame.vehicle = "taxi"
 	SaveGame.postcards = ["coyote"]
 	SaveGame.story = ["bici"]
+	SaveGame.anger = {"evolucion": 4}
+	SaveGame.upgrades = {"bafles": 2, "motor:combi": 1}
 	SaveGame.save_file(path)
+	SaveGame.anger = {}
+	SaveGame.upgrades = {}
 	SaveGame.respeto = {}
 	SaveGame.garage = []
 	SaveGame.vehicle = ""
@@ -743,13 +753,15 @@ func _test_save() -> void:
 	SaveGame.story = []
 	SaveGame.load_file(path)
 	_check(SaveGame.story == ["bici"], "the story is saved")
+	_check(SaveGame.anger == {"evolucion": 4} and SaveGame.upgrades == {"bafles": 2, "motor:combi": 1}, "the workshop and the anger are saved")
 	SaveGame.story = []
 	_check(SaveGame.respeto == {"evolucion": 130} and SaveGame.garage == ["bicitaxi", "combi", "taxi"]
 			and SaveGame.vehicle == "taxi" and SaveGame.postcards == ["coyote"], "respeto, vehicles and postcards are saved")
 	broken = FileAccess.open(path, FileAccess.WRITE)
-	broken.store_string("[barrio]\nrespeto=[1, 2]\ngarage={\"a\": 4}\nvehicle=\"cohete\"\npostcards=7\n")
+	broken.store_string("[barrio]\nrespeto=[1, 2]\nanger=\"no\"\nupgrades={\"bafles\": \"mil\"}\ngarage={\"a\": 4}\nvehicle=\"cohete\"\npostcards=7\n")
 	broken.close()
 	SaveGame.load_file(path)
+	_check(SaveGame.anger.is_empty() and SaveGame.upgrades.is_empty(), "a damaged save has no parts")
 	_check(SaveGame.respeto.is_empty() and SaveGame.garage == ["bicitaxi", "combi"] and SaveGame.vehicle == "combi"
 			and SaveGame.postcards.is_empty(), "a damaged save of the barrio does no harm")
 	DirAccess.remove_absolute(path)
@@ -853,7 +865,7 @@ func _test_radio() -> void:
 	radio.tuned.connect(func(id: String) -> void: heard.append(id))
 	radio.spoke.connect(func(who: String, _key: String) -> void: said.append(who))
 	root.add_child(radio)
-	for i in 7:
+	for i in 8:
 		Radio.turn_dial()
 		radio.apply_settings()
 		for frame in 90:
@@ -865,7 +877,7 @@ func _test_radio() -> void:
 		if GameSettings.radio:
 			_check(radio._playing_song and radio.current_song().get_file().get_basename() in radio._station.songs, "%s plays one of its songs" % GameSettings.station)
 			_check(radio._music.stream.get_length() > 50.0, "%s is a whole song" % radio.current_song())
-	_check(heard == ["banqueta", "azotea", "barda", "estrobo", "comadre", "", "polvareda"] or heard == ["banqueta", "azotea", "barda", "estrobo", "comadre", ""], "the dial goes around: %s" % [heard])
+	_check(heard == ["banqueta", "azotea", "barda", "estrobo", "comadre", "fuelle", "", "polvareda"] or heard == ["banqueta", "azotea", "barda", "estrobo", "comadre", "fuelle", ""], "the dial goes around: %s" % [heard])
 	_check(GameSettings.radio and GameSettings.station == "polvareda", "after the silence comes the first station")
 	radio.queue_free()
 	GameSettings.radio = was[0]
@@ -1240,12 +1252,12 @@ func _test_colonias() -> void:
 	respeto.gain(2, -50)
 	_check(respeto.points(2) == 0, "respeto does not go below zero")
 	respeto.gain(2, 39)
-	_check(respeto.rank(2) == 0 and respeto.pay_share(2) == 0.0, "39 points are not a star yet")
+	_check(respeto.rank(2) == 0 and respeto.pay_factor(2) == 1.0, "39 points are not a star yet")
 	respeto.gain(2, 100)
 	_check(respeto.rank(2) == 2 and up == [2] and respeto.stars() == 2, "139 points are two stars")
 	respeto.gain(2, -500)
 	_check(respeto.points(2) == 120 and respeto.rank(2) == 2, "a star is never lost")
-	_check(respeto.progress(2) == 0.0 and respeto.pay_share(2) > 0.1, "stars pay")
+	_check(respeto.progress(2) == 0.0 and respeto.pay_factor(2) > 1.1 and respeto.price_factor(2) < 0.95, "stars pay")
 	respeto.gain(2, 5000)
 	_check(respeto.rank(2) == 4 and respeto.progress(2) == 1.0, "four stars are the most")
 	respeto.gain(-1, 50)
@@ -1962,3 +1974,251 @@ func _test_menu_fits(main: Node) -> void:
 				"the pause menu fits on the screen in %s: %s" % [language, column.get_combined_minimum_size()])
 		main._set_paused(false)
 	TranslationServer.set_locale("es")
+
+
+## Parts cost money, get better, and do not break any vehicle.
+func _test_workshop() -> void:
+	SaveGame.upgrades = {}
+	SaveGame.garage = VehicleSpec.IDS.duplicate()
+	SaveGame.money = 0
+	_check(not Workshop.buy("bafles", "combi"), "without money there are no speakers")
+	for item: Dictionary in Workshop.parts():
+		_check(item.prices.size() == Workshop.LEVELS, "%s has three prices" % item.id)
+		_check(tr("WORKSHOP_" + str(item.id).to_upper()) != "WORKSHOP_" + str(item.id).to_upper(), "%s has a name" % item.id)
+	SaveGame.money = 100000
+	var first := Workshop.price("bafles", "combi")
+	_check(Workshop.price("bafles", "combi", 0.8) < first and Workshop.price("motor", "microbus") > Workshop.price("motor", "bicitaxi"), "a discount, and big engines cost more")
+	_check(Workshop.buy("bafles", "combi") and SaveGame.money == 100000 - first and Workshop.level("bafles", "taxi") == 1, "the speakers go along to every vehicle")
+	_check(Workshop.buy("motor", "combi") and Workshop.level("motor", "taxi") == 0, "an engine does not")
+	for id: String in VehicleSpec.IDS:
+		for item: Dictionary in Workshop.parts():
+			while Workshop.price(item.id, id) >= 0:
+				if not Workshop.buy(item.id, id):
+					break
+		var plain := VehicleSpec.load_id(id)
+		var best := Workshop.tuned(id)
+		_check(best.max_speed > plain.max_speed and best.max_speed < plain.max_speed * 1.15, "%s is faster, but not a rocket" % id)
+		_check(is_equal_approx(best.gears[-1], best.max_speed) and best.boost_speed > best.max_speed, "%s: the gears and El Sonido still fit" % id)
+		var size := VehicleModels.player_body(plain.model, 3).build().get_aabb()
+		_check(size.size.x < VehicleModels.player_body(plain.model).build().get_aabb().size.x + 0.75, "%s: the speakers do not stick out" % id)
+		_check(size.end.y < VehicleModels.player_body(plain.model).build().get_aabb().end.y + 0.3, "%s: nor hide the road" % id)
+	_check(SaveGame.money >= 0 and Workshop.price("bafles", "combi") == -1, "after three levels there is nothing left to buy")
+	SaveGame.garage = ["bicitaxi", "combi"]
+	_check(Workshop.tuned("taxi").max_speed == VehicleSpec.load_id("taxi").max_speed, "a borrowed vehicle has no parts")
+	SaveGame.upgrades = {}
+	SaveGame.money = 0
+
+
+## Wrecked stalls raise the prices and close the doors, and good trips open them.
+func _test_anger() -> void:
+	SaveGame.respeto = {}
+	SaveGame.anger = {}
+	var respeto := Respeto.new()
+	var heard := []
+	respeto.mood_changed.connect(func(_colonia: int, mood: Respeto.Mood) -> void: heard.append(mood))
+	respeto.gain(3, 150)
+	_check(respeto.opens_shortcuts(3) and not respeto.opens_shortcuts(4), "two stars open the shortcuts")
+	var price := respeto.price_factor(3)
+	for i in 5:
+		respeto.offend(3, respeto.rules.anger.stall)
+	_check(respeto.mood(3) == Respeto.Mood.UPSET and respeto.price_factor(3) > price and respeto.mood(4) == Respeto.Mood.FRIENDLY, "five stalls raise the prices")
+	for i in 30:
+		respeto.offend(3, respeto.rules.anger.stall)
+	_check(respeto.mood(3) == Respeto.Mood.CLOSED and not respeto.opens_shortcuts(3), "more of them close the doors")
+	var trips := respeto.trips_to_open(3)
+	_check(trips >= 1 and trips <= 3, "it takes %d trips to open them" % trips)
+	for i in trips:
+		_check(respeto.mood(3) == Respeto.Mood.CLOSED, "still closed")
+		respeto.calm(3)
+	_check(respeto.mood(3) == Respeto.Mood.UPSET, "the doors are open again")
+	for i in 5:
+		respeto.calm(3)
+	_check(respeto.mood(3) == Respeto.Mood.FRIENDLY and SaveGame.anger.is_empty(), "and all is forgiven")
+	_check(heard == [1, 2, 1, 0], "everything was announced: %s" % [heard])
+	SaveGame.respeto = {}
+	respeto.free()
+
+
+func _test_shortcut_data() -> void:
+	var graph := RoadGraph.load_file()
+	var colonias := Colonias.load_file()
+	var ways := Shortcuts.load_ways()
+	_check(ways.size() > 50, "there are shortcuts (%d)" % ways.size())
+	var south := 0
+	for way in ways:
+		_check(Shortcuts.pose_of(way, 1)[0].distance_to(Shortcuts.pose_of(way, 0)[0]) > 5.0, "its barriers are apart")
+		_check(way.length > 30.0 and way.points.size() >= 2 and way.width >= 2.0, "a shortcut is a street")
+		_check(way.colonia >= 0 and way.colonia < colonias.all.size(), "it is in a colonia")
+		for end in 2:
+			var tip := way.points[0 if end == 0 else way.points.size() - 1]
+			_check(graph.nearest(tip, 12.0).edge >= 0 and graph.nearest(tip, 12.0).distance < 1.5, "it begins at a street of the map: %s" % tip)
+		south += int(way.points[0].y > -2500.0)
+	_check(south >= 8, "also in the south (%d)" % south)
+
+
+## Every kind of passenger gets a greeting, with a voice.
+func _test_dj_lines() -> void:
+	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FareGame.DATA_PATH))
+	var all: Array = Speech.keys("DJ_CREW").duplicate()
+	for kind: String in rules.passengers:
+		all.append("DJ_" + kind.to_upper())
+	for key: String in all:
+		_check(Speech.spanish(key) != key, key + " has a text")
+		_check(ResourceLoader.exists(Dj.PATH % key.to_lower()), key + " has a voice")
+
+
+func _test_vecinos() -> void:
+	SaveGame.respeto = {}
+	SaveGame.anger = {}
+	SaveGame.upgrades = {}
+	SaveGame.money = 0
+	SaveGame.vehicle = "combi"
+	SaveGame.garage = ["bicitaxi", "combi"]
+	SaveGame.save_file()
+	seed(9)
+	var main := await _start_game(false)
+	if main == null:
+		return
+	main.set_physics_process(false)
+	var car: ArcadeVehicle = main._vehicle
+	var fares: FareGame = main.fares
+	var shortcuts: Shortcuts = main.shortcuts
+	var respeto: Respeto = main.respeto
+	await _test_shortcut(main, car, fares, shortcuts, respeto)
+	# The greeting after a combo.
+	var dj: Dj = main.dj
+	var greeted := []
+	dj.greeted.connect(func(key: String) -> void: greeted.append(key))
+	fares.style.banked.emit(10, 2)
+	main.fare_hud.be_quiet()
+	for i in 30:
+		await process_frame
+	_check(greeted.is_empty(), "a small combo gets no greeting")
+	var charge := fares.sonido.charge
+	fares.style.banked.emit(200, 7)
+	for i in 60:
+		main.fare_hud.be_quiet()
+		await process_frame
+		if not greeted.is_empty():
+			break
+	_check(greeted.size() == 1 and fares.sonido.charge > charge, "a big one does, and it charges El Sonido: %s" % [greeted])
+	fares.style.banked.emit(200, 7)
+	for i in 30:
+		await process_frame
+	_check(greeted.size() == 1, "but not all the time")
+	# A plane lands.
+	var planes: Planes = main.planes
+	planes.start()
+	planes.left = 3000.0
+	for i in 3:
+		await process_frame
+	_check(planes._node.visible and planes.place.y > 120.0 and planes.place.y < 220.0, "3 km before the runway it is %d m high" % planes.place.y)
+	_check(planes._node.global_position.distance_to(main._camera.global_position) <= Planes.SEEN_AT + 1.0, "the camera can see it")
+	planes._runway = Vector3(planes.rules.runways[1][0], 0, planes.rules.runways[1][1])
+	planes.left = 1500.0
+	await process_frame
+	_check(respeto.colonias.at(Vector2(planes.place.x, planes.place.z)) >= 0, "it flies over Ciudad Lago")
+	planes.left = 5.0
+	for i in 10:
+		await process_frame
+	_check(planes.left < 0.0 and not planes._node.visible, "and then it is gone")
+	# The workshop, from the pause menu.
+	respeto.here = respeto.at(car.global_position)
+	SaveGame.money = 5000
+	main._set_paused(true)
+	main._open_garage()
+	main._garage.workshop_pressed.emit("combi")
+	var shop: WorkshopMenu = main._workshop
+	_check(shop != null and main._garage == null, "the workshop opens")
+	var seconds: float = fares.sonido.rules.seconds
+	var before := SaveGame.money
+	shop.buy("bafles")
+	shop.buy("motor")
+	_check(SaveGame.money < before and fares.sonido.rules.seconds > seconds and car.spec.max_speed > VehicleSpec.load_id("combi").max_speed, "the new parts work at once: $ %d of %d, %s, %s, %.1f s, %s" % [SaveGame.money, before, car.spec.id, SaveGame.upgrades, fares.sonido.rules.seconds, SaveGame.garage])
+	SaveGame.anger = {respeto.colonias.all[respeto.here].id: 14}
+	before = SaveGame.money
+	shop.buy("consola")
+	_check(SaveGame.money == before and shop.is_closed(), "an angry colonia sells nothing")
+	SaveGame.anger = {}
+	for language: String in ["es", "en"]:
+		TranslationServer.set_locale(language)
+		shop._refresh()
+		await process_frame
+		var column := shop._mood.get_parent() as Control
+		_check(column.get_combined_minimum_size().y <= 700.0 and column.get_combined_minimum_size().x < 1300.0, "the workshop fits on the screen in %s: %s" % [language, column.get_combined_minimum_size()])
+	TranslationServer.set_locale("es")
+	main._close_workshop()
+	main._close_garage()
+	main._open_credits()
+	await process_frame
+	_check(main._credits != null and main._credits._scroll.get_child(0).get_child_count() > 25, "the credits have texts")
+	_check(Engine.get_license_text().contains("Juan Linietsky") and CreditsScreen.engine_parts().length() > 1000, "and the licenses of Godot")
+	main._close_credits()
+	main._set_paused(false)
+	_check(not paused and main._touch.visible, "back on the street")
+	SaveGame.upgrades = {}
+	SaveGame.money = 0
+	main.queue_free()
+	await process_frame
+
+
+## Through a barrier that is down, and then with two stars and the arrow.
+func _test_shortcut(main: Node, car: ArcadeVehicle, fares: FareGame, shortcuts: Shortcuts, respeto: Respeto) -> void:
+	var way: Shortcuts.Way = null
+	for other in shortcuts.ways:
+		if other.points.size() == 2 and other.length < 70.0 and other.width >= 2.0 and (way == null or other.length > way.length):
+			way = other
+	var into := (way.points[1] - way.points[0]).normalized()
+	var start := way.points[0] - into * 3.0
+	var pose := Transform3D(Basis(Vector3.UP, atan2(-into.x, -into.y)), Vector3(start.x, 0.5, start.y))
+	for story: Dictionary in main.story.data.missions:
+		SaveGame.story.append(story.id)
+	main.story._choose_next()
+	SaveGame.respeto = {respeto.colonias.all[way.colonia].id: 60}
+	var broken := [0]
+	shortcuts.broken.connect(func(_at: Vector3) -> void: broken[0] += 1)
+	for round in 2:
+		if round == 1:
+			respeto.gain(way.colonia, 100)
+			SaveGame.anger = {}
+		await main.move_to(pose)
+		for i in 30:
+			await physics_frame
+		var gate: Shortcuts.Gate = null
+		for other in shortcuts._gates:
+			if other.way == way and other.end == 0:
+				gate = other
+		_check(gate != null and gate.boom.visible, "there is a barrier")
+		_check(gate != null and is_equal_approx(gate.up, float(round)), "it is %s" % ["down", "up"][round])
+		if round == 1:
+			# The arrow: a ride to the street at the other end.
+			var goal := way.points[1]
+			var trip := fares.graph.trip_to(goal)
+			var here := Vector2(car.global_position.x, car.global_position.z)
+			var left := fares.graph.remaining(trip, fares.graph.nearest(here))
+			var aim: Variant = shortcuts.guide(trip, left, here)
+			_check(aim != null and (aim as Vector3).distance_to(Vector3(way.points[0].x, 0, way.points[0].y)) < 20.0, "the arrow knows the shortcut (%d m around it, %d m long): %s, it begins at %s, the car is at %s" % [left, way.length, aim, way.points[0], here])
+			SaveGame.respeto = {}
+			_check(shortcuts.guide(trip, left, here) == null, "but only for friends")
+			respeto.gain(way.colonia, 160)
+		var points := respeto.points(way.colonia)
+		broken[0] = 0
+		car.throttle = 0.7
+		for i in 60 * 9:
+			await physics_frame
+			var local := car.global_transform.affine_inverse() * Vector3(way.points[1].x + into.x * 6.0, 0, way.points[1].y + into.y * 6.0)
+			car.steer = clampf(local.x * 0.15, -1.0, 1.0)
+			if local.z > -6.0:
+				break
+		car.throttle = 0.0
+		_check(Vector2(car.global_position.x, car.global_position.z).distance_to(way.points[1]) < 9.0, "one can drive through")
+		if round == 0:
+			_check(broken[0] >= 1 and respeto.points(way.colonia) < points, "breaking a barrier costs respeto (%d)" % broken[0])
+			_check(respeto.anger(way.colonia) > 0, "and makes people angry")
+		else:
+			_check(broken[0] == 0, "nothing breaks when it is open")
+	SaveGame.respeto = {}
+	SaveGame.anger = {}
+	SaveGame.story = []
+	main.story._choose_next()
+	await main.move_to(main._world.spawn)

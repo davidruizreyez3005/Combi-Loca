@@ -4,9 +4,9 @@ An arcade driving game set in the real streets of Ciudad Nezahualcóyotl.
 Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
 **Now:** pick up passengers, beat the clock and earn tips with style, in the traffic of the whole
-municipality, with six radio stations of our own. Play the whole story: 21 missions in three acts. Drive five vehicles
+municipality, with seven radio stations of our own. Play the whole story: 21 missions in three acts. Drive five vehicles
 on every mapped street of Neza, earn the respeto of 60 real colonias, cross 60 real tianguis on their real day,
-and collect the postcards of 32 landmarks. Now and then it rains, and the streets that flood in real life flood here. The pause menu also has the practice block and a viewer with every model. About 600 real businesses and public places
+and collect the postcards of 32 landmarks. Spend what you earn in the workshop, and win the shortcuts of the neighbors. Now and then it rains, and the streets that flood in real life flood here. The pause menu also has the practice block and a viewer with every model. About 600 real businesses and public places
 stand where the map has them, with parody names such as Banco Maya, Xoox and Pemás.
 
 ## Controls
@@ -82,6 +82,7 @@ The RADIO button goes to the next station and then to silence. Your station is s
 | La Barda 104 | MC Tope | Rap |
 | Estrobo 92 | La Reina Láser | High energy of the mobile discos |
 | Radio Comadre 1210 | Doña Chayo | Boleros and waltzes for the kitchen |
+| La del Fuelle 97 | Don Chuy Botines | Norteño: a corrido about how the water came to Neza, a redova and a cumbia |
 
 The stations and their songs are in [game/data/radio/stations.json](game/data/radio/stations.json).
 
@@ -89,9 +90,16 @@ The stations and their songs are in [game/data/radio/stations.json](game/data/ra
 
 - **Respeto:** every colonia has four stars. Trips, dares, speed and good combos earn points where you pick up and
   where you deliver. Late passengers and wrecked stalls cost points, but a star is never lost. Stars pay 8 % more
-  per ride each, charge El Sonido faster, and all the stars together open vehicles.
+  per ride each, 5 % off in the workshop, charge El Sonido faster, and all the stars together open vehicles.
+- **Angry neighbors:** wrecked stalls and broken barriers make a colonia angry. First its prices rise and its fares fall, then it
+  closes its workshop and its shortcuts to you. Its name turns pink. Passengers you bring home in time calm it down.
   The numbers are in [game/data/respeto/respeto.json](game/data/respeto/respeto.json).
 - **Garaje** (pause menu): bicitaxi, mototaxi, taxi, combi and microbús. **Probar gratis** lends you any of them for 2 minutes.
+- **Taller** (in the garage): an engine and tires for each vehicle, and speakers, amplifier and mixer for El Sonido, which go along to
+  every vehicle. Three levels each. The prices are in [game/data/respeto/workshop.json](game/data/respeto/workshop.json).
+- **Shortcuts:** 85 real private streets and walkways have a barrier. With two stars in the colonia it goes up, and the arrow uses
+  them. You can also break the barrier, but it costs respeto. The list: [docs/shortcuts.md](docs/shortcuts.md).
+- **Saludos:** after a good combo El Rolas greets your passenger or the crew, and that charges El Sonido.
 - **Tianguis:** they start on the day your phone says. **Hoy es** in the pause menu changes the day. The traffic goes
   around, and you can drive through the middle. The list and what is missing: [docs/tianguis.md](docs/tianguis.md).
 - **Postales** (pause menu, **Lugares y postales**): drive to a landmark to earn its postcard and a true fact. Jumping there does not count.
@@ -155,7 +163,7 @@ To avoid it for GitHub builds, save the test key once, as in [docs/RELEASE.md](d
 ## Correct the slang
 
 All game text is in [game/data/i18n/strings.csv](game/data/i18n/strings.csv).
-Edit the `es` column. `STORY_...` is the story, `LINE_...` is what passengers say and `RADIO_...` are the radio hosts. To add a line,
+Edit the `es` column. `STORY_...` is the story, `LINE_...` is what passengers say `RADIO_...` are the radio hosts and `DJ_...` are the greetings of El Rolas. To add a line,
 continue the numbers, for example `LINE_HELLO_9`.
 The story, the radio and the reactions are also spoken. After a correction, tell the developer to record that line again. Lines with `%s` get the name of the destination. Put a sentence in "double quotes" if it has a comma,
 and leave codes such as `%d` as they are.
@@ -183,6 +191,8 @@ python3 tools/osm/graph.py   # the street network for traffic and passengers, al
 python3 tools/osm/tianguis.py   # the street markets, always after graph.py
 python3 tools/osm/colonias.py   # the colonias, only when their data changes
 python3 tools/osm/floods.py   # the flood zones, always after graph.py
+python3 tools/osm/shortcuts.py --extract tools/osm/extracts/neza.osm.gz --relation 5606086 \
+    --lat 19.400065 --lon -99.028793 --out game/data/world/neza   # the shortcuts, always after graph.py and colonias.py
 ```
 
 Baking takes about 2 minutes on 4 processors. Street widths, sidewalks, lot sizes, landmark
@@ -205,6 +215,8 @@ a color, edit its line and run `node tools/art/build_atlas.js`. The map does not
 - [What the map has and what is generated](docs/map_report.md)
 - [Signed releases](docs/RELEASE.md)
 - [Asset sources and licenses](docs/ASSETS.md)
+
+The game shows the same credits and licenses: pause menu, **Créditos y licencias**.
 
 Map data: © OpenStreetMap contributors, available under the
 [Open Database License](https://www.openstreetmap.org/copyright).

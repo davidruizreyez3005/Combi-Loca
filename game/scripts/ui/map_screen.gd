@@ -439,6 +439,15 @@ func _draw_marks() -> void:
 			line.append(to_screen(point))
 		_marks.draw_polyline(line, UiStyle.INK, 11.0)
 		_marks.draw_polyline(line, UiStyle.PINK, 6.0)
+	if _fares != null and _fares.shortcuts != null and zoom > 0.1:
+		for way in _fares.shortcuts.ways:
+			if view.has_point(to_screen(way.points[0])):
+				var line := PackedVector2Array()
+				for point in way.points:
+					line.append(to_screen(point))
+				var open := _fares.shortcuts.is_open(way)
+				_marks.draw_polyline(line, UiStyle.INK, 9.0)
+				_marks.draw_polyline(line, UiStyle.TEAL.lightened(0.45) if open else Color("a08fb0"), 5.0)
 	for place: Dictionary in _places:
 		var at := to_screen(Vector2(place.x, place.z))
 		if view.has_point(at):

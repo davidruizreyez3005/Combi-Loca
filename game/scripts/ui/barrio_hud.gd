@@ -74,6 +74,7 @@ func setup(respeto: Respeto, tianguis: Tianguis, postcards: Postcards) -> void:
 	respeto.ranked.connect(func(colonia: int, rank: int) -> void:
 		_fanfare.play()
 		tell(tr("RESPETO_UP") % name_of(colonia), tr(Respeto.TITLES[rank]), rank, UiStyle.PINK.lightened(0.15)))
+	respeto.mood_changed.connect(func(_colonia: int, _mood: Respeto.Mood) -> void: _update())
 	tianguis.entered.connect(func(market: String) -> void:
 		if market != "":
 			tell(tr("TIANGUIS_NAME") % market, tr("TIANGUIS_HINT"), -1, UiStyle.TEAL.lightened(0.35), true))
@@ -136,6 +137,8 @@ func _update() -> void:
 	if here < 0:
 		return
 	_tag.text = name_of(here)
+	# Pink: they are upset.
+	_tag.modulate = Color.WHITE if _respeto.mood(here) == Respeto.Mood.FRIENDLY else UiStyle.PINK.lightened(0.25)
 	_stars.filled = _respeto.rank(here)
 	_bar.size = Vector2(96.0 * _respeto.progress(here), 10)
 

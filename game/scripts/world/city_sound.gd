@@ -1,7 +1,7 @@
 class_name CitySound
 extends Node3D
-## The city around the vehicle: far traffic, birds near trees, dogs, street sellers, the bells of
-## the Cathedral and the cumbia of the speaker walls. All files are labeled placeholders.
+## The city around the vehicle: far traffic, birds near trees, dogs, street sellers, the gas
+## truck, the bells of the Cathedral and the cumbia of the speaker walls. All files are labeled placeholders.
 
 const CITY: AudioStreamWAV = preload("res://assets/audio/placeholder_city_loop.wav")
 const BIRDS: AudioStreamWAV = preload("res://assets/audio/placeholder_birds_loop.wav")
@@ -9,14 +9,19 @@ const CUMBIA: AudioStreamOggVorbis = preload("res://assets/audio/radio/speaker_w
 const DOG: AudioStreamWAV = preload("res://assets/audio/placeholder_dog.wav")
 const CAMOTES: AudioStreamWAV = preload("res://assets/audio/placeholder_camotes.wav")
 const PALETAS: AudioStreamWAV = preload("res://assets/audio/placeholder_paletas.wav")
+const GAS: AudioStreamOggVorbis = preload("res://assets/audio/voices/story_gas_shout_m.ogg")
 const CHURCH: AudioStreamWAV = preload("res://assets/audio/placeholder_church.wav")
 ## Things of the map that make a sound, by the name of their model.
 const SOURCES := ["sound_wall", "paletas_cart"]
 const MUSIC_REACH := 95.0
 const BELL_REACH := 260.0
 const CART_REACH := 60.0
+const TRUCK_REACH := 95.0
 ## This many trees around the vehicle is a full choir.
 const MANY_TREES := 14.0
+
+## The gas truck is one of the cars.
+var traffic: Traffic
 
 var _city: CityMap
 var _vehicle: ArcadeVehicle
@@ -105,8 +110,23 @@ func _call_out(at: Vector3) -> void:
 	elif randf() < 0.25:
 		_voice.stream = CAMOTES
 		_voice.pitch_scale = randf_range(0.95, 1.05)
+	var truck := _gas_truck(at)
+	if truck != null and randf() < 0.75:
+		# Everybody knows this call, two streets away.
+		_voice.stream = GAS
+		_voice.pitch_scale = randf_range(0.92, 1.0)
+		where = truck.node.global_position + Vector3.UP * 3.0
+		_next = randf_range(4.0, 8.0)
 	_voice.global_position = where
 	_voice.play()
+
+
+func _gas_truck(at: Vector3) -> Traffic.Car:
+	if traffic != null:
+		for car in traffic.cars:
+			if car.model.id == "gas_truck" and car.dazed <= 0.0 and car.node.global_position.distance_to(at) < TRUCK_REACH:
+				return car
+	return null
 
 
 func _flat(stream: AudioStreamWAV, volume: float) -> AudioStreamPlayer:

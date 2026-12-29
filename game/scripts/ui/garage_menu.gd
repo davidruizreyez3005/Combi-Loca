@@ -5,6 +5,8 @@ extends Control
 
 signal chosen(id: String, trial: bool)
 signal closed
+## Parts for this vehicle.
+signal workshop_pressed(id: String)
 
 const BARS := ["GARAGE_SPEED", "GARAGE_START", "GARAGE_TURN", "GARAGE_PAY"]
 
@@ -21,7 +23,8 @@ var _money: Label
 var _bars: Array[ColorRect] = []
 var _main_button: Button
 var _try_button: Button
-var _table := Node3D.new()
+var _stage := Turntable.new()
+var _parts_button: Button
 
 
 func setup(respeto: Respeto, driving: String) -> void:
@@ -65,7 +68,7 @@ func setup(respeto: Respeto, driving: String) -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 20)
 	right.add_child(top)
-	top.add_child(_stage())
+	top.add_child(_stage)
 	var bars := VBoxContainer.new()
 	bars.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(bars)
@@ -95,6 +98,8 @@ func setup(respeto: Respeto, driving: String) -> void:
 	_main_button = _button(actions, UiStyle.PINK, _act)
 	_try_button = _button(actions, UiStyle.YELLOW.darkened(0.25), func() -> void: chosen.emit(picked, true))
 	_try_button.text = tr("GARAGE_TRY")
+	_parts_button = _button(actions, UiStyle.YELLOW.darkened(0.25), func() -> void: workshop_pressed.emit(picked))
+	_parts_button.text = tr("GARAGE_WORKSHOP")
 	pick(driving)
 	(_buttons[driving] as Button).grab_focus()
 
@@ -107,42 +112,10 @@ func _button(parent: Control, color: Color, action: Callable) -> Button:
 	return button
 
 
-## A little room of its own for the model, on a turntable.
-func _stage() -> Control:
-	var frame := SubViewportContainer.new()
-	frame.custom_minimum_size = Vector2(400, 270)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var view := SubViewport.new()
-	view.size = Vector2i(400, 270)
-	view.own_world_3d = true
-	view.transparent_bg = true
-	view.msaa_3d = Viewport.MSAA_2X
-	frame.add_child(view)
-	var camera := Camera3D.new()
-	camera.fov = 26
-	# First from the front and the side.
-	_table.rotation.y = 2.5
-	camera.look_at_from_position(Vector3(0, 2.6, 8.4), Vector3(0, 1.15, 0))
-	view.add_child(camera)
-	view.add_child(_table)
-	return frame
-
-
 func pick(id: String) -> void:
 	picked = id
 	var spec: VehicleSpec = _specs[id]
-	for old in _table.get_children():
-		_table.remove_child(old)
-		old.queue_free()
-	var body := VehicleModels.player_body(spec.model).to_node(Toon.paint())
-	var size := 6.1 / maxf(body.get_aabb().size.length(), 4.2)
-	for i in (VehicleModels.WHEELS[spec.model] as Array).size():
-		var place: Array = VehicleModels.WHEELS[spec.model][i]
-		var wheel := VehicleModels.wheel_of(spec.model, i).to_node(Toon.world())
-		wheel.position = Vector3(place[0], place[2], place[1])
-		body.add_child(wheel)
-	body.scale = Vector3.ONE * size
-	_table.add_child(body)
+	_stage.show_vehicle(spec.model, Workshop.level("bafles"))
 	_refresh()
 
 
@@ -163,6 +136,8 @@ func _refresh() -> void:
 	_main_button.disabled = not mine and not can_buy(spec)
 	_main_button.modulate.a = 0.7 if _main_button.disabled else 1.0
 	_try_button.visible = not mine
+	_parts_button.visible = mine
+	spec = Workshop.tuned(picked)
 	var values := [spec.max_speed / 36.0, spec.acceleration / 8.0, 3.0 / spec.turn_radius, spec.pay / 2.2]
 	for i in _bars.size():
 		_bars[i].size = Vector2(290.0 * clampf(values[i], 0.05, 1.0), 16)
@@ -181,6 +156,3 @@ func _act() -> void:
 		SaveGame.garage.append(picked)
 	chosen.emit(picked, false)
 
-
-func _process(delta: float) -> void:
-	_table.rotation.y += delta * 0.7

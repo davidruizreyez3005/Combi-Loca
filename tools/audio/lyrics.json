@@ -140,14 +140,52 @@
 				"azotea": "¡Azotea Libre, ciento uno! ¡Súbanle!",
 				"barda": "La Barda, ciento cuatro. Rimas de aerosol.",
 				"estrobo": "¡Estrobo noventa y dos! ¡Luz y sonido!",
-				"comadre": "Radio Comadre. La que sí le cuenta."
+				"comadre": "Radio Comadre. La que sí le cuenta.",
+				"fuelle": "¡La del Fuelle, noventa y siete! ¡Ajúa!"
 			},
 			"voices": {
 				"banqueta": "rockero",
 				"azotea": "punk",
 				"barda": "rapero",
 				"estrobo": "reina",
-				"comadre": "dona"
+				"comadre": "dona",
+				"fuelle": "norteno"
+			}
+		},
+		"agua": {
+			"voice": "norteno",
+			"lines": {
+				"11": "Año del sesenta y tantos, lo recuerda mi memoria,",
+				"12": "no había agua en la colonia, y así comienza la historia.",
+				"13": "Veinte mujeres valientes, con la cubeta vacía,",
+				"14": "se fueron hasta el Palacio antes de que fuera día.",
+				"21": "El licenciado les dijo: vuelvan el próximo mes.",
+				"22": "Contestaron: aquí esperamos, y sacaron el café.",
+				"23": "Tres días con sus tres noches estuvieron sin dormir,",
+				"24": "y al cuarto salió la firma: el agua tenía que ir.",
+				"31": "Vuela, vuela, palomita, párate sobre la llave,",
+				"32": "cuéntale a los que llegaron lo que ya nadie se sabe:",
+				"33": "que el agua que está corriendo no la trajo un gran señor,",
+				"34": "la trajeron las vecinas, a puro pulmón y honor."
+			}
+		},
+		"acordeon": {
+			"voice": "norteno",
+			"voices": {
+				"h1": "gang",
+				"h2": "gang"
+			},
+			"lines": {
+				"11": "Me vine con dos camisas y un acordeón prestado,",
+				"12": "y una torta de frijoles, y el corazón apretado.",
+				"13": "Toqué en la primera esquina, salieron tres a bailar,",
+				"14": "y desde entonces, compadre, ya no me quise bajar.",
+				"h1": "¡Me traje el acordeón!",
+				"h2": "¡Y en Neza se quedó!",
+				"21": "Mi suegra vende tamales, mi vieja da la función,",
+				"22": "y mis hijos ya le bailan cumbia, ska y reguetón.",
+				"23": "Si preguntan de qué rancho saqué yo tanto sabor,",
+				"24": "de la calle de la esquina, de la tierra del calor."
 			}
 		}
 	}

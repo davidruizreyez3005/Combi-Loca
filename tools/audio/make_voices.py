@@ -42,7 +42,7 @@ PEOPLE_OUT = ROOT / "game/assets/audio/voices"
 SHOUTS_OUT = Path(__file__).resolve().parent / "shouts"
 
 # How to say things that are not written the way they sound.
-NUMBERS = {"57": "cincuenta y siete", "88": "ochenta y ocho", "101": "ciento uno", "104": "ciento cuatro", "92": "noventa y dos", "1210": "mil doscientos diez", "3000": "tres mil", "1857": "mil ochocientos cincuenta y siete"}
+NUMBERS = {"57": "cincuenta y siete", "88": "ochenta y ocho", "101": "ciento uno", "104": "ciento cuatro", "92": "noventa y dos", "97": "noventa y siete", "1210": "mil doscientos diez", "3000": "tres mil", "1857": "mil ochocientos cincuenta y siete"}
 SAY = [("1a ", "primera "), ("2a ", "segunda "), ("3a ", "tercera "), ("«", ""), ("»", ""), ("MC ", "eme ce "), ("slam", "eslam"), ("fanzines", "fánsins"), ("Crew", "Cru"), ("Lírika", "Lírica"), ("high energy", "jai énerlli"), ("manche", "manche"), ("Ámonos", "Ámonos"), ("Strike", "Estráic"), ("Mamááá", "Mamáaa"), ("...", ",")]
 
 # Over the drums of the songs, and for the jingle. Nobody needs to read these.
@@ -67,9 +67,10 @@ VOICES = {
     "rapera": ({"ef_dora": 0.6, "if_sara": 0.4}, 1.08, 0.97),
     "reina": ({"ef_dora": 0.45, "pf_dora": 0.55}, 0.98, 1.0),
     "dona": ({"ef_dora": 0.65, "bf_emma": 0.35}, 0.9, 0.89),
+    "norteno": ({"em_alex": 0.55, "pm_santa": 0.45}, 0.98, 0.9),
     "gang": ({"em_alex": 0.5, "em_santa": 0.5}, 1.0, 1.0),
 }
-HOSTS = {"banqueta": "rockero", "azotea": "punk", "barda": "rapero", "estrobo": "reina", "comadre": "dona"}
+HOSTS = {"banqueta": "rockero", "azotea": "punk", "barda": "rapero", "estrobo": "reina", "comadre": "dona", "fuelle": "norteno"}
 # Loudness of every line, in LUFS.
 LOUD = -15.0
 REACTIONS = ("LINE_NEAR", "LINE_DRIFT", "LINE_CRASH", "LINE_SHORTCUT", "LINE_HURRY", "LINE_LATE", "LINE_FAST", "LINE_BYE", "LINE_FLY", "LINE_HIT", "LINE_WISH_DONE", "LINE_TIANGUIS",
@@ -238,6 +239,9 @@ def main():
         elif match := re.fullmatch(r"RADIO_([A-Z]+)_(LINE|SONG)_\d+", key):
             who = cast[HOSTS[match[1].lower()]]
             jobs.append((who, words, HOST_OUT / f"{key.lower()}.ogg", who.effect(KITCHEN if match[1] == "COMADRE" else STUDIO)))
+        elif key.startswith("DJ_"):
+            # El Rolas greets the passenger and the crew through the speakers on the roof.
+            jobs.append((man, words, PEOPLE_OUT / f"{key.lower()}.ogg", SHOUT.replace("*0.97", "")))
         elif key.startswith(REACTIONS):
             for who, letter in ((man, "m"), (woman, "f")):
                 # Some lines belong to one passenger.

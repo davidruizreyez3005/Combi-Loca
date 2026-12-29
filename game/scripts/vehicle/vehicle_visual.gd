@@ -51,7 +51,7 @@ func _build() -> void:
 		wheel.queue_free()
 	_wheels.clear()
 	var spec := _vehicle.spec
-	_body = VehicleModels.player_body(spec.model).to_node(Toon.paint())
+	_body = VehicleModels.player_body(spec.model, Workshop.level("bafles")).to_node(Toon.paint())
 	add_child(_body)
 	_rows = VehicleModels.WHEELS[spec.model]
 	for i in _rows.size():

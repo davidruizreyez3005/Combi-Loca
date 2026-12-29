@@ -4,7 +4,7 @@ extends Node
 ## found out by themselves is not explained.
 
 ## In this order. The texts are TIP_ and the name.
-const ALL := ["drift", "sonido", "near", "story", "garage", "map", "water"]
+const ALL := ["drift", "sonido", "near", "story", "garage", "map", "water", "workshop"]
 const WHO := "TIP_WHO"
 ## Seconds between two of them, and before the first one.
 const PAUSE := 28.0
@@ -59,6 +59,7 @@ func is_time(tip: String) -> bool:
 		"story": return _fares.ride == null and SaveGame.trips >= 2 and SaveGame.story.is_empty()
 		"garage": return _fares.ride == null and _can_buy()
 		"map": return _fares.ride == null and SaveGame.trips >= 4
+		"workshop": return _fares.ride == null and SaveGame.trips >= 3 and SaveGame.upgrades.is_empty() and SaveGame.money >= Workshop.cheapest(SaveGame.vehicle)
 		"water": return _fares.rain != null and _fares.rain.is_flooded()
 	return false
 

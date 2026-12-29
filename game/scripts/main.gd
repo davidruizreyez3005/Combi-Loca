@@ -21,6 +21,8 @@ var _results: TestResults
 var _world: Node3D
 var _viewer: ModelViewer
 var _garage: GarageMenu
+var _workshop: WorkshopMenu
+var _credits: CreditsScreen
 var _sound := VehicleAudio.new()
 ## Only in the real city.
 var traffic: Traffic
@@ -32,6 +34,9 @@ var radio: Radio
 var respeto: Respeto
 var tianguis: Tianguis
 var rain: Rain
+var shortcuts: Shortcuts
+var planes: Planes
+var dj: Dj
 var postcards: Postcards
 var barrio_hud: BarrioHud
 var story: StoryGame
@@ -76,7 +81,7 @@ func _ready() -> void:
 		_loading.show_progress(_world.progress)
 		await get_tree().process_frame)
 
-	_vehicle.setup(VehicleSpec.load_id("combi" if GameSettings.practice else SaveGame.vehicle))
+	_vehicle.setup(VehicleSpec.load_id("combi") if GameSettings.practice else Workshop.tuned(SaveGame.vehicle))
 	_vehicle.potholes = _world.potholes
 	_vehicle.pothole_depth = _world.pothole_depth
 	_vehicle.freeze = false
@@ -105,6 +110,10 @@ func _ready() -> void:
 		traffic = Traffic.new()
 		add_child(traffic)
 		traffic.setup(_world, roads, _vehicle)
+		around.traffic = traffic
+		planes = Planes.new()
+		add_child(planes)
+		planes.setup(_camera)
 		ramps = Ramps.new()
 		add_child(ramps)
 		ramps.setup(_world, roads, _vehicle)
@@ -127,6 +136,7 @@ func _ready() -> void:
 	_menu.city_map_pressed.connect(_open_map)
 	_menu.test_pressed.connect(_start_test)
 	_menu.garage_pressed.connect(_open_garage)
+	_menu.credits_pressed.connect(_open_credits)
 	_menu.story_pressed.connect(_open_story)
 	_menu.day_pressed.connect(func() -> void: Calendar.set_day(Calendar.today() + 1))
 	_hud.map_pressed.connect(_open_map)
@@ -185,6 +195,10 @@ func _start_fares(roads: RoadGraph) -> void:
 	fares.sonido.started.connect(func() -> void: Buzz.now(220, 0.7))
 	barrio_hud.hide()
 	postcards.won.connect(func(id: String, _pay: int) -> void: fare_hud.say("MODEL_" + id.to_upper(), "POSTCARD_" + id.to_upper(), "", 3))
+	dj = Dj.new()
+	add_child(dj)
+	dj.setup(fares, fare_hud)
+	_start_shortcuts(roads)
 	var shouts := MarketVoice.new()
 	add_child(shouts)
 	shouts.setup(tianguis, _vehicle)
@@ -204,6 +218,27 @@ func _start_fares(roads: RoadGraph) -> void:
 	var tips := Tips.new()
 	add_child(tips)
 	tips.setup(fares, story, respeto, fare_hud)
+
+
+func _start_shortcuts(roads: RoadGraph) -> void:
+	shortcuts = Shortcuts.new()
+	add_child(shortcuts)
+	shortcuts.setup(roads, _vehicle, respeto)
+	fares.shortcuts = shortcuts
+	shortcuts.broken.connect(fares.on_barrier)
+	shortcuts.broken.connect(func(_at: Vector3) -> void: _sound.smash())
+	shortcuts.refused.connect(func(colonia: int) -> void:
+		var angry := respeto.mood(colonia) == Respeto.Mood.CLOSED
+		barrio_hud.tell(tr("SHORTCUT_CLOSED"), tr("SHORTCUT_ANGRY_HINT" if angry else "SHORTCUT_CLOSED_HINT") % barrio_hud.name_of(colonia), -1, UiStyle.TEAL.lightened(0.35), true))
+	fares.knows_shortcut.connect(func() -> void:
+		barrio_hud.tell(tr("SHORTCUT_NOW"), tr("SHORTCUT_NOW_HINT"), -1, UiStyle.TEAL.lightened(0.35), true))
+	respeto.ranked.connect(func(colonia: int, rank: int) -> void:
+		var many := shortcuts.count_in(colonia)
+		if rank == int(respeto.rules.shortcut_rank) and many > 0:
+			barrio_hud.tell(tr("SHORTCUT_OPENED"), tr("SHORTCUT_OPENED_HINT") % [barrio_hud.name_of(colonia), many], -1, UiStyle.TEAL.lightened(0.35)))
+	respeto.mood_changed.connect(func(colonia: int, mood: Respeto.Mood) -> void:
+		var key := "MOOD_%d" % mood
+		barrio_hud.tell(tr(key) % barrio_hud.name_of(colonia), tr(key + "_HINT"), -1, UiStyle.TEAL.lightened(0.35) if mood == Respeto.Mood.FRIENDLY else UiStyle.PINK.lightened(0.15)))
 
 
 func _start_rain() -> void:
@@ -334,6 +369,10 @@ func _notification(what: int) -> void:
 			_close_map()
 		elif _results != null:
 			_close_results()
+		elif _workshop != null:
+			_close_workshop()
+		elif _credits != null:
+			_close_credits()
 		elif _garage != null:
 			_close_garage()
 		elif _story_menu != null:
@@ -364,7 +403,7 @@ func _on_dance_changed() -> void:
 
 
 func _set_paused(paused: bool) -> void:
-	if _viewer != null or _places != null or _map != null or _results != null or _garage != null or _story_menu != null or _card != null:
+	if _viewer != null or _places != null or _map != null or _results != null or _garage != null or _story_menu != null or _card != null or _workshop != null or _credits != null:
 		return
 	# Another day: other streets have a tianguis, so the city is built again.
 	if not paused and _day >= 0 and _day != Calendar.today():
@@ -538,6 +577,7 @@ func move_to(where: Transform3D, jump := false) -> void:
 		ramps.reset()
 		clutter.reset()
 		tianguis.reset()
+		shortcuts.reset()
 	_loading.close()
 	ready_to_play = true
 	_pacer.may_change = _test == null
@@ -618,6 +658,7 @@ func _open_garage() -> void:
 	$UI.add_child(_garage)
 	_garage.setup(respeto, _vehicle.spec.id)
 	_garage.closed.connect(_close_garage)
+	_garage.workshop_pressed.connect(_open_workshop)
 	_garage.chosen.connect(func(id: String, borrowed: bool) -> void:
 		_garage.queue_free()
 		_garage = null
@@ -636,12 +677,49 @@ func _close_garage() -> void:
 	_menu.open()
 
 
+## Parts for one of the vehicles, or for El Sonido.
+func _open_workshop(id: String) -> void:
+	_garage.queue_free()
+	_garage = null
+	_workshop = WorkshopMenu.new()
+	$UI.add_child(_workshop)
+	_workshop.setup(respeto, id)
+	_workshop.closed.connect(_close_workshop)
+	_workshop.bought.connect(_refit)
+
+
+func _close_workshop() -> void:
+	_workshop.queue_free()
+	_workshop = null
+	_open_garage()
+
+
+## The new parts work right away. The passenger stays on board.
+func _refit() -> void:
+	fares.sonido.rules = Workshop.improved(fares.rules.sonido, "sonido")
+	dj.refit()
+	_vehicle.change(Workshop.tuned(_vehicle.spec.id))
+
+
+func _open_credits() -> void:
+	_menu.hide()
+	_credits = CreditsScreen.new()
+	_credits.closed.connect(_close_credits)
+	$UI.add_child(_credits)
+
+
+func _close_credits() -> void:
+	_credits.queue_free()
+	_credits = null
+	_menu.open()
+
+
 ## Get into another vehicle, right here. A passenger gets off.
 func _drive(id: String) -> void:
 	if _vehicle.spec.id == id:
 		return
 	fares.reset()
-	_vehicle.change(VehicleSpec.load_id(id))
+	_vehicle.change(Workshop.tuned(id))
 	_vehicle.recover()
 	_camera.snap()
 

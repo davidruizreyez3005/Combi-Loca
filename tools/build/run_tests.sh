@@ -6,11 +6,11 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 run_godot --import
 logs="$(mktemp -d)"
 trap 'rm -rf "${logs:?}"' EXIT
-groups=(basics models driving city whole fares barrio story missions crew yard stage baile rain)
+groups=(basics models driving city whole fares barrio story missions crew yard stage baile rain vecinos)
 # One group for each processor. With more, the streets load too late for the test drivers.
 most="$(nproc)"
 # The long ones first.
-for group in baile stage yard crew missions fares rain story barrio whole city driving models basics; do
+for group in baile stage yard crew missions fares rain vecinos story barrio whole city driving models basics; do
 	while [ "$(jobs -rp | wc -l)" -ge "$most" ]; do
 		wait -n || true
 	done

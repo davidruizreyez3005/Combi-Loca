@@ -45,6 +45,7 @@
 	"seconds_most": 6.0,
 	"free_share": 0.5,
 	"sonido": {"at_start": 0.4, "least": 0.25, "seconds": 5.5, "charge_per_point": 0.02, "kick": 5.0},
+	"dj": {"tricks": 5, "points": 35, "pause": 42.0, "charge": 0.12, "crew": 0.3},
 	"wish_chance": 0.7,
 	"wish_pay": 1.0,
 	"wish_time": 5.0,

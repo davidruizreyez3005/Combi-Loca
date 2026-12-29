@@ -1,0 +1,11 @@
+{
+	"note": "What the workshop sells. Every part has three levels, and the numbers are added for each level: 0.05 is 5 % more. 'vehicle' parts belong to one vehicle, and their price changes with its size. The parts of El Sonido go along to every vehicle. 'spec' are values of data/vehicles, 'sonido' and 'dj' are values of data/fares/fares.json.",
+	"size": {"bicitaxi": 0.4, "mototaxi": 0.6, "taxi": 1.1, "combi": 1.0, "microbus": 1.6},
+	"parts": [
+		{"id": "motor", "vehicle": true, "prices": [600, 1400, 2800], "spec": {"acceleration": 0.07, "max_speed": 0.03}},
+		{"id": "llantas", "vehicle": true, "prices": [450, 1100, 2200], "spec": {"brake_deceleration": 0.08, "turn_radius": -0.04, "max_lateral_acceleration": 0.06, "drift_pull": 0.04}},
+		{"id": "bafles", "vehicle": false, "prices": [700, 1600, 3200], "sonido": {"seconds": 0.15}},
+		{"id": "amplificador", "vehicle": false, "prices": [800, 1800, 3600], "sonido": {"kick": 0.2}, "spec": {"boost_speed": 0.03, "boost_acceleration": 0.08}},
+		{"id": "consola", "vehicle": false, "prices": [600, 1500, 3000], "sonido": {"charge_per_point": 0.12}, "dj": {"pause": -0.18, "charge": 0.35}}
+	]
+}

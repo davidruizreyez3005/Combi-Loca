@@ -94,6 +94,7 @@ The bands, songs and stations are invented. The kinds of music come from these s
 | La Barda 104, rap | [Chilango](https://www.chilango.com/que-hacer/musica/aczino-neza-kid-frost/) | |
 | Estrobo 92, high energy | [La Jornada](https://www.jornada.com.mx/2019/07/27/espectaculos/a10n1esp), [Récord](https://www.record.com.mx/contra/sonideros-del-high-energy-buscan-su-propio-festival-como-el-edc) | They write about the whole city. Was it big in Neza too? |
 | Radio Comadre 1210, boleros | My own guess about kitchens on a Sunday | Does it belong, or is another music missing? |
+| La del Fuelle 97, norteño | Your brief | "El Corrido del Agua" says that women carried water from public taps in the sixties. Is that how your family tells it? |
 
 ## Flood zones
 
@@ -104,6 +105,21 @@ The 14 zones come from tables 31 to 44 of the city's risk atlas of 2023. The ful
   El Sol, Evolución, and Ampliación Las Águilas with Constitución de 1857 and Manantiales. What is unclear in each is at the end of that list.
 - Evolución is drawn twice as large as the atlas says, because the four streets it names enclose that much.
 - Do the lines about the rain sound like neighbors who help each other?
+
+## Shortcuts
+
+[shortcuts.md](shortcuts.md) lists 85 private streets and walkways from OpenStreetMap. The barriers are invented.
+
+- Which streets near you really have a gate or a *pluma*, and would neighbors like to see them here?
+- Several walkways cross the camellones of wide avenues. Can a bicitaxi really pass there?
+
+## Planes
+
+The planes land from the northeast on the runways 23 of the airport, over Ciudad Lago. The line comes from the coordinates and the
+heading of the runways in public flight databases ([FltPlan](https://www.fltplan.com/AirportInformation/MMMX.htm),
+[Sprinkle](https://sprinkle.com/airport/MMMX)), not from the official charts.
+
+- Do they pass there in real life, and how loud are they in your colonia?
 
 ## Tianguis
 

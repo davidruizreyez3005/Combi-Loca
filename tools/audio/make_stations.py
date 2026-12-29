@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Play and mix the music of the other radio stations: rock urbano, punk and ska, rap, high
-energy, and boleros.
+energy, boleros, and norteño.
 
 All songs, words and names of bands are original and were written for this game. The instruments
 are the samples of the FluidR3 GM sound font by Frank Wen (MIT license). The amplifier of the
@@ -893,6 +893,150 @@ def carta():
                   tune("21/1.5 19/.5 17/1 21/1 20/1.5 19/.5 17/1 14/1 16/1 19/1 24/1.5 19/.5 19/1.5 16/.5 13/2 14/.5 17/.5 21/1 24/1 21/1 19/1.5 17/.5 14/1 11/1 12/3 r/1 11/1 14/1 17/1 19/1"))
 
 
+# Norteño --------------------------------------------------------------------------
+
+ACCORDION = 21
+
+
+def third(note):
+    """The second row of buttons: the note of the major scale two steps below."""
+    scale = [0, 2, 4, 5, 7, 9, 11]
+    step = note % 12
+    if step not in scale:
+        return note - 4
+    place = scale.index(step) - 2
+    return note - step + scale[place % 7] + (12 if place >= 0 else 0) - 12
+
+
+class Norteno(Song):
+    """Accordion with two voices, bajo sexto, tololoche and a snare drum that never sits still."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.box, self.sexto, self.low, self.kit = self.part(loose=0.004), self.part(), self.part(), self.part(True)
+
+    def squeeze(self, bar, notes, key, force=0.85):
+        for at, note, long in notes:
+            # Long notes start with a quick turn, and shake a little at the end.
+            if long >= 1.5:
+                self.box.note(self.at(bar, at) - 0.12, key + note + 2, 0.1, force * 0.7)
+            for voice, soft in ((note, 1.0), (third(note), 0.72)):
+                self.box.note(self.at(bar, at), key + voice, long * 0.86, force * soft)
+
+    def strum(self, bar, beat, root, chord, long=0.3, force=0.7):
+        for n, up in enumerate((0, *chord[1:], 12, 12 + chord[1])):
+            self.sexto.note(self.at(bar, beat), root + up, long, force, n * 0.004)
+
+    def mixed(self):
+        self.drums(self.kit, -2.5, 0, 0.12)
+        self.bass(self.low, UPRIGHT, 0, 0.8)
+        self.play(self.sexto, STEEL, -5, -0.4, 0, 0.12, 4)
+        self.play(self.box, ACCORDION, 0.5, 0.15, 0.05, 0.25, 3)
+
+
+def agua():
+    """The corrido of the women who went to ask for the water. A waltz, spoken like the old ones."""
+    song = Norteno(172, 82, 81, 3)
+    key = 55
+    verse = [0, 0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 7, 0, 0]
+    turn = [7, 7, 7, 7, 7, 7, 0, 0]
+    chords = turn + verse + turn + verse + turn + verse + turn + [0, 0]
+    answer = tune("11/.5 12/.5 14/1 17/1 19/1.5 17/.5 14/1 16/.5 17/.5 14/1 11/1 7/1 11/1 14/1 17/1 16/.5 14/.5 11/1 14/1 12/.5 11/.5 9/1 12/.5 14/.5 16/1 19/1 12/2.5 r/.5")
+    second = tune("19/.5 21/.5 19/1 17/1 14/1.5 17/.5 14/1 23/.5 21/.5 19/1 17/1 14/1 17/1 19/1 17/.5 19/.5 17/.5 16/.5 14/1 11/1 14/.5 17/.5 14/1 16/.5 17/.5 19/1 16/1 12/2.5 r/.5")
+    for bar, root in enumerate(chords):
+        chord = DOM if root == 7 else MAJ
+        low = key - 12 + (root if root < 7 else root - 12)
+        song.low.note(song.at(bar), low + (7 if bar % 2 and root == 0 else 0), 0.9, 0.9)
+        for beat in (1, 2):
+            song.strum(bar, beat, key + (root if root < 7 else root - 12), chord)
+        song.drum(song.kit, bar, {KICK: "X.....", SNARE: "..o.oo" if bar % 4 < 3 else "..xoxx", HAT: "..x.x."})
+    for bar, notes in ((0, answer), (24, second), (48, answer), (72, second)):
+        song.squeeze(bar, notes, key + 12)
+    # Between the lines the accordion only comments.
+    for bar in (8, 32, 56):
+        for more in (3, 7, 11):
+            song.squeeze(bar + more, tune("r/1 19/.5 17/.5 16/.5 14/.5") if more == 3 else tune("r/1 17/.5 16/.5 14/.5 11/.5"), key + 12, 0.55)
+    for up in (0, 4, 7, 12):
+        song.box.note(song.at(80), key + 12 + up, 4, 0.9)
+    song.mixed()
+    for part, first in enumerate((8, 32, 56)):
+        for line in range(4):
+            song.say(f"song_agua_{part + 1}{line + 1}", first + line * 4, 11.6, 4)
+    return song.done(0.7, 1.0)
+
+
+def redova():
+    """No words: an accordion that runs along the Bordo, and a snare drum that tries to catch it."""
+    song = Norteno(138, 45, 82)
+    key = 60
+    runs = {0: ("12/.5 16/.5 19/.5 16/.5 24/.5 19/.5 16/.5 19/.5", "21/.5 19/.5 17/.5 16/.5 14/.5 16/.5 12/1"),
+            7: ("11/.5 14/.5 17/.5 14/.5 19/.5 17/.5 14/.5 11/.5", "17/.5 16/.5 14/.5 12/.5 11/.5 14/.5 7/1"),
+            5: ("17/.5 21/.5 24/.5 21/.5 29/.5 24/.5 21/.5 24/.5", "26/.5 24/.5 22/.5 21/.5 19/.5 21/.5 17/1")}
+    first = [0, 0, 7, 7, 7, 7, 0, 0]
+    calm = tune("17/1.5 21/.5 24/2 22/1.5 21/.5 19/2 19/1.5 22/.5 28/2 26/1.5 24/.5 21/2 17/1.5 21/.5 24/2 27/1.5 24/.5 21/2 22/1 21/1 19/1 16/1 17/3 r/1")
+    chords = [0, 0, 7, 0] + first * 2 + [5, 0, 0, 5, 5, 5, 0, 5] + first + [5, 0, 0, 5, 5, 5, 0, 5] + first[:]
+    chords = chords[:44] + [0]
+    for bar, root in enumerate(chords):
+        middle = 20 <= bar < 28 or 36 <= bar < 44
+        chord = DOM if root == 7 or middle and root == 0 else MAJ
+        base = key - 12 + (root if root < 7 else root - 12)
+        if bar == 44:
+            break
+        for beat in range(4):
+            song.low.note(song.at(bar, beat), base - 12 + (7 if beat % 2 else 0) + (12 if root == 7 and beat % 2 == 0 else 0), 0.7, 0.9)
+            song.strum(bar, beat + 0.5, base, chord, 0.2)
+        roll = "xoooxoooxoooxoxx" if bar % 4 == 3 else "..x...x...x...xo"
+        song.drum(song.kit, bar, {KICK: "X...X...X...X...", SNARE: roll, HAT: "..x...x...x...x."})
+        if not middle and bar >= 4:
+            song.squeeze(bar, tune(runs[root][bar % 2]), key)
+    song.squeeze(0, tune("19/.5 21/.5 19/.5 16/.5 12/2 19/.5 21/.5 19/.5 16/.5 12/2 17/.5 19/.5 17/.5 14/.5 11/2 12/1 11/1 12/1 r/1"), key)
+    for bar in (20, 36):
+        song.squeeze(bar, calm, key)
+    for up in (0, 4, 7, 12):
+        song.box.note(song.at(44), key + up, 1.0, 0.95)
+    song.low.note(song.at(44), key - 24, 1.0, 0.95)
+    song.kit.note(song.at(44), CRASH, 1, 0.8)
+    song.mixed()
+    return song.done(0.7, 1.0)
+
+
+def acordeon():
+    """How the accordion came to Neza with someone who only wanted to stay for a week. A cumbia norteña."""
+    song = Norteno(98, 36, 83)
+    key = 57
+    verse, chorus = [0, 0, 7, 7, 7, 7, 0, 0], [5, 5, 0, 0, 7, 7, 0, 0]
+    chords = chorus[4:] + verse + chorus + chorus[4:] + verse[:] + chorus[:4]
+    hook = tune("r/.5 17/.5 21/.5 24/.5 21/1 17/1 r/.5 17/.5 21/.5 24/.5 26/.5 24/.5 21/1 r/.5 16/.5 19/.5 24/.5 19/1 16/1 r/.5 16/.5 19/.5 21/.5 19/.5 16/.5 12/1 "
+                "r/.5 14/.5 17/.5 19/.5 17/1 14/1 r/.5 11/.5 14/.5 17/.5 16/.5 14/.5 11/1 r/.5 12/.5 16/.5 19/.5 24/.5 23/.5 21/.5 19/.5 12/2 r/2")
+    short = [note for note in ((at - 16, note, long) for at, note, long in hook) if note[0] >= 0]
+    scraper = song.part(True)
+    for bar, root in enumerate(chords):
+        chord = DOM if root == 7 else MAJ
+        base = key - 12 + (root if root < 7 else root - 12)
+        for at, up, long in ((0, 0, 0.9), (1, 7, 0.45), (1.5, 4, 0.45), (2, 0, 0.9), (3, 7, 0.45), (3.5, 4, 0.45)):
+            song.low.note(song.at(bar, at), base - 12 + up + (12 if root == 7 else 0), long, 0.85)
+        for beat in (0.5, 1.5, 2.5, 3.5):
+            song.strum(bar, beat, base + 12, chord, 0.22, 0.65)
+        song.drum(song.kit, bar, {KICK: "X.......X.......", SNARE: "....o.......o.xx" if bar % 4 == 3 else "....o.......o...", COWBELL: "x...x...x...x..."})
+        song.drum(scraper, bar, {73: "..x...x...x...x.", 74: "X...X...X...X..."}, 0.8)
+    song.squeeze(0, short, key + 12)
+    song.squeeze(12, hook, key + 12)
+    song.squeeze(20, short, key + 12)
+    song.squeeze(32, hook, key + 12)
+    for bar in (4, 24):
+        for more in (1, 3, 5, 7):
+            song.squeeze(bar + more, tune("r/2.5 19/.5 17/.5 16/.5") if more in (1, 7) else tune("r/2.5 17/.5 16/.5 14/.5"), key + 12, 0.5)
+    song.drums(scraper, -13, 0, 0.1)
+    song.mixed()
+    for part, first in enumerate((4, 24)):
+        for line in range(4):
+            song.say(f"song_acordeon_{part + 1}{line + 1}", first + line * 2, 7.4, 4)
+    for bar in (12, 32):
+        song.say("song_acordeon_h1", bar + 1, 3, 3, 1)
+        song.say("song_acordeon_h2", bar + 3, 3, 3, 1)
+    return song.done(0.7, 1.0)
+
+
 # Call signs -----------------------------------------------------------------------
 
 def sign(voice, seed, make):
@@ -986,6 +1130,21 @@ def sign_bolero(seed):
     return song
 
 
+def sign_norteno(seed):
+    song = Norteno(138, 3, seed, 4, 1.8)
+    for bar, notes in enumerate(("12/.5 16/.5 19/.5 16/.5 24/1 19/1", "21/.5 19/.5 17/.5 14/.5 11/1 14/1")):
+        song.squeeze(bar, tune(notes), 60)
+        song.drum(song.kit, bar, {KICK: "X...X...X...X...", SNARE: "..x...x...x.xxxx"})
+        for beat in range(4):
+            song.low.note(song.at(bar, beat), (36, 43)[(bar + beat) % 2], 0.7, 0.9)
+            song.strum(bar, beat + 0.5, (48, 43)[bar], (MAJ, DOM)[bar], 0.2)
+    for up in (0, 4, 7, 12):
+        song.box.note(song.at(2), 72 + up, 2.5, 0.95)
+    song.low.note(song.at(2), 36, 2, 0.95)
+    song.mixed()
+    return song
+
+
 def tuning():
     """The noise between two stations: hiss, a whistle that falls, and a bit of somebody else."""
     count = nice(int(RATE * 0.7))
@@ -1014,12 +1173,16 @@ JOBS = [
     ("lamina", "Luna de Lámina", "Trío Los de Antes", lamina),
     ("aguacero", "Vals del Primer Aguacero", "Rondalla del Lago", aguacero),
     ("carta", "Carta a la Colonia", "Trío Los de Antes", carta),
+    ("agua", "El Corrido del Agua", "Los Hermanos Tezontle", agua),
+    ("redova", "Redova del Bordo", "Dueto Polvo y Paja", redova),
+    ("acordeon", "Me Traje el Acordeón", "Conjunto Recién Llegados", acordeon),
     ("tuning", "Between two stations", "", tuning),
     ("jingle_banqueta", "Banqueta 88", "", lambda: sign("song_station_banqueta", 71, sign_rock)),
     ("jingle_azotea", "Azotea Libre 101", "", lambda: sign("song_station_azotea", 72, sign_punk)),
     ("jingle_barda", "La Barda 104", "", lambda: sign("song_station_barda", 73, sign_rap)),
     ("jingle_estrobo", "Estrobo 92", "", lambda: sign("song_station_estrobo", 74, sign_energy)),
     ("jingle_comadre", "Radio Comadre", "", lambda: sign("song_station_comadre", 75, sign_bolero)),
+    ("jingle_fuelle", "La del Fuelle 97", "", lambda: sign("song_station_fuelle", 76, sign_norteno)),
 ]
 
 

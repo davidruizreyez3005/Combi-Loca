@@ -1,0 +1,13 @@
+{
+	"note": "The planes that land on the runways 23L and 23R of the airport of Mexico City. They really come in along the north of Neza, right over Ciudad Lago. runway is the beginning of the runway on the map (19.4449 N, 99.0539 W and 19.4457 N, 99.0582 W), heading the true compass direction of the landing in degrees, slope the usual 3 degrees. size makes them bigger than real ones, or one hardly sees them on a phone. Meters, seconds and meters per second.",
+	"runways": [[-2636, -4963], [-3088, -5052]],
+	"heading": 239.0,
+	"slope": 3.0,
+	"from": 8500.0,
+	"speed": 72.0,
+	"size": 2.2,
+	"first": 20.0,
+	"every": [80.0, 170.0],
+	"heard": 2600.0,
+	"paints": [["fff3d6", "17b0a4"], ["f4eef8", "f0437a"], ["ffe7a3", "3f5a9e"]]
+}
