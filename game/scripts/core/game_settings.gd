@@ -17,6 +17,9 @@ static var radio := true
 static var station := "polvareda"
 static var show_stats := true
 static var vibration := true
+static var minimap := true
+## Start with the main menu. The automatic checks go straight to the street.
+static var title := true
 ## Rain.Weather: it rains now and then, all the time, or never.
 static var weather := 0
 ## The practice block instead of the real streets.
@@ -36,6 +39,7 @@ static func load_file(path := PATH) -> void:
 	weather = clampi(int(file.get_value("game", "weather", weather)), 0, 2)
 	practice = bool(file.get_value("game", "practice", practice))
 	vibration = bool(file.get_value("input", "vibration", vibration))
+	minimap = bool(file.get_value("video", "minimap", minimap))
 	show_stats = bool(file.get_value("video", "show_stats", show_stats))
 
 
@@ -43,6 +47,7 @@ static func save_file(path := PATH) -> void:
 	var file := ConfigFile.new()
 	file.set_value("video", "quality", int(quality))
 	file.set_value("video", "show_stats", show_stats)
+	file.set_value("video", "minimap", minimap)
 	file.set_value("input", "steering", int(steering))
 	file.set_value("input", "vibration", vibration)
 	file.set_value("game", "language", language)

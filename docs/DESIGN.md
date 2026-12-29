@@ -61,6 +61,10 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 - **Vehicles:** one JSON file each, with 60 or so numbers. The same physics body changes its shape, weight, wheels, sound and camera.
 - **Camera:** from 30 km/h on it climbs, and from 80 km/h it looks over the speakers, so the road ahead is always visible.
 - **Resolution:** when the game is slow it tries fewer 3D pixels twice, and keeps them only if the phone really gets faster.
+- **Minimap:** the streets within 640 m become one mesh in a worker thread, made again every 140 m. The view is
+  80 to 430 m, from the meters to the next turn of the route. Without a route it follows the street straight on.
+- **Main menu:** no scene of its own. It opens over the loaded city with a camera that circles the vehicle, while
+  the fares, the story and the clock are switched off (`_players` in `main.gd`), so a ride in progress waits.
 - **Map screen:** all the streets of `roads.bin` as four meshes, and outlines from `overview.json`.
 - **Phone test:** `phone_test.gd` drives through the heaviest places, found with `tools/build/map_audit.gd`, and shows a table.
 - **Clock:** the time comes from the legal driving distance, so a shortcut always saves time. A test driver with the

@@ -119,7 +119,7 @@ func _place_banner() -> void:
 	_aside = is_aside.call()
 	_banner.size = Vector2(900, 10)
 	_banner.scale = Vector2.ONE * (0.66 if _aside else 1.0)
-	_banner.position = Vector2(safe.x, area.y * 0.35) if _aside else Vector2(area.x * 0.5 - 450, area.y * 0.23)
+	_banner.position = Vector2(safe.x + (236.0 if GameSettings.minimap else 0.0), safe.y + 186.0) if _aside else Vector2(area.x * 0.5 - 450, area.y * 0.23)
 	for label: Label in [_big, _small]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if _aside else HORIZONTAL_ALIGNMENT_CENTER
 	_banner_stars.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if _aside else Control.SIZE_SHRINK_CENTER

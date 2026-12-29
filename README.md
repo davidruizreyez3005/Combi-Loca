@@ -6,7 +6,7 @@ Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 **Now:** pick up passengers, beat the clock and earn tips with style, in the traffic of the whole
 municipality, with seven radio stations of our own. The combi and the cars around it bounce to the beat. Play the whole story: 21 missions in three acts. Drive five vehicles
 on every mapped street of Neza, earn the respeto of 60 real colonias, cross 60 real tianguis on their real day,
-and collect the postcards of 32 landmarks. Spend what you earn in the workshop, and win the shortcuts of the neighbors. Now and then it rains, and the streets that flood in real life flood here. The pause menu also has the practice block and a viewer with every model. About 600 real businesses and public places
+and collect the postcards of 32 landmarks. Spend what you earn in the workshop, and win the shortcuts of the neighbors. Now and then it rains, and the streets that flood in real life flood here. The settings also have the practice block and a viewer with every model. About 600 real businesses and public places
 stand where the map has them, with parody names such as Banco Maya, Xoox and Pemás.
 
 ## Controls
@@ -24,7 +24,11 @@ stand where the map has them, with parody names such as Banco Maya, Xoox and Pem
 | Map of Neza | MAPA | Back / Select | M |
 | Pause | II or the Back button | Start | Esc |
 
-A thumb between PÍSALE and DERRAPE presses both. The pause menu can change the steering
+The game starts with a main menu. The round minimap in the upper left corner turns with you: it comes closer before
+a turn, shows more of the city on a long straight street, and tells the meters to the next turn. Pink is your
+route, yellow dots are passengers, and the turquoise dot is where the story goes on.
+
+A thumb between PÍSALE and DERRAPE presses both. **Ajustes** (main menu or pause) can change the steering
 to arrows or tilt, turn off the vibration, and lower the graphics if the game is slow.
 New drivers get a few tips on the way, each one only once.
 
@@ -100,14 +104,14 @@ The stations and their songs are in [game/data/radio/stations.json](game/data/ra
 - **Shortcuts:** 85 real private streets and walkways have a barrier. With two stars in the colonia it goes up, and the arrow uses
   them. You can also break the barrier, but it costs respeto. The list: [docs/shortcuts.md](docs/shortcuts.md).
 - **Saludos:** after a good combo El Rolas greets your passenger or the crew, and that charges El Sonido.
-- **Tianguis:** they start on the day your phone says. **Hoy es** in the pause menu changes the day. The traffic goes
+- **Tianguis:** they start on the day your phone says. **Hoy es** in **Ajustes** changes the day. The traffic goes
   around, and you can drive through the middle. The list and what is missing: [docs/tianguis.md](docs/tianguis.md).
 - **Postales** (pause menu, **Lugares y postales**): drive to a landmark to earn its postcard and a true fact. Jumping there does not count.
 
 ## Rain and floods
 
 Every few minutes it can rain for two or three minutes. The streets get slippery, people open their umbrellas, and
-14 real zones fill with 20 to 50 cm of water, as in the city's own risk atlas. **Lluvia** in the pause menu
+14 real zones fill with 20 to 50 cm of water, as in the city's own risk atlas. **Lluvia** in **Ajustes**
 chooses between now and then, always and never. The story missions are always dry.
 
 - Passengers pay 25 % more in the rain, and the clock is a little kinder.
@@ -216,7 +220,7 @@ a color, edit its line and run `node tools/art/build_atlas.js`. The map does not
 - [Signed releases](docs/RELEASE.md)
 - [Asset sources and licenses](docs/ASSETS.md)
 
-The game shows the same credits and licenses: pause menu, **Créditos y licencias**.
+The game shows the same credits and licenses: main menu, **Créditos**.
 
 Map data: © OpenStreetMap contributors, available under the
 [Open Database License](https://www.openstreetmap.org/copyright).

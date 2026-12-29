@@ -1,6 +1,7 @@
 // Draws the start pictures: game/assets/splash/cover.png (Godot and the loading screen), and
 // icon.png and branding.png (the short screen that Android 12 and newer show first).
 // Run: node tools/art/build_splash.js   (needs Playwright with Chromium)
+// logo.png is the title for the main menu.
 // Also the two layers of the launcher icon. Its background must stay one plain color: Android
 // stretches that layer over the whole screen while the app starts.
 // The cover is cut to the shape of the screen, so everything important stays near the middle.
@@ -70,6 +71,8 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="1152"
 const branding = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="320" style="display:block"><g text-anchor="middle" stroke-linejoin="round" paint-order="stroke">
   <text x="400" y="170" font-family="Chango" font-size="160" fill="#ffd23f" stroke="${INK}" stroke-width="22">NEZA</text><text x="400" y="262" font-family="Lobster" font-size="80" fill="#fff3d6" stroke="${INK}" stroke-width="18">Puro Barrio</text></g></svg>`;
 
+const logo = `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="334" style="display:block"><g transform="translate(-428 -112)">${title}</g></svg>`;
+
 const small = fs.readFileSync(path.join(root, 'game/assets/icons/icon.svg'), 'utf8');
 const bus = small.slice(small.indexOf('<g transform='), small.lastIndexOf('</svg>'));
 // The part of the launcher icon that is always visible is the middle 264 of 432.
@@ -79,7 +82,7 @@ const back = '<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" s
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  for (const [name, art, width, height] of [['cover', cover, 1600, 900], ['icon', icon, 1152, 1152], ['branding', branding, 800, 320],
+  for (const [name, art, width, height] of [['cover', cover, 1600, 900], ['icon', icon, 1152, 1152], ['branding', branding, 800, 320], ['logo', logo, 760, 334],
     ['../icons/icon_foreground_432', front, 432, 432], ['../icons/icon_background_432', back, 432, 432]]) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.setContent(`<style>${['Lobster', 'Chango'].map(font).join('')}body{margin:0;background:transparent}</style>${art}`);

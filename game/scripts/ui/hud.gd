@@ -14,7 +14,10 @@ var city: CityMap
 ## Also only there. During a ride the combo shows the drifts.
 var fares: FareGame
 
+var minimap: Minimap
+
 var _speed: Label
+var _driving := true
 var _state: Label
 var _stats: Label
 var _pause: Button
@@ -37,7 +40,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_to_group("settings")
-	_stats = UiStyle.label(20)
+	_stats = UiStyle.label(16)
 	_speed = UiStyle.label(64, UiStyle.YELLOW)
 	_state = UiStyle.label(48, UiStyle.PINK)
 	_pause = UiStyle.button(30, UiStyle.INK)
@@ -76,12 +79,26 @@ func apply_settings() -> void:
 	_radio.text = tr("HUD_RADIO")
 	_radio.modulate.a = 1.0 if GameSettings.radio else 0.55
 	_radio.visible = not GameSettings.practice
+	if minimap != null:
+		minimap.visible = GameSettings.minimap and _driving
+	_layout()
+
+
+## The round map goes to the upper left corner.
+func show_minimap(map: Minimap) -> void:
+	minimap = map
+	add_child(map)
+	apply_settings()
 
 
 func _layout() -> void:
 	var area := get_viewport_rect().size
 	var safe := UiStyle.safe_margins(get_viewport())
 	_stats.position = Vector2(safe.x, safe.y)
+	if minimap != null:
+		minimap.position = Vector2(safe.x - 8.0, safe.y - 6.0)
+		if minimap.visible:
+			_stats.position.x += minimap.size.x + 4.0
 	_pause.size = Vector2(84, 76)
 	_pause.position = Vector2(area.x - safe.z - 84, safe.y)
 	_map.size = Vector2(96, 76)
@@ -104,6 +121,9 @@ func _layout() -> void:
 
 ## On the stage nobody needs the speed or the radio.
 func show_driving(seen: bool) -> void:
+	_driving = seen
+	if minimap != null:
+		minimap.visible = seen and GameSettings.minimap
 	for node: Control in [_speed, _revs, _map, _street]:
 		node.visible = seen
 	_radio.visible = seen and not GameSettings.practice
@@ -140,7 +160,8 @@ func _process(delta: float) -> void:
 	if _memory_refresh <= 0.0:
 		_memory_refresh = 10.0
 		_memory = DeviceReport.used_memory()
-	_stats.text = _report()
+	# In a narrow column beside the round map.
+	_stats.text = _report().replace("  ", "\n")
 
 
 func _report() -> String:

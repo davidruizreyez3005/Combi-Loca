@@ -23,6 +23,13 @@ var _viewer: ModelViewer
 var _garage: GarageMenu
 var _workshop: WorkshopMenu
 var _credits: CreditsScreen
+var _options: OptionsMenu
+var _title: TitleScreen
+var _title_camera: TitleCamera
+## The main menu is open, and the game waits behind it.
+var at_title := false
+## The parts that wait while the main menu is open.
+var _players: Array[Node] = []
 var _sound := VehicleAudio.new()
 ## Only in the real city.
 var traffic: Traffic
@@ -132,27 +139,108 @@ func _ready() -> void:
 	_menu.recover_pressed.connect(_recover)
 	_menu.restart_pressed.connect(_restart)
 	_menu.places_pressed.connect(_open_places)
-	_menu.map_pressed.connect(_change_map)
-	_menu.models_pressed.connect(_open_viewer)
 	_menu.city_map_pressed.connect(_open_map)
-	_menu.test_pressed.connect(_start_test)
 	_menu.garage_pressed.connect(_open_garage)
-	_menu.credits_pressed.connect(_open_credits)
+	_menu.options_pressed.connect(_open_options)
+	_menu.title_pressed.connect(_open_title)
+	_menu.can_leave = func() -> bool: return not is_on_stage()
 	_menu.story_pressed.connect(_open_story)
-	_menu.day_pressed.connect(func() -> void: Calendar.set_day(Calendar.today() + 1))
 	_hud.map_pressed.connect(_open_map)
 	_hud.radio_pressed.connect(_turn_dial)
 	GameSettings.apply(get_tree())
+	if _world is CityMap:
+		_make_title()
 	_loading.close()
-	_hud.show()
-	if fare_hud != null:
-		fare_hud.show()
-		barrio_hud.show()
-		story_hud.show()
-	_touch.show()
+	if _title != null and GameSettings.title:
+		_open_title()
+	else:
+		_show_game(true)
 	ready_to_play = true
 	_pacer.may_change = true
 	print("World ready in %d ms, %d vertices" % [Time.get_ticks_msec() - started, _world.vertex_count])
+
+
+func _make_title() -> void:
+	_title_camera = TitleCamera.new()
+	add_child(_title_camera)
+	_title_camera.setup(_vehicle)
+	_title = TitleScreen.new()
+	_title.story_text = _menu.story_text
+	$UI.add_child(_title)
+	$UI.move_child(_title, _loading.get_index())
+	_title.play_pressed.connect(_set_paused.bind(false))
+	_title.story_pressed.connect(_open_story)
+	_title.garage_pressed.connect(_open_garage)
+	_title.map_pressed.connect(_open_map)
+	_title.options_pressed.connect(_open_options)
+	_title.credits_pressed.connect(_open_credits)
+	_title.radio_pressed.connect(_turn_dial)
+	_title.quit_pressed.connect(_quit)
+	# A mission brings its own vehicle.
+	_title.has_garage = func() -> bool: return not story.is_active()
+	_menu.has_garage = _title.has_garage
+
+
+## Another screen opens in front of the menu.
+func _hide_menu() -> void:
+	_menu.hide()
+	if _title != null:
+		_title.close()
+
+
+## The numbers and buttons over the street.
+func _show_game(seen: bool) -> void:
+	_hud.visible = seen
+	_touch.visible = seen and not is_on_stage()
+	if fare_hud != null:
+		fare_hud.visible = seen
+		barrio_hud.visible = seen and not is_on_stage()
+		story_hud.visible = seen
+
+
+## The main menu. The streets live on behind it, but the clock, the passenger and the mission wait
+## until the player comes back.
+func _open_title() -> void:
+	_menu.hide()
+	at_title = true
+	_touch.release_all()
+	_show_game(false)
+	for part in _players:
+		part.process_mode = Node.PROCESS_MODE_DISABLED
+	fares.pops.stop()
+	_vehicle.linear_velocity = Vector3.ZERO
+	_vehicle.angular_velocity = Vector3.ZERO
+	_vehicle.steer = 0.0
+	_vehicle.throttle = 0.0
+	_vehicle.brake = 0.0
+	_vehicle.drift = false
+	get_tree().paused = false
+	_title.open()
+	_title_camera.start()
+
+
+func _leave_title() -> void:
+	at_title = false
+	_title.close()
+	for part in _players:
+		part.process_mode = Node.PROCESS_MODE_INHERIT
+	_camera.make_current()
+	_camera.snap()
+	_show_game(true)
+
+
+## Back to the menu where the player came from.
+func _back_to_menu() -> void:
+	if at_title:
+		_title.open()
+		_title_camera.make_current()
+	else:
+		_menu.open()
+
+
+func _quit() -> void:
+	SaveGame.save_file()
+	get_tree().quit()
 
 
 func _start_fares(roads: RoadGraph) -> void:
@@ -219,6 +307,11 @@ func _start_fares(roads: RoadGraph) -> void:
 	var tips := Tips.new()
 	add_child(tips)
 	tips.setup(fares, story, respeto, fare_hud)
+	_players = [fares, story, respeto, postcards, tianguis, shortcuts, dj, shouts, voice, tips]
+	var minimap := Minimap.new()
+	minimap.setup(roads, _vehicle, fares, story)
+	rain.flooded_changed.connect(func(_depths: Dictionary) -> void: minimap.renew())
+	_hud.show_minimap(minimap)
 
 
 func _start_shortcuts(roads: RoadGraph) -> void:
@@ -305,6 +398,8 @@ func _process(_delta: float) -> void:
 		_visual.beat = maxf(fares.sonido.beat, story.baile.beat * 0.8)
 		radio.boost = fares.sonido.active
 		_visual.groove = radio.groove()
+		if at_title:
+			_title.groove = _visual.groove
 		_visual.groove_size = 1.5 if fares.sonido.active else 1.0
 		traffic.groove = _visual.groove
 
@@ -318,7 +413,7 @@ func _physics_process(_delta: float) -> void:
 	# On a roof, or on its side: no wheel on the street and no way out.
 	if _vehicle.air_time > 2.2 and _vehicle.linear_velocity.length() < 3.0:
 		_recover()
-	if _test != null or is_on_stage():
+	if _test != null or is_on_stage() or at_title:
 		return
 	if trial > 0.0:
 		trial = maxf(trial - _delta, 0.0)
@@ -343,6 +438,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if at_title:
+		return
 	if ready_to_play and event.is_action_pressed("pause"):
 		_set_paused(true)
 	elif ready_to_play and event.is_action_pressed("map"):
@@ -377,12 +474,16 @@ func _notification(what: int) -> void:
 			_close_workshop()
 		elif _credits != null:
 			_close_credits()
+		elif _options != null:
+			_close_options()
 		elif _garage != null:
 			_close_garage()
 		elif _story_menu != null:
 			_close_story()
 		elif _card != null:
 			_close_card()
+		elif at_title:
+			_quit()
 		else:
 			_set_paused(not get_tree().paused)
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
@@ -407,30 +508,30 @@ func _on_dance_changed() -> void:
 
 
 func _set_paused(paused: bool) -> void:
-	if _viewer != null or _places != null or _map != null or _results != null or _garage != null or _story_menu != null or _card != null or _workshop != null or _credits != null:
+	if _viewer != null or _places != null or _map != null or _results != null or _garage != null or _story_menu != null or _card != null or _workshop != null or _credits != null or _options != null:
 		return
+	# From the main menu there is nothing to pause, and "go on" means: play.
+	if at_title:
+		if paused:
+			return
+		_leave_title()
 	# Another day: other streets have a tianguis, so the city is built again.
 	if not paused and _day >= 0 and _day != Calendar.today():
-		_menu.hide()
+		_hide_menu()
 		var facing := -_vehicle.global_basis.z
 		await move_to(Transform3D(Basis(Vector3.UP, atan2(-facing.x, -facing.z)), Vector3(_vehicle.global_position.x, 0.4, _vehicle.global_position.z)))
 	# The phone went to sleep, or someone called: the numbers would be wrong.
 	if paused and _test != null:
 		_test.stop()
 	_touch.release_all()
-	_touch.visible = not paused and not is_on_stage()
-	_hud.visible = not paused
-	if fare_hud != null:
-		fare_hud.visible = not paused
-		barrio_hud.visible = not paused and not is_on_stage()
-		story_hud.visible = not paused
+	_show_game(not paused)
 	get_tree().paused = paused
 	if fares != null and paused:
 		fares.pops.stop()
 	if paused:
 		_menu.open()
 	else:
-		_menu.hide()
+		_hide_menu()
 
 
 func _recover() -> void:
@@ -438,6 +539,8 @@ func _recover() -> void:
 		_set_paused(false)
 		return
 	_vehicle.recover()
+	if at_title:
+		return
 	_camera.snap()
 	_set_paused(false)
 
@@ -451,6 +554,28 @@ func _restart() -> void:
 	_set_paused(false)
 
 
+func _open_options() -> void:
+	_hide_menu()
+	_options = OptionsMenu.new()
+	_options.closed.connect(_close_options)
+	_options.practice_pressed.connect(_change_map)
+	_options.models_pressed.connect(_open_viewer)
+	_options.test_pressed.connect(_start_test)
+	_options.day_pressed.connect(func() -> void: Calendar.set_day(Calendar.today() + 1))
+	$UI.add_child(_options)
+
+
+func _drop_options() -> void:
+	if _options != null:
+		_options.queue_free()
+		_options = null
+
+
+func _close_options() -> void:
+	_drop_options()
+	_back_to_menu()
+
+
 func _change_map() -> void:
 	GameSettings.practice = not GameSettings.practice
 	GameSettings.save_file()
@@ -461,7 +586,7 @@ func _change_map() -> void:
 
 
 func _open_places() -> void:
-	_menu.hide()
+	_hide_menu()
 	_places = PlacesMenu.new()
 	$UI.add_child(_places)
 	_places.setup(_world.places())
@@ -472,16 +597,16 @@ func _open_places() -> void:
 func _close_places() -> void:
 	_places.queue_free()
 	_places = null
-	_menu.open()
+	_back_to_menu()
 
 
 ## The map of the whole city. The game stays paused behind it.
 func _open_map() -> void:
 	if not _world is CityMap or _map != null or _test != null:
 		return
-	if not get_tree().paused:
+	if not get_tree().paused and not at_title:
 		_set_paused(true)
-	_menu.hide()
+	_hide_menu()
 	_map = MapScreen.new()
 	$UI.add_child(_map)
 	if story.giver != null and not story.is_active():
@@ -498,13 +623,17 @@ func _open_map() -> void:
 func _close_map() -> void:
 	_map.queue_free()
 	_map = null
-	_set_paused(false)
+	if at_title:
+		_back_to_menu()
+	else:
+		_set_paused(false)
 
 
 ## The game drives by itself through the heaviest places and shows how this phone does.
 func _start_test() -> void:
 	if not _world is CityMap or _test != null:
 		return
+	_drop_options()
 	await _set_paused(false)
 	_touch.hide()
 	fare_hud.hide()
@@ -534,7 +663,7 @@ func _show_results(results: Array) -> void:
 	_test = null
 	_test_label.queue_free()
 	_set_paused(true)
-	_menu.hide()
+	_hide_menu()
 	_results = TestResults.new()
 	$UI.add_child(_results)
 	_results.setup(results)
@@ -544,7 +673,7 @@ func _show_results(results: Array) -> void:
 func _close_results() -> void:
 	_results.queue_free()
 	_results = null
-	_menu.open()
+	_back_to_menu()
 
 
 ## Jump to a landmark: load the streets there first, then put the vehicle down.
@@ -570,6 +699,7 @@ func move_to(where: Transform3D, jump := false) -> void:
 		_day = Calendar.today()
 		fares.finish_search()
 		tianguis.prepare(fares.graph)
+		_hud.minimap.renew()
 		_world.forget_everything()
 	await _world.load_around(where.origin, func() -> void: await get_tree().process_frame)
 	_vehicle.freeze = false
@@ -589,7 +719,7 @@ func move_to(where: Transform3D, jump := false) -> void:
 
 ## The chapters. From here one can go straight to the next one.
 func _open_story() -> void:
-	_menu.hide()
+	_hide_menu()
 	_story_menu = StoryMenu.new()
 	$UI.add_child(_story_menu)
 	_story_menu.setup(story)
@@ -613,7 +743,7 @@ func _drop_story_menu() -> void:
 
 func _close_story() -> void:
 	_drop_story_menu()
-	_menu.open()
+	_back_to_menu()
 
 
 ## Next to the person who gives the mission.
@@ -629,7 +759,7 @@ func _start_mission(id: String, only_try := false) -> void:
 
 func _show_card(_mission: Dictionary, won: bool, pay: Dictionary) -> void:
 	_set_paused(true)
-	_menu.hide()
+	_hide_menu()
 	_card = MissionCard.new()
 	$UI.add_child(_card)
 	_card.setup(story, won, pay)
@@ -657,7 +787,7 @@ func _open_garage() -> void:
 	# A mission brings its own vehicle.
 	if story.is_active():
 		return
-	_menu.hide()
+	_hide_menu()
 	_garage = GarageMenu.new()
 	$UI.add_child(_garage)
 	_garage.setup(respeto, _vehicle.spec.id)
@@ -672,13 +802,16 @@ func _open_garage() -> void:
 			SaveGame.vehicle = id
 			SaveGame.save_file()
 		_drive(id)
-		_set_paused(false))
+		if at_title:
+			_back_to_menu()
+		else:
+			_set_paused(false))
 
 
 func _close_garage() -> void:
 	_garage.queue_free()
 	_garage = null
-	_menu.open()
+	_back_to_menu()
 
 
 ## Parts for one of the vehicles, or for El Sonido.
@@ -706,7 +839,7 @@ func _refit() -> void:
 
 
 func _open_credits() -> void:
-	_menu.hide()
+	_hide_menu()
 	_credits = CreditsScreen.new()
 	_credits.closed.connect(_close_credits)
 	$UI.add_child(_credits)
@@ -715,7 +848,7 @@ func _open_credits() -> void:
 func _close_credits() -> void:
 	_credits.queue_free()
 	_credits = null
-	_menu.open()
+	_back_to_menu()
 
 
 ## Get into another vehicle, right here. A passenger gets off.
@@ -730,7 +863,8 @@ func _drive(id: String) -> void:
 
 ## Look at every model. The game stays paused behind it.
 func _open_viewer() -> void:
-	_menu.hide()
+	_hide_menu()
+	_drop_options()
 	_world.hide()
 	_vehicle.hide()
 	_viewer = ModelViewer.new()
@@ -747,4 +881,4 @@ func _close_viewer() -> void:
 		story.baile.look()
 	else:
 		_camera.make_current()
-	_menu.open()
+	_back_to_menu()

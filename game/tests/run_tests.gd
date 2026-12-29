@@ -20,6 +20,8 @@ func _run() -> void:
 	Calendar.set_day(1)
 	# The weather neither. The rain has its own group.
 	GameSettings.weather = Rain.Weather.DRY
+	# Straight to the street. The main menu has its own test.
+	GameSettings.title = false
 	var asked := OS.get_cmdline_user_args()
 	var runs := func(group: String) -> bool: return asked.is_empty() or group in asked
 	if runs.call("basics"):
@@ -29,6 +31,9 @@ func _run() -> void:
 		_test_build_info()
 		_test_settings()
 		_test_controls()
+	if runs.call("menu"):
+		_test_turns()
+		await _test_title()
 	if runs.call("models"):
 		_test_models()
 		_test_map_data()
@@ -2063,6 +2068,116 @@ func _test_menu_fits(main: Node) -> void:
 				"the pause menu fits on the screen in %s: %s" % [language, column.get_combined_minimum_size()])
 		main._set_paused(false)
 	TranslationServer.set_locale("es")
+
+
+## The minimap has to know the next turn, and how far the street goes on.
+func _test_turns() -> void:
+	var corner := PackedVector2Array([Vector2(0, 0), Vector2(0, -60), Vector2(0, -120), Vector2(80, -120)])
+	var found := Minimap.first_turn(corner)
+	_check(is_equal_approx(found[0], 120.0) and found[1] > 1.4, "a right turn after 120 m: %s" % [found])
+	found = Minimap.first_turn(PackedVector2Array([Vector2(0, 0), Vector2(0, -50), Vector2(-90, -52)]))
+	_check(is_equal_approx(found[0], 50.0) and found[1] < -1.4, "a left turn after 50 m: %s" % [found])
+	found = Minimap.first_turn(PackedVector2Array([Vector2(0, 0), Vector2(6, -100), Vector2(20, -200)]))
+	_check(found[1] == 0.0 and found[0] > 200.0, "a soft bend is no turn")
+	# A corner in short pieces, like at a camellón.
+	found = Minimap.first_turn(PackedVector2Array([Vector2(0, 0), Vector2(0, -80), Vector2(3, -85), Vector2(8, -88), Vector2(90, -88)]))
+	_check(found[1] > 0.6 and absf(found[0] - 80.0) < 8.0, "a round corner is one turn: %s" % [found])
+	_check(Minimap.wanted_view(20.0) == Minimap.NEAREST and Minimap.wanted_view(5000.0) == Minimap.FARTHEST, "close before a turn, far on a long street")
+	_check(Minimap.wanted_view(150.0) > 150.0 and Minimap.wanted_view(150.0) < 260.0, "the next turn is inside of the picture")
+
+
+## The main menu, everything one can open from it, and the way to the street and back.
+func _test_title() -> void:
+	SaveGame.story = []
+	SaveGame.vehicle = "combi"
+	GameSettings.title = true
+	GameSettings.practice = false
+	Controls.register_actions()
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	while not main.ready_to_play:
+		await process_frame
+	GameSettings.title = false
+	var title: TitleScreen = main._title
+	_check(main.at_title and title.visible and not main._hud.visible and not main._touch.visible and not paused, "the game starts with the main menu")
+	_check(main._title_camera.current, "with its own picture of the street")
+	for i in 120:
+		await process_frame
+	var car: ArcadeVehicle = main._vehicle
+	_check(car.linear_velocity.length() < 0.5 and main.fares.ride == null, "nobody drives behind the menu")
+	_check(main.traffic.cars.any(func(other: Traffic.Car) -> bool: return other.speed > 1.0), "but the city lives on")
+	for language: String in ["es", "en"]:
+		TranslationServer.set_locale(language)
+		title.apply_settings()
+		for key: String in title._buttons:
+			var button: Button = title._buttons[key]
+			_check(button.get_minimum_size().x <= button.size.x + 0.5, "the text of %s fits in %s" % [key, language])
+			_check(Rect2(Vector2.ZERO, title.size).encloses(button.get_rect()), "the button %s is on the screen" % key)
+	TranslationServer.set_locale("es")
+	# Every screen goes back to the main menu.
+	for each: Array in [[main._open_story, main._close_story], [main._open_garage, main._close_garage], [main._open_map, main._close_map], [main._open_options, main._close_options], [main._open_credits, main._close_credits]]:
+		each[0].call()
+		await process_frame
+		_check(not title.visible and not main._menu.visible, "another screen covers the main menu")
+		each[1].call()
+		_check(title.visible and main.at_title and not main._menu.visible and not paused, "and leads back to it")
+		await process_frame
+	main._open_options()
+	for language: String in ["es", "en"]:
+		TranslationServer.set_locale(language)
+		main._options.apply_settings()
+		var column := main._options._title.get_parent() as Control
+		_check(column.get_combined_minimum_size().y <= 700.0 and column.get_combined_minimum_size().x < 1300.0, "the settings fit in %s: %s" % [language, column.get_combined_minimum_size()])
+	TranslationServer.set_locale("es")
+	main._open_viewer()
+	main._close_viewer()
+	_check(title.visible and main._title_camera.current, "the models lead back too")
+	main._set_paused(true)
+	_check(main.at_title and not paused, "a phone that goes to sleep does not start the game")
+	title.play_pressed.emit()
+	await process_frame
+	_check(not main.at_title and not title.visible and main._hud.visible and main._touch.visible and main._camera.current, "play goes to the street")
+
+	# The minimap on the street.
+	var map: Minimap = main._hud.minimap
+	for i in 90:
+		await process_frame
+	_check(map.is_visible_in_tree() and map._streets.mesh != null and map._streets.mesh.get_surface_count() == 1, "the minimap has streets")
+	var trip: RoadGraph.Trip = main.fares.graph.trip_to(Vector2(2600, 1500))
+	main.fares.send_to(Vector3(trip.spot.point.x, 0, trip.spot.point.y), 0.0, trip)
+	main.fares.on_mission = true
+	for i in 60:
+		await process_frame
+	_check(map._on_route and map._route.visible and map.next_turn < Minimap.LOOK + 1.0, "and shows the route")
+	var up := map.to_window(Vector2(car.global_position.x, car.global_position.z) + Vector2(-car.global_basis.z.x, -car.global_basis.z.z) * 50.0)
+	_check(up.y < map.size.y * 0.5 + Minimap.VEHICLE_AT.y - 5.0 and absf(up.x - map.size.x * 0.5) < 4.0, "the street ahead points up")
+	map.next_turn = 30.0
+	map._look = 99.0
+	for i in 240:
+		await process_frame
+	_check(absf(map.view - Minimap.NEAREST) < 4.0, "it comes closer before a turn: %.0f m" % map.view)
+	map.next_turn = 600.0
+	map._look = 99.0
+	for i in 600:
+		await process_frame
+	_check(map.view > Minimap.FARTHEST - 12.0, "and goes away on a long street: %.0f m" % map.view)
+	GameSettings.minimap = false
+	GameSettings.apply(self)
+	_check(not map.visible, "one can switch it off")
+	GameSettings.minimap = true
+	GameSettings.apply(self)
+
+	# A route in progress waits behind the main menu.
+	var errand: FareGame.Ride = main.fares.errand
+	main._set_paused(true)
+	main._menu.title_pressed.emit()
+	await process_frame
+	_check(main.at_title and not paused and title.visible and main.fares.errand == errand, "back to the main menu, and nothing is lost")
+	main._set_paused(false)
+	_check(not main.at_title and main.fares.errand == errand and main.fares.can_process(), "and on again")
+	main.fares.end_mission()
+	main.queue_free()
+	await process_frame
 
 
 ## Parts cost money, get better, and do not break any vehicle.

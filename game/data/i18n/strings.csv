@@ -838,7 +838,6 @@ LINE_SPLASH_2,¡Esa ola sí estuvo buena!,Now that was a good wave!
 MENU_VIBRATION,Vibración: %s,Vibration: %s
 MENU_HEAD_PLAY,A jugar,Play
 MENU_HEAD_STREET,La calle,The street
-MENU_HEAD_SETTINGS,Ajustes,Settings
 TIP_WHO,Tip del barrio,Barrio tip
 TIP_DRIFT,"En la vuelta, deja picado DERRAPE. Derrapar da estilo, y el estilo da propina.","Hold DRIFT in a turn. Drifting is style, and style means tips."
 TIP_SONIDO,"Ya cargó El Sonido. Tócale: la calle se abre y la combi vuela.","El Sonido is charged. Tap it: the street opens up and the combi flies."
@@ -947,3 +946,19 @@ CREDITS_THANKS,Gracias,Thank you
 CREDITS_THANKS_TEXT,"A quienes levantaron esta ciudad donde había un lago seco, y a quienes la mueven todos los días.","To those who built this city where there was a dry lake, and to those who keep it moving every day."
 CREDITS_GODOT_TEXT,"Este juego usa Godot Engine, con esta licencia:","This game uses Godot Engine, available under this license:"
 CREDITS_PARTS,Partes de Godot hechas por otras personas,Parts of Godot made by other people
+MENU_TO_TITLE,Menú principal,Main menu
+MENU_MINIMAP,Minimapa: %s,Minimap: %s
+OPTIONS_TITLE,Ajustes,Settings
+OPTIONS_DRIVE,Al volante,At the wheel
+OPTIONS_PICTURE,Imagen y sonido,Picture and sound
+OPTIONS_CITY,La ciudad,The city
+OPTIONS_BACK,Regresar,Back
+TITLE_PLAY,¡Súbale!,Hop on!
+TITLE_STORY,Historia,Story
+TITLE_GARAGE,Garaje,Garage
+TITLE_MAP,Mapa de Neza,Map of Neza
+TITLE_OPTIONS,Ajustes,Settings
+TITLE_CREDITS,Créditos,Credits
+TITLE_QUIT,Salir,Quit
+TITLE_PROGRESS,$ %s   Viajes: %d   Postales: %d,$ %s   Trips: %d   Postcards: %d
+TITLE_VERSION,Versión,Version

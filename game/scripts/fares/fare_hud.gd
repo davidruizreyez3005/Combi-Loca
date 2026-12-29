@@ -195,7 +195,7 @@ func _layout() -> void:
 	_trick.position = Vector2(right - 208 - 420, safe.y + 134)
 	_bar.size = Vector2(200, 8)
 	_bar.position = Vector2(right - 408, safe.y + 126)
-	_talk.position = Vector2(safe.x, safe.y + (90 if GameSettings.show_stats else 4))
+	_talk.position = Vector2(safe.x, safe.y + (280 if GameSettings.minimap else 180 if GameSettings.show_stats else 4))
 
 
 func _process(delta: float) -> void:
