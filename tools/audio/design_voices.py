@@ -27,10 +27,18 @@ HERE = Path(__file__).resolve().parent
 TRIES = 3
 
 
-def height(sound, rate):
-    """The usual pitch, in Hz."""
-    found = librosa.pyin(librosa.resample(sound, orig_sr=rate, target_sr=16000), fmin=60, fmax=500, sr=16000, frame_length=1024, hop_length=320)[0]
-    return float(np.nanmedian(found))
+def measure(sound, rate):
+    """The usual pitch in Hz, and how clear the voice is: 1 is a pure tone, below 0.6 it whispers or growls."""
+    sound = librosa.resample(sound, orig_sr=rate, target_sr=16000)
+    frames = librosa.util.frame(sound, frame_length=800, hop_length=320).T
+    power = (frames ** 2).mean(axis=1)
+    frames = frames[power > np.percentile(power, 95) * 0.05]
+    window = np.hanning(800)
+    # The sound compared with itself a little later. A voice repeats itself at its pitch.
+    same = np.fft.irfft(np.abs(np.fft.rfft((frames - frames.mean(axis=1, keepdims=True)) * window, 4096)) ** 2)[:, :800]
+    same = same / same[:, :1] / (np.fft.irfft(np.abs(np.fft.rfft(window, 4096)) ** 2)[:800] / np.sum(window ** 2) + 1e-9)
+    late = same[:, 40:230]
+    return float(np.median(16000 / (late.argmax(axis=1) + 40))), float(np.median(late.max(axis=1)))
 
 
 def main():
@@ -50,18 +58,21 @@ def main():
             sounds, rate = engine.generate_voice_design(text=[voice["sample"]] * TRIES, language=["Spanish"] * TRIES, instruct=[voice["describe"]] * TRIES, max_new_tokens=170)
             tries = []
             for sound in sounds:
-                pitch, long = height(sound, rate), len(sound) / rate
+                (pitch, clear), long = measure(sound, rate), len(sound) / rate
                 # Outside of the range, in twelfths of an octave.
-                off = 12 * abs(np.log2(np.clip(pitch, low, high) / pitch)) + (100 if long > 13 else 0)
-                tries.append((off, abs(np.log2(pitch / (low * high) ** 0.5)), pitch, long, sound))
+                off = 12 * abs(np.log2(np.clip(pitch, low, high) / pitch)) + (100 if long > 13 else 0) + (50 if clear < 0.6 else 0)
+                tries.append((off, abs(np.log2(pitch / (low * high) ** 0.5)), pitch, long, sound, clear))
             best = min(tries + ([best] if best else []), key=lambda each: each[:2])
-            print(f"{name}: {', '.join(f'{each[2]:.0f} Hz {each[3]:.1f} s' for each in tries)}, wanted {low}-{high}, made in {time.time() - start:.0f} s", flush=True)
+            print(f"{name}: {', '.join(f'{each[2]:.0f} Hz {each[3]:.1f} s clear {each[5]:.2f}' for each in tries)}, wanted {low}-{high}, made in {time.time() - start:.0f} s", flush=True)
             if best[0] < 1:
                 break
         with tempfile.NamedTemporaryFile(suffix=".wav") as raw:
             soundfile.write(raw.name, best[4], rate)
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw.name, "-c:a", "libvorbis", "-q:a", "6", "-fflags", "+bitexact", "-flags:a", "+bitexact", str(target)], check=True)
-        print(f"{name} speaks at {best[2]:.0f} Hz", flush=True)
+            # A little too high or too low: like a tape at another speed, and then the old tempo again.
+            turn = np.clip(np.clip(best[2], low, high) / best[2], 0.78, 1.28)
+            tape = f"asetrate={int(rate * turn)},aresample={rate},atempo={1 / turn:.4f}"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw.name, "-af", tape, "-c:a", "libvorbis", "-q:a", "6", "-fflags", "+bitexact", "-flags:a", "+bitexact", str(target)], check=True)
+        print(f"{name} speaks at {best[2] * turn:.0f} Hz", flush=True)
 
 
 main()

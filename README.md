@@ -4,7 +4,7 @@ An arcade driving game set in the real streets of Ciudad Nezahualcóyotl.
 Built with Godot 4.8 for Android phones (arm64, Android 7 or newer).
 
 **Now:** pick up passengers, beat the clock and earn tips with style, in the traffic of the whole
-municipality, with seven radio stations of our own. Play the whole story: 21 missions in three acts. Drive five vehicles
+municipality, with seven radio stations of our own. The combi and the cars around it bounce to the beat. Play the whole story: 21 missions in three acts. Drive five vehicles
 on every mapped street of Neza, earn the respeto of 60 real colonias, cross 60 real tianguis on their real day,
 and collect the postcards of 32 landmarks. Spend what you earn in the workshop, and win the shortcuts of the neighbors. Now and then it rains, and the streets that flood in real life flood here. The pause menu also has the practice block and a viewer with every model. About 600 real businesses and public places
 stand where the map has them, with parody names such as Banco Maya, Xoox and Pemás.
@@ -205,7 +205,7 @@ a color, edit its line and run `node tools/art/build_atlas.js`. The map does not
 
 `node tools/art/build_splash.js` draws the cover, the start screen and the layers of the icon.
 `python3 tools/audio/make_placeholders.py` makes the placeholder sounds again.
-`python3 tools/audio/make_voices.py` speaks the lines of the radio host and the passengers again, and
+`python3 tools/audio/make_voices.py` speaks all the lines again, each character with the voice of `tools/audio/cast.json`, and
 `python3 tools/audio/make_radio.py` and `python3 tools/audio/make_stations.py` play and mix the songs. They explain at the top what they need.
 
 ## More

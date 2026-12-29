@@ -1290,7 +1290,7 @@ func _test_postcard_texts() -> void:
 		var key := "POSTCARD_" + str(place.id).to_upper()
 		_check(tr(key) != key, "%s has a fact" % place.id)
 	for key in Speech.keys("LINE_TIANGUIS"):
-		for voice: String in ["f", "m"]:
+		for voice: String in ["hombre", "mujer", "don", "dona"]:
 			_check(ResourceLoader.exists(MarketVoice.PATH % [key.to_lower(), voice]), "%s is recorded (%s)" % [key, voice])
 
 
