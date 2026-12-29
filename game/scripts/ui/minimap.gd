@@ -173,7 +173,7 @@ func _look_ahead() -> void:
 	_route.visible = _on_route
 	if _on_route:
 		var builder := Lines.new(_origin)
-		builder.add(line, 9.0, UiStyle.INK)
+		builder.add(line, 7.2, UiStyle.INK)
 		builder.add(line, 3.4, UiStyle.PINK.lightened(0.1))
 		_route.mesh = builder.mesh()
 
