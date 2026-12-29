@@ -46,6 +46,12 @@ var _playing_song := false
 var _volume := MUSIC_VOLUME
 
 
+## Seconds of the song that one hears right now. It follows the sound without its little jumps.
+var _heard := 0.0
+var _latency := 0.0
+var _beats: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH)) as Dictionary).beats
+
+
 static func stations() -> Array:
 	return (JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH)) as Dictionary).stations
 
@@ -109,9 +115,21 @@ func current_song() -> String:
 	return MUSIC_PATH % _station.songs[_song - 1] if _playing_song else ""
 
 
+## How many bounces the song is old, for everything that moves with the music. Less than 0 without one.
+func groove() -> float:
+	if not _playing_song or not _music.playing or hushed:
+		return -1.0
+	var beat: Array = _beats.get(_station.songs[_song - 1], [100, 1])
+	return maxf(_heard, 0.0) * float(beat[0]) / 60.0 / float(beat[1])
+
+
 func _process(delta: float) -> void:
 	if not GameSettings.radio or hushed:
 		return
+	if _playing_song and _music.playing:
+		var now := _music.get_playback_position() + AudioServer.get_time_since_last_mix() - _latency
+		_heard += delta
+		_heard = now if absf(now - _heard) > 0.09 else lerpf(_heard, now, 0.06)
 	# The music goes down while the host or a passenger talks.
 	var quiet: bool = _voice.playing or is_busy.call()
 	var wanted := BOOST_VOLUME if boost else MUSIC_VOLUME - (7.0 if quiet else 0.0)
@@ -162,6 +180,8 @@ func _start_song() -> void:
 			_order.push_back(_order.pop_front())
 	_song = _order.pop_front()
 	_playing_song = true
+	# Asking for it takes time, so only once for each song.
+	_latency = AudioServer.get_output_latency()
 	_play(current_song())
 
 

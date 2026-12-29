@@ -9,7 +9,7 @@
 		"announce_fast": 14.2
 	},
 	"people": {
-		"parlante": {"figure": "chava", "voice": ["b", 1.0]}
+		"parlante": {"figure": "chava", "voice": ["parlante", 1.0]}
 	},
 	"places": {
 		"stage": [127, -35],
@@ -64,7 +64,7 @@
 			"intro": [["bujia", "STORY_PLANTA_1"], ["bujia", "STORY_PLANTA_2"]],
 			"steps": [
 				{"kind": "catch", "goal": "STORY_PLANTA_GOAL_1", "places": ["loose_1", "loose_2", "loose_3", "loose_4"], "seconds": 135, "keep": true, "riders": ["mecanica"],
-					"runner": {"model": "pickup", "speed": 1.3, "reach": 15.0, "hold": 6.0, "shout": "STORY_PLANTA_SHOUT", "sign": "STORY_SIGN_GENERATOR",
+					"runner": {"model": "pickup", "speed": 1.3, "reach": 15.0, "hold": 6.0, "shout": "STORY_PLANTA_SHOUT", "voice": "veloz", "sign": "STORY_SIGN_GENERATOR",
 						"carries": {"model": "generator", "at": [0.0, 0.75, 1.25], "size": 0.9}}},
 				{"kind": "go", "goal": "STORY_PLANTA_GOAL_2", "places": ["stage"], "slack": 1.25, "people": ["abuelita", "sonidero", "albanil"],
 					"load": {"model": "generator", "at": [0.0, 1.45, 0.15], "size": 0.72, "leans": 0.4},

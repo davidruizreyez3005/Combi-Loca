@@ -1,5 +1,15 @@
 {
 	"note": "The stations, in the order of the dial. The host says RADIO_<ID>_LINE_1, _2 and so on, and RADIO_<ID>_SONG_n announces the song n of the list. RADIO_<ID>_KIND says what the station plays. To add a song, add its file in assets/audio/radio, its name here and its text; then run tools/audio/make_voices.py.",
+	"note_beats": "The beats per minute of each song, and how many beats one bounce of the vehicles takes. A waltz has 3. The numbers come from make_radio.py and make_stations.py, and every song starts on its first beat.",
+	"beats": {
+		"tolvanera": [100, 1], "ultima_combi": [94, 1], "paso_mojado": [82, 1], "subale": [108, 1],
+		"rolando": [126, 1], "domingo": [68, 1], "micro": [152, 2], "chamarra": [104, 1],
+		"pogo": [184, 2], "caracol": [164, 2], "tamalera": [158, 2], "ola": [162, 2],
+		"lona": [88, 1], "topes": [94, 1], "madrugada": [82, 1],
+		"gis": [132, 1], "estrobo": [136, 1], "cerrada": [126, 1],
+		"lamina": [88, 1], "aguacero": [150, 3], "carta": [82, 1],
+		"agua": [172, 3], "redova": [138, 2], "acordeon": [98, 1]
+	},
 	"stations": [
 		{
 			"id": "polvareda",

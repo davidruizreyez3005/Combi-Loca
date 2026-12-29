@@ -804,7 +804,7 @@ func _run_chase(delta: float) -> void:
 	_shout_wait -= delta
 	if _shout_wait <= 0.0 and not _shout.playing:
 		_shout_wait = 5.0
-		var path := VOICE_PATH % [(step.runner.shout as String).to_lower(), "m"]
+		var path := VOICE_PATH % [(step.runner.shout as String).to_lower(), step.runner.voice]
 		if ResourceLoader.exists(path):
 			_shout.stream = ResourceLoader.load(path)
 			_shout.play()

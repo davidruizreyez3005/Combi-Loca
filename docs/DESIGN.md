@@ -45,7 +45,10 @@ beat the clock, drive with style, get paid, improve your ride, and open new colo
 - **Street network:** `graph.py` turns the mapped streets into crossings and pieces of street, with one-way streets,
   lanes and traffic lights. Traffic, the arrow, the distances and the passengers all use it.
 - **Traffic:** 7, 11 or 16 cars around the player, by graphics quality. They follow lanes, lights and each other without
-  a physics body, so they are cheap. On a PC all of them take 0.1 ms per frame.
+  a physics body, so they are cheap. On a PC all of them take 0.1 ms per frame. In streets with one lane for both directions
+  they make room for each other, they steer around cones or knock them over, and they back up when nobody can move.
+- **Dancing:** `stations.json` has the tempo of each song. Your vehicle and the traffic near you bounce to the beat of the radio.
+- **Voices:** every character has a voice of their own, invented from a description in `tools/audio/cast.json`.
 - **Streaming:** chunks up to 320 m away are loaded. A slow phone puts more pieces into each frame, so even at 158 km/h and 20 FPS
   the streets are ready 200 m ahead or more. A test checks this in the heaviest part of the city.
 - **Colonias:** OpenStreetMap has no borders for them. `colonias.py` lets the 11 closest addresses of INEGI's business directory

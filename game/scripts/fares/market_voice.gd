@@ -29,10 +29,10 @@ func _process(delta: float) -> void:
 	if pick == _last:
 		pick = (pick + 1) % lines.size()
 	_last = pick
-	var path := PATH % [lines[pick].to_lower(), "f" if randf() < 0.5 else "m"]
+	var path := PATH % [lines[pick].to_lower(), ["hombre", "mujer", "don", "dona"].pick_random()]
 	if not ResourceLoader.exists(path):
 		return
 	global_position = _vehicle.global_position + Vector3(randf_range(-7, 7), 1.5, randf_range(-14, 14))
 	stream = load(path)
-	pitch_scale = randf_range(0.88, 1.12)
+	pitch_scale = randf_range(0.93, 1.07)
 	play()

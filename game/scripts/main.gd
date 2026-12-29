@@ -121,6 +121,7 @@ func _ready() -> void:
 		clutter = Clutter.new()
 		add_child(clutter)
 		clutter.setup(_world, roads, _vehicle)
+		traffic.clutter = clutter
 		add_child(tianguis)
 		tianguis.setup(_world, _vehicle)
 		traffic.refill()
@@ -303,6 +304,9 @@ func _process(_delta: float) -> void:
 	if fares != null:
 		_visual.beat = maxf(fares.sonido.beat, story.baile.beat * 0.8)
 		radio.boost = fares.sonido.active
+		_visual.groove = radio.groove()
+		_visual.groove_size = 1.5 if fares.sonido.active else 1.0
+		traffic.groove = _visual.groove
 
 
 func _physics_process(_delta: float) -> void:

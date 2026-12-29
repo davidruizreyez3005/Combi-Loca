@@ -17,17 +17,17 @@
 		"mood_charge": 1.4
 	},
 	"people": {
-		"cuca": {"figure": "abuelita", "voice": ["f", 0.86]},
-		"chema": {"figure": "don", "voice": ["m", 0.92]},
-		"mari": {"figure": "mama", "voice": ["f", 0.98]},
-		"yadira": {"figure": "quinceanera", "voice": ["f", 1.14]},
-		"rolas": {"figure": "sonidero", "voice": ["m", 1.0]},
-		"trini": {"figure": "chava", "voice": ["f", 1.06]},
-		"veloz": {"figure": "chofer", "voice": ["m", 1.1]},
-		"gas": {"figure": "albanil", "voice": ["m", 0.96]},
-		"lalo": {"figure": "taquero", "voice": ["m", 1.05]},
-		"nacho": {"figure": "abuelito", "voice": ["m", 0.84]},
-		"window": {"figure": "senora", "voice": ["f", 0.93]}
+		"cuca": {"figure": "abuelita", "voice": ["cuca", 1.0]},
+		"chema": {"figure": "don", "voice": ["chema", 1.0]},
+		"mari": {"figure": "mama", "voice": ["mari", 1.0]},
+		"yadira": {"figure": "quinceanera", "voice": ["yadira", 1.0]},
+		"rolas": {"figure": "sonidero", "voice": ["rolas", 1.0]},
+		"trini": {"figure": "chava", "voice": ["trini", 1.0]},
+		"veloz": {"figure": "chofer", "voice": ["veloz", 1.0]},
+		"gas": {"figure": "albanil", "voice": ["gasero", 1.0]},
+		"lalo": {"figure": "taquero", "voice": ["lalo", 1.0]},
+		"nacho": {"figure": "abuelito", "voice": ["nacho", 1.0]},
+		"window": {"figure": "senora", "voice": ["ventanilla", 1.0]}
 	},
 	"seats": {
 		"bicitaxi": [[0.0, 0.5, 0.62, -20]],
@@ -96,7 +96,7 @@
 			"intro": [["chema", "STORY_GAS_1"], ["chema", "STORY_GAS_2"]],
 			"steps": [
 				{"kind": "catch", "goal": "STORY_GAS_GOAL_1", "places": ["gas_1", "gas_2", "gas_3", "gas_4"], "seconds": 100,
-					"runner": {"model": "gas_truck", "speed": 1.0, "reach": 15.0, "hold": 5.0, "shout": "STORY_GAS_SHOUT"},
+					"runner": {"model": "gas_truck", "speed": 1.0, "reach": 15.0, "hold": 5.0, "shout": "STORY_GAS_SHOUT", "voice": "gasero"},
 					"lines": [["cuca", "STORY_GAS_3"]]},
 				{"kind": "go", "goal": "STORY_GAS_GOAL_2", "places": ["block"], "slack": 1.1, "people": ["abuelita", "senora", "don"],
 					"load": {"model": "gas_cylinder", "at": [0.0, 0.45, 0.82], "size": 0.85, "leans": 0.4},

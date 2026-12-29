@@ -77,8 +77,17 @@ func _physics_process(delta: float) -> void:
 			_dirty = true
 		elif item.at.distance_squared_to(here) < 14.0:
 			var local := into * item.at
-			if absf(local.x) < half.x + 0.3 and absf(local.z) < half.z + 0.3 and local.y > -1.4 and local.y < 1.6 and speed.length() > 1.5:
-				_hit(item, speed, local)
+			if absf(local.x) < half.x + 0.3 and absf(local.z) < half.z + 0.3 and local.y > -1.4 and local.y < 1.6:
+				if speed.length() > 1.5:
+					_hit(item, speed, local)
+				else:
+					# Slowly it only shoves them aside.
+					var over := half.x + 0.3 - absf(local.x)
+					var behind := half.z + 0.3 - absf(local.z)
+					var out := Vector3(signf(local.x) * over, 0, 0) if over < behind else Vector3(0, 0, signf(local.z) * behind)
+					out = _player.global_basis * out
+					item.at += Vector3(out.x, 0, out.z)
+					_dirty = true
 	if _dirty:
 		_draw_all()
 		_dirty = false
@@ -93,6 +102,14 @@ func _hit(item: Item, speed: Vector3, local: Vector3) -> void:
 	if not item.hit:
 		item.hit = true
 		smashed.emit(KINDS[item.kind], item.at)
+
+
+## Another car runs over it. No points for the player.
+func knock(item: Item, speed: Vector3, side: Vector3) -> void:
+	item.speed = speed * randf_range(0.6, 1.0) + side * randf_range(1.0, 3.0) + Vector3.UP * randf_range(2.0, 3.5 + speed.length() * 0.12)
+	item.axis = Vector3(randf_range(-1, 1), randf_range(-0.3, 0.3), randf_range(-1, 1)).normalized()
+	item.spin = randf_range(5.0, 12.0)
+	item.flying = true
 
 
 func _fly(item: Item, delta: float) -> void:
@@ -162,7 +179,7 @@ func _group(edge: int, line: PackedVector2Array, walked: float, side: float, sma
 	for i in kinds.size():
 		var pose := _along(line, walked + i * gap)
 		var right := (pose[1] as Vector2).orthogonal() * -1.0
-		var spot: Vector2 = pose[0] + right * (away - side * (0.0 if kinds[0] != 2 else i * 0.35))
+		var spot: Vector2 = pose[0] + right * (away - side * (0.0 if kinds[0] != 2 else i * 0.25))
 		_add(kinds[i], Vector3(spot.x, 0.0, spot.y), rng, edge)
 		if kinds[i] == 1 and i == 1:
 			# A second crate on top.

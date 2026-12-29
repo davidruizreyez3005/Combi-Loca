@@ -1,5 +1,14 @@
-Files named line_*.ogg
+All the files of this folder
 
-The reactions of the passengers, spoken by the computer voices ef_dora and
-em_alex of Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M), which has
-the Apache License 2.0. The words are original. Made by tools/audio/make_voices.py.
+The passengers, the story, the street and the baile.
+
+Computer voices: Chatterbox Multilingual, in its version for Mexican and Latin
+American Spanish, by Resemble AI, under the MIT license:
+https://huggingface.co/ResembleAI/Chatterbox-Multilingual-es-mx-latam
+See docs/licenses/Chatterbox.txt.
+Nobody lent or lost their voice for them. Every voice was invented from a description
+in words with Qwen3-TTS VoiceDesign, by the Qwen team, Apache License 2.0:
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+The descriptions are in tools/audio/cast.json. The words are original.
+Made by tools/audio/make_voices.py. The files carry an inaudible mark (Perth) that says
+that a computer spoke them.

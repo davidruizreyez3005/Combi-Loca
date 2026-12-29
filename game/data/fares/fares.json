@@ -58,10 +58,10 @@
 		{"trick": "STYLE_FAST", "count": 1}
 	],
 	"voices": {
-		"senora": ["f", 0.94], "abuelita": ["f", 0.88], "don": ["m", 0.92], "chavo": ["m", 1.12], "chava": ["f", 1.05], "morrita": ["f", 1.2],
-		"quinceanera": ["f", 1.1], "sonidero": ["m", 0.96], "tamalero": ["m", 1.02], "policia": ["m", 0.95], "estudiante": ["f", 1.07], "skater": ["m", 1.15],
-		"barrendera": ["f", 0.97], "albanil": ["m", 0.98], "enfermera": ["f", 1.0], "taquero": ["m", 1.04], "globero": ["m", 1.08], "luchador": ["m", 0.84],
-		"abuelito": ["m", 0.87], "mariachi": ["m", 0.94], "repartidor": ["m", 1.08], "mama": ["f", 1.02]
+		"senora": ["dona", 1.03], "abuelita": ["dona", 0.95], "don": ["don", 1.0], "chavo": ["hombre", 1.05], "chava": ["mujer", 1.0], "morrita": ["mujer", 1.1],
+		"quinceanera": ["mujer", 1.07], "sonidero": ["don", 1.05], "tamalero": ["don", 1.03], "policia": ["hombre", 0.94], "estudiante": ["mujer", 1.04], "skater": ["hombre", 1.08],
+		"barrendera": ["dona", 1.06], "albanil": ["hombre", 0.96], "enfermera": ["mujer", 0.97], "taquero": ["hombre", 1.0], "globero": ["don", 1.07], "luchador": ["hombre", 0.9],
+		"abuelito": ["don", 0.94], "mariachi": ["don", 0.98], "repartidor": ["hombre", 1.03], "mama": ["mujer", 0.94]
 	},
 	"passengers": ["senora", "abuelita", "don", "chavo", "chava", "morrita", "quinceanera", "sonidero", "tamalero", "policia", "estudiante", "skater", "barrendera", "albanil", "enfermera", "taquero", "globero", "luchador", "abuelito", "mariachi", "repartidor", "mama"]
 }

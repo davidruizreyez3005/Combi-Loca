@@ -3,12 +3,12 @@
 	"title": "STORY_ACT_2",
 	"about": "STORY_ACT_2_ABOUT",
 	"people": {
-		"bujia": {"figure": "mecanica", "voice": ["f", 0.94]},
-		"brochas": {"figure": "rotulista", "voice": ["m", 0.88]},
-		"grenas": {"figure": "rockero", "voice": ["r", 1.0]},
-		"chinche": {"figure": "chava", "voice": ["p", 1.0]},
-		"tarifa": {"figure": "don", "voice": ["m", 1.06]},
-		"vecina": {"figure": "barrendera", "voice": ["f", 1.02]}
+		"bujia": {"figure": "mecanica", "voice": ["bujia", 1.0]},
+		"brochas": {"figure": "rotulista", "voice": ["brochas", 1.0]},
+		"grenas": {"figure": "rockero", "voice": ["grenas", 1.0]},
+		"chinche": {"figure": "chava", "voice": ["chinche", 1.0]},
+		"tarifa": {"figure": "don", "voice": ["tarifa", 1.0]},
+		"vecina": {"figure": "barrendera", "voice": ["vecina", 1.0]}
 	},
 	"seats": {
 		"taxi": [[0.72, 0.3, -0.1, -30], [-0.72, 0.3, 0.2, 40]],

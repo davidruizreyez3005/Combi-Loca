@@ -16,6 +16,8 @@ const FORGET := 235.0
 const SEEN_FROM := 150.0
 const OUTLINE_DISTANCE := 50.0
 const THINK_TIME := 0.13
+## Half the width of a vehicle that does not fit well into a street with one lane for both directions.
+const TOO_WIDE := 1.0
 const TURN_RATE := 2.4
 const NEAR_MISS := 1.25
 const NEAR_MISS_SPEED := 8.0
@@ -75,6 +77,12 @@ class Car:
 	var aside_wanted := 0.0
 	var aside_time := 0.0
 	var blocked_by_player := false
+	## The car that it waits for, how long it still backs up, and a push away from a car it touches.
+	var blocker: Car
+	var back := 0.0
+	var shove := Vector2.ZERO
+	## Cones and buckets close in front of it.
+	var things: Array[Clutter.Item] = []
 	# After a hit.
 	var slide := Vector2.ZERO
 	var spin := 0.0
@@ -97,7 +105,11 @@ var graph: RoadGraph
 var cars: Array[Car] = []
 ## Cars fly from these too.
 var ramps: Ramps
+## They steer around cones and buckets, or send them flying.
+var clutter: Clutter
 var clock := 0.0
+## The bounces of the song that the player hears, or less than 0. The cars around dance to it too.
+var groove := -1.0
 var hits := 0
 
 var _data := {}
@@ -300,7 +312,7 @@ func _spawn(near: float, far: float, hide_it: bool) -> void:
 	if graph.lanes(way) == 0:
 		way = way ^ 1
 	var car := Car.new()
-	car.model = _pick_model(graph.kind[edge])
+	car.model = _pick_model(edge)
 	car.lane = _rng.randi() % graph.lanes(way)
 	_extend(car, way)
 	car.lead = _rng.randf_range(0.1, 0.8) * car.marks[-1]
@@ -341,14 +353,15 @@ func _is_free(car: Car) -> bool:
 	return true
 
 
-func _pick_model(kind: int) -> Model:
+func _pick_model(edge: int) -> Model:
+	var kind := graph.kind[edge]
 	for attempt in 8:
 		var pick := _rng.randf() * _shares
 		for model in _models:
 			pick -= model.share
 			# Without a share it only comes for the story.
 			if pick <= 0.0 and model.share > 0.0:
-				if model.only_small and kind < RoadGraph.Kind.TERTIARY:
+				if (model.only_small and kind < RoadGraph.Kind.TERTIARY) or (model.half.x > TOO_WIDE and graph.is_shared(edge)):
 					break
 				return model
 	return _models[0]
@@ -442,8 +455,12 @@ func _choose_next(car: Car) -> int:
 		var value := _rng.randf() * 1.6 + float(_data.busy_by_street[graph.kind[way / 2]]) - turn * 0.75
 		if turn > 2.6:
 			value -= 3.0
-		if graph.is_shared(way / 2) and _someone_on(way ^ 1):
-			value -= 6.0
+		if graph.is_shared(way / 2):
+			if _someone_on(way ^ 1):
+				value -= 6.0
+			# Combis and buses stay on the wide streets when they can.
+			if car.model.half.x > TOO_WIDE:
+				value -= 4.0
 		if graph.closed[way / 2] == 1:
 			value -= 9.0
 		value -= graph.flooded[way / 2] * 5.0
@@ -462,6 +479,11 @@ func _someone_on(way: int) -> bool:
 			if gate.next == way or gate.way == way:
 				return true
 	return false
+
+
+## The street where the car is now. "way" is where its path ends.
+func _way_here(car: Car) -> int:
+	return car.way if car.gates.is_empty() else car.gates[0].way
 
 
 ## Run the point in front of the car along the path.
@@ -493,7 +515,7 @@ func _think(car: Car) -> void:
 	var front := car.lead - reach + car.model.half.y
 	var fast := car.limits[car.index] * car.model.speed
 	# Slowly through the water.
-	if graph.flooded[car.way / 2] > 0.0 and not car.guest:
+	if graph.flooded[_way_here(car) / 2] > 0.0 and not car.guest:
 		fast *= 0.55
 	# Slow down before a corner, not in it.
 	for i in range(car.index + 1, car.limits.size()):
@@ -514,6 +536,8 @@ func _think(car: Car) -> void:
 			fast = minf(fast, sqrt(maxf(gap - 0.6, 0.0) * 6.0))
 			break
 	fast = minf(fast, _room_ahead(car))
+	if clutter != null:
+		fast = minf(fast, _mind_things(car))
 	# Microbuses, combis and taxis stop anywhere for a passenger.
 	if car.model.stops and car.pause <= 0.0:
 		car.next_stop -= THINK_TIME
@@ -533,8 +557,12 @@ func _think(car: Car) -> void:
 		if car.stuck > 1.6 and car.blocked_by_player and car.aside_time <= 0.0:
 			_go_around(car)
 		if car.stuck > 3.5:
-			# Somebody has to go first.
-			car.pushy = 1.6
+			# Somebody has to go first, and somebody has to make room.
+			if car.blocker != null and car.blocker.facing.dot(car.facing) < 0.6 and _rng.randf() < 0.6 and _is_free_behind(car):
+				car.back = _rng.randf_range(1.4, 2.4)
+				car.pause = car.back + _rng.randf_range(0.8, 2.0)
+			else:
+				car.pushy = 1.6
 			car.stuck = 0.0 if _in_view(car.at) else car.stuck
 	else:
 		car.stuck = maxf(car.stuck - THINK_TIME * 0.5, 0.0)
@@ -542,6 +570,62 @@ func _think(car: Car) -> void:
 	car.aside_time = maxf(car.aside_time - THINK_TIME, 0.0)
 	if car.aside_time <= 0.0:
 		car.aside_wanted = 0.0
+
+
+func _is_free_behind(car: Car) -> bool:
+	for other in cars:
+		var away := other.at - car.at
+		if other != car and away.dot(car.facing) < 0.0 and away.length() < car.model.half.y + other.model.half.y + 5.0 and absf(away.cross(car.facing)) < 2.6:
+			return false
+	var here := _flat(_player.global_position) - car.at
+	return here.dot(car.facing) > 0.0 or here.length() > car.model.half.y + 8.0
+
+
+## Go around cones, crates and buckets when the next lane is free. Returns the speed for that.
+func _mind_things(car: Car) -> float:
+	car.things.clear()
+	if car.at.distance_squared_to(_flat(_player.global_position)) > 130.0 * 130.0:
+		return INF
+	var right := car.facing.orthogonal() * -1.0
+	var need := car.model.half.x + 0.42
+	var view := car.model.half.y + 7.0 + car.speed * 1.5
+	var most_left := 0.0
+	var most_right := 0.0
+	var close := INF
+	for item in clutter.items:
+		var away := Vector2(item.at.x, item.at.z) - car.at
+		if absf(away.x) > view or absf(away.y) > view or item.flying or item.at.y > 1.4:
+			continue
+		var forward := away.dot(car.facing)
+		if forward < -car.model.half.y - 0.6 or forward > view:
+			continue
+		var from_lane := away.dot(right) + car.aside
+		if absf(from_lane) > need + 1.6:
+			continue
+		car.things.append(item)
+		if absf(from_lane) >= need:
+			continue
+		close = minf(close, forward - car.model.half.y)
+		if from_lane >= 0.0:
+			most_left = minf(most_left, from_lane - need)
+		else:
+			most_right = maxf(most_right, from_lane + need)
+	if close == INF or car.aside_time > 0.7:
+		return INF
+	var goal := most_left if most_right == 0.0 else most_right if most_left == 0.0 else 0.0
+	if goal == 0.0 or absf(goal) > 1.7:
+		# There is no way around.
+		return INF
+	for other in cars:
+		var away := other.at - car.at
+		var forward := away.dot(car.facing)
+		if other != car and absf(away.dot(right) - (goal - car.aside)) < car.model.half.x + other.model.half.x + 0.3 \
+				and absf(away.dot(right)) > 1.2 and forward > -9.0 and forward < (9.0 if other.facing.dot(car.facing) > 0.0 else 30.0):
+			# Wait for a gap, but not long.
+			return maxf(close * 0.5, 3.0)
+	car.aside_wanted = goal
+	car.aside_time = 0.6
+	return maxf(6.0, close * 1.2)
 
 
 ## Pass the player on the side with more room.
@@ -621,19 +705,30 @@ func _room_ahead(car: Car) -> float:
 	var view := 7.0 + car.speed * 1.7 + car.model.half.y
 	var out := INF
 	car.blocked_by_player = false
+	car.blocker = null
+	car.shove = Vector2.ZERO
+	var here := _way_here(car)
+	var narrow := graph.is_shared(here / 2)
 	for other in cars:
-		# Someone who pushes in still does not run into the car in front.
-		if other == car or (car.pushy > 0.0 and other.facing.dot(car.facing) < 0.6):
+		if other == car:
 			continue
 		var away := other.at - car.at
+		if away.length_squared() < 64.0 and absf(car.hop - other.hop) < 1.4:
+			var push := _overlap(away, car.facing, car.model.half, other.facing, other.model.half)
+			if push != Vector2.ZERO:
+				# They touch: each one gives way a bit.
+				car.shove -= push * 0.5
 		var forward := away.dot(ahead)
 		if forward <= 0.0 or forward > view + other.model.half.y:
 			continue
-		# Two cars that touch would wait for each other forever. One of them goes first.
-		if car.stuck > 1.0 and car.get_instance_id() < other.get_instance_id() \
-				and _overlap(away, car.facing, car.model.half, other.facing, other.model.half) != Vector2.ZERO:
-			continue
-		var free := _keep_away(car, ahead, side, away, other.facing, other.model.half, other.speed)
+		# One lane for both directions: everybody moves over to the right, and slowly past each other.
+		if narrow and other.facing.dot(car.facing) < -0.7 and _way_here(other) / 2 == here / 2 and forward < 30.0:
+			car.aside_wanted = minf(car.model.half.x + 0.22, graph.width[here / 2] * 0.5 - car.model.half.x)
+			car.aside_time = 1.4
+			out = minf(out, 3.6 if forward < 16.0 else 5.5)
+		# Two that turn into the same lane go one after the other.
+		var merges := other.way == car.way and other.lane == car.lane and not car.gates.is_empty() and other.facing.dot(car.facing) > 0.5
+		var free := _keep_away(car, ahead, side, away, other.facing, other.model.half, other.speed, 1.5 if merges and absf(away.dot(side)) < 5.0 else 0.0)
 		# Everybody makes room for somebody in a real hurry.
 		if car.reckless and car.model.speed > 1.3 and free < car.speed and not other.guest and other.facing.dot(car.facing) > 0.7:
 			var way := -1.0 if away.dot(side) > 0.0 else 1.0
@@ -641,6 +736,8 @@ func _room_ahead(car: Car) -> float:
 			other.aside_time = 2.5
 			car.aside_wanted = way * -1.1
 			car.aside_time = 1.2
+		if free < 0.5 and free < out:
+			car.blocker = other
 		out = minf(out, free)
 	if _player.global_position.y > 3.0:
 		return out
@@ -654,13 +751,13 @@ func _room_ahead(car: Car) -> float:
 	return minf(out, room)
 
 
-func _keep_away(car: Car, ahead: Vector2, side: Vector2, away: Vector2, facing: Vector2, half: Vector2, speed: float) -> float:
+func _keep_away(car: Car, ahead: Vector2, side: Vector2, away: Vector2, facing: Vector2, half: Vector2, speed: float, extra := 0.0) -> float:
 	var forward := away.dot(ahead)
 	if forward <= 0.0:
 		return INF
 	var along := absf(facing.dot(ahead))
 	var across := absf(facing.dot(side))
-	var wide := car.model.half.x + half.x * along + half.y * across + 0.25
+	var wide := car.model.half.x + half.x * along + half.y * across + 0.25 + extra
 	if absf(away.dot(side)) > wide:
 		return INF
 	var gap := forward - car.model.half.y - half.y * along - half.x * across - 2.2
@@ -668,6 +765,12 @@ func _keep_away(car: Car, ahead: Vector2, side: Vector2, away: Vector2, facing: 
 
 
 func _follow(car: Car, delta: float) -> void:
+	car.at += car.shove * minf(delta * 5.0, 1.0)
+	if car.back > 0.0:
+		car.back -= delta
+		car.speed = 0.0
+		car.at -= car.facing * 1.9 * delta
+		return
 	var push := 9.0 if car.wanted <= car.speed else 6.0 if car.reckless and car.model.speed > 1.3 else 3.2
 	car.speed = move_toward(car.speed, car.wanted, push * delta)
 	# The point stays a little ahead, farther when the car is fast.
@@ -687,6 +790,13 @@ func _follow(car: Car, delta: float) -> void:
 	# When the point is behind after a hit, slip around instead of circling it.
 	var course := car.facing.slerp((goal - car.at).normalized(), 0.5) if absf(turn) < 2.8 else car.facing
 	car.at += course * car.speed * delta
+	for item in car.things:
+		if not item.flying and car.speed > 0.6:
+			var away := Vector2(item.at.x, item.at.z) - car.at
+			var to_right := -away.cross(car.facing)
+			if absf(away.dot(car.facing)) < car.model.half.y + 0.2 and absf(to_right) < car.model.half.x + 0.2:
+				var out := car.facing.orthogonal() * -signf(to_right)
+				clutter.knock(item, Vector3(car.facing.x, 0, car.facing.y) * car.speed, Vector3(out.x, 0, out.y))
 
 
 ## Over a ramp: up the planks, and through the air after them.
@@ -706,6 +816,13 @@ func _fly(car: Car, delta: float) -> void:
 
 func _show(car: Car) -> void:
 	var wobble := sin(clock * 17.0 + car.model.share + car.lane * 2.0) * 0.012 * clampf(car.speed / 5.0, 0.3, 1.0)
+	var hop := 0.0
+	var sway := 0.0
+	if groove >= 0.0 and car.dazed <= 0.0:
+		var near := clampf(1.4 - car.at.distance_to(_flat(_player.global_position)) / 60.0, 0.0, 1.0)
+		hop = absf(sin(groove * PI)) * near
+		sway = sin(groove * PI) * near * (0.02 if car.lane % 2 == 0 else -0.02)
+		wobble = lerpf(wobble, hop * 0.035 - exp(-12.0 * fposmod(groove, 1.0)) * near * 0.045, near)
 	var turned := Basis(Vector3.UP, atan2(-car.facing.x, -car.facing.y))
 	if car.dazed > 0.0:
 		var tilt := clampf(car.spin * 0.05, -0.25, 0.25) + clampf(car.hop, 0.0, 3.0) * 0.3 * signf(car.spin)
@@ -718,7 +835,9 @@ func _show(car: Car) -> void:
 		var away := _flat(camera.global_position) - car.at
 		car.node.visible = car.dazed > 0.0 or camera.global_position.y > car.model.height + 1.2 \
 				or absf(away.dot(car.facing)) > car.model.half.y + 1.1 or absf(away.cross(car.facing)) > car.model.half.x + 0.7
-	car.node.global_transform = Transform3D(turned.scaled_local(Vector3(1.0 - wobble, 1.0 + wobble, 1.0)), Vector3(car.at.x, car.hop, car.at.y))
+	if sway != 0.0:
+		turned = turned * Basis(Vector3.BACK, sway)
+	car.node.global_transform = Transform3D(turned.scaled_local(Vector3(1.0 - wobble, 1.0 + wobble, 1.0)), Vector3(car.at.x, car.hop + hop * 0.03, car.at.y))
 
 
 func _honk(car: Car) -> void:
@@ -752,6 +871,7 @@ func _tumble(car: Car, delta: float) -> void:
 			if normal.dot(step) > 0.0:
 				normal = -normal
 			car.slide = car.slide.bounce(normal) * 0.4 if normal != Vector2.ZERO else Vector2.ZERO
+	_hit_others(car)
 	car.facing = car.facing.rotated(car.spin * delta).normalized()
 	# In the air nothing slows it down.
 	var rub := 2.4 if car.hop <= 0.05 else 0.4
@@ -768,6 +888,34 @@ func _tumble(car: Car, delta: float) -> void:
 		car.speed = 0.0
 		car.think = 0.4
 		_honk(car)
+
+
+## A car that slides runs into others, and they slide too.
+func _hit_others(car: Car) -> void:
+	for other in cars:
+		var away := other.at - car.at
+		if other == car or away.length_squared() > 64.0 or absf(car.hop - other.hop) > 1.4:
+			continue
+		var push := _overlap(away, car.facing, car.model.half, other.facing, other.model.half)
+		if push == Vector2.ZERO:
+			continue
+		var out := push.normalized()
+		car.at -= push * 0.5
+		other.at += push * 0.5
+		var theirs := other.slide if other.dazed > 0.0 else other.facing * other.speed
+		var closing := (car.slide - theirs).dot(out)
+		if closing < 0.5:
+			continue
+		var impulse := 1.3 * closing / (1.0 / car.model.weight + 1.0 / other.model.weight)
+		car.slide -= out * impulse / car.model.weight
+		if closing > 2.0 or other.dazed > 0.0:
+			other.slide = theirs + out * impulse / other.model.weight
+			other.spin += clampf((-away * 0.5).cross(out) * closing * 0.25, -4.0, 4.0)
+			other.dazed = maxf(other.dazed, clampf(0.4 + closing * 0.08, 0.5, 1.6))
+			other.lift = maxf(other.lift, clampf((closing - 4.0) * 0.3, 0.0, 4.0))
+			other.speed = 0.0
+			other.pause = 0.0
+			other.back = 0.0
 
 
 func _meet_player(car: Car, delta: float) -> void:

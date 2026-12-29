@@ -13,10 +13,9 @@ Every asset added to the game gets a row here. Audio files also get a license fi
 | `game/assets/audio/placeholder_*.wav` | PLACEHOLDERS synthesized by `tools/audio/make_placeholders.py` | Same as the project |
 | `game/assets/audio/radio/*.ogg` | Original music, written note by note in `tools/audio/make_radio.py`. The songs, the bands and the station are invented | Same as the project |
 | The songs of the other six stations | Original music and words, in `tools/audio/make_stations.py` and `tools/audio/lyrics.json`. The bands and stations are invented | Same as the project |
-| `radio_banqueta_*`, `radio_azotea_*`, `radio_barda_*`, `radio_estrobo_*`, `radio_comadre_*`, `radio_fuelle_*` in `radio/voice/`, and the voices in those songs | Computer voices: mixtures of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) voices, so they sound like nobody in particular. The mixtures are in `tools/audio/make_voices.py` | Apache License 2.0 |
 | The instruments in that music | Samples of the [FluidR3 GM](https://packages.debian.org/fluid-soundfont-gm) sound font by Frank Wen, played with FluidSynth. The sound font itself is not in the game | MIT, text in `docs/licenses/FluidR3_GM.txt` |
-| `game/assets/audio/radio/voice/*.ogg` and the shouts in the songs | A computer voice: [Piper](https://github.com/OHF-Voice/piper1-gpl) with the voice [es_MX-ald-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_MX/ald/medium). It learned from the [recordings of a Mexican speaker](https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset), who gave them to the public domain | Recordings: Unlicense (public domain) |
-| `game/assets/audio/voices/*.ogg` | The story, passengers, street shouts the greeting for each colonia at the baile (`saludo_*`) and the greetings after a combo (`dj_*`). Computer voices: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voices `ef_dora` and `em_alex` | Apache License 2.0 |
+| All the voices: `game/assets/audio/voices/*.ogg`, `game/assets/audio/radio/voice/*.ogg` and the voices in the songs | Computer voices: [Chatterbox Multilingual for Mexican and Latin American Spanish](https://huggingface.co/ResembleAI/Chatterbox-Multilingual-es-mx-latam) by Resemble AI | MIT, text in `docs/licenses/Chatterbox.txt` |
+| The cast: `tools/audio/cast/*.ogg`, one sample for each character | Invented from the descriptions in `tools/audio/cast.json` with [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) by the Qwen team. No real person was copied | Apache License 2.0 |
 | Vehicles, people, houses, props and landmarks | Original, modeled in code in `game/scripts/` | Same as the project |
 | `game/data/world/neza/*`, `tools/osm/extracts/*` | © OpenStreetMap contributors, downloaded 27 December 2026 and baked by `tools/osm/` | Open Database License 1.0 |
 | `game/data/world/neza/colonias.json`, `tools/osm/extracts/denue_colonias.csv.gz` | Our own calculation with addresses from INEGI, DENUE 11/2026. INEGI did not make or approve it. | [Términos de Libre Uso de INEGI](https://www.inegi.org.mx/inegi/terminos.html), credit required |
@@ -33,11 +32,12 @@ from 2017) were looked at to check palms, lamps, signs and vehicles. No photo is
 this repository. Google Street View was not used, because its terms do not allow making maps or 3D
 content from it.
 
-Files that `tools/audio/make_voices.py` needs, all from Hugging Face:
-`rhasspy/piper-voices` (`es/es_MX/ald/medium/es_MX-ald-medium.onnx` and its `.json`), and
-`onnx-community/Kokoro-82M-v1.0-ONNX` (`onnx/model_quantized.onnx` saved as `kokoro.onnx`, `voices/ef_dora.bin`
-and `voices/em_alex.bin`). The hosts and singers also need `em_santa`, `pm_santa`, `am_fenrir`, `am_michael`, `af_bella`, `if_sara`, `pf_dora`
-and `bf_emma` from the same `voices/` folder.
+Files that `tools/audio/make_voices.py` needs in the folder `cb`, all from
+[ResembleAI on Hugging Face](https://huggingface.co/ResembleAI): `t3_es_mx_latam.safetensors` from
+`Chatterbox-Multilingual-es-mx-latam`, and `s3gen_v3.safetensors`, `ve.pt` and
+`grapheme_mtl_merged_expanded_v1.json` from `chatterbox`. The speech recognizer that checks the takes
+(Whisper small, MIT) downloads itself. To invent a new character, `tools/audio/design_voices.py` needs
+the whole folder of Qwen3-TTS-12Hz-1.7B-VoiceDesign.
 
 ## Sounds to record
 

@@ -16,6 +16,12 @@ var _rows: Array = []
 var _spin := 0.0
 ## 0 to 1, from the speakers on the roof.
 var beat := 0.0
+## The bounces of the song on the radio, or less than 0. See Radio.groove().
+var groove := -1.0
+## How much it dances: 1 is normal, more with El Sonido.
+var groove_size := 1.0
+var _dance := 0.0
+var _phase := 0.0
 # Springs: x = pitch, y = squash, z = roll.
 var _spring := Vector3.ZERO
 var _spring_speed := Vector3.ZERO
@@ -86,11 +92,20 @@ func _physics_process(delta: float) -> void:
 	_spring_speed += ((target - _spring) * spec.body_spring - _spring_speed * spec.body_spring_damping) * delta
 	_spring += _spring_speed * delta
 	_spring = _spring.clamp(Vector3(-0.2, -0.22, -0.3), Vector3(0.2, 0.22, 0.3))
-	var stretch := 1.0 + _spring.y + beat * 0.13
+	# The body dances on its springs, the wheels stay on the street.
+	if groove >= 0.0:
+		_phase = groove
+	_dance = move_toward(_dance, groove_size if groove >= 0.0 and _vehicle.grounded_wheels >= 2 else 0.0, delta * 2.5)
+	# It squats on the beat and jumps up after it. Left, right, left, right.
+	var hop := absf(sin(_phase * PI)) * _dance
+	var squat := exp(-12.0 * fposmod(_phase, 1.0)) * _dance
+	var sway := sin(_phase * PI) * _dance
+	var stretch := 1.0 + _spring.y + beat * 0.13 + hop * 0.035 - squat * 0.045
+	_body.position.y = hop * 0.055
 	if _vehicle.gearbox.revving or _vehicle.gearbox.is_stalling():
 		# The whole van shakes.
 		_spring_speed.z += randf_range(-1.0, 1.0) * 0.5
-	_body.basis = Basis.from_euler(Vector3(_spring.x, 0, _spring.z)) \
+	_body.basis = Basis.from_euler(Vector3(_spring.x + hop * 0.008, 0, _spring.z + sway * 0.022)) \
 			.scaled(Vector3(1.0 - _spring.y * 0.5, stretch, 1.0 - _spring.y * 0.5))
 
 	_spin = wrapf(_spin - _vehicle.forward_speed / spec.wheel_radius * delta, -PI, PI)

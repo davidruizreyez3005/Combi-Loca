@@ -18,10 +18,8 @@ func speak(who: String, key: String) -> void:
 	var voice: Array = _voices.get(who, ["m", 1.0])
 	var path := PATH % [key.to_lower(), voice[0]]
 	if not ResourceLoader.exists(path):
-		path = PATH % [key.to_lower(), "f" if voice[0] == "m" else "m"]
-		if not ResourceLoader.exists(path):
-			return
+		return
 	stream = load(path)
-	# One voice for everybody would be strange, so each one is a bit higher or lower.
+	# There are four voices for all the passengers, so each one is a bit higher or lower.
 	pitch_scale = float(voice[1])
 	play()

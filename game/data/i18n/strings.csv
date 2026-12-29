@@ -938,7 +938,7 @@ CREDITS_CITY_TEXT,Días y calles de los tianguis: H. Ayuntamiento de Nezahualcó
 CREDITS_MUSIC,La música,The music
 CREDITS_MUSIC_TEXT,"Toda la música es original. Los instrumentos son del banco de sonidos FluidR3 GM, © 2000-2002, 2008 Frank Wen, licencia MIT.","All the music is original. The instruments are from the FluidR3 GM sound font, © 2000-2002, 2008 Frank Wen, MIT license."
 CREDITS_VOICES,Las voces,The voices
-CREDITS_VOICES_TEXT,"Son voces de computadora: Kokoro-82M, de hexgrad (Apache License 2.0), y Piper con la voz es_MX-ald, de grabaciones de dominio público. Aquí va a ir el nombre de quien nos preste la suya.","They are computer voices: Kokoro-82M by hexgrad (Apache License 2.0), and Piper with the voice es_MX-ald, from recordings in the public domain. The names of the people who lend us theirs will go here."
+CREDITS_VOICES_TEXT,"Son voces de computadora, y ninguna es de una persona real. Las inventó Qwen3-TTS VoiceDesign, del equipo Qwen (Apache License 2.0), y hablan mexicano con Chatterbox Multilingual, de Resemble AI (licencia MIT). Aquí va a ir el nombre de quien nos preste la suya.","They are computer voices, and none belongs to a real person. Qwen3-TTS VoiceDesign by the Qwen team (Apache License 2.0) made them up, and they speak Mexican Spanish with Chatterbox Multilingual by Resemble AI (MIT license). The names of the people who lend us theirs will go here."
 CREDITS_FONTS,Las letras,The lettering
 CREDITS_FONTS_TEXT,"Lilita One, Lobster, Bangers, Chango y Open Sans, con la SIL Open Font License 1.1.","Lilita One, Lobster, Bangers, Chango and Open Sans, under the SIL Open Font License 1.1."
 CREDITS_PARODY,Los letreros,The signs

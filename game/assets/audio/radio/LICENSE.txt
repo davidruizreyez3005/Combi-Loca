@@ -7,24 +7,24 @@ No existing songs were used. The songs, the bands and the station "La Polvareda
 The instruments are samples of the FluidR3 GM sound font, Copyright 2000-2002,
 2008 Frank Wen, under the MIT license. See docs/licenses/FluidR3_GM.txt.
 
-voice/*.ogg, and the shouts over the music
-
-A computer voice: Piper with es_MX-ald-medium, which was trained on recordings
-that a Mexican speaker gave to the public domain (Unlicense):
-https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset
-The words are original. Made by tools/audio/make_voices.py.
-
 rolando.ogg, domingo.ogg, micro.ogg, chamarra.ogg, pogo.ogg, caracol.ogg,
 tamalera.ogg, ola.ogg, lona.ogg, topes.ogg, madrugada.ogg, gis.ogg, estrobo.ogg,
-cerrada.ogg, lamina.ogg, aguacero.ogg, carta.ogg, jingle_*.ogg, tuning.ogg
+cerrada.ogg, lamina.ogg, aguacero.ogg, carta.ogg, agua.ogg,
+redova.ogg, acordeon.ogg, jingle_*.ogg, tuning.ogg
 
 Original music, composed in tools/audio/make_stations.py, with original words from
 tools/audio/lyrics.json. No existing songs were used. The songs, the bands and the
 stations are invented. Same license as the project, and the same sound font as above.
 
-voice/radio_banqueta_*, radio_azotea_*, radio_barda_*, radio_estrobo_*,
-radio_comadre_*, and the voices in the songs of this list
+voice/*.ogg, and the voices in all the songs
 
-Computer voices: mixtures of the voices of Kokoro-82M, Apache License 2.0:
-https://huggingface.co/hexgrad/Kokoro-82M
-The words are original. Made by tools/audio/make_voices.py.
+Computer voices: Chatterbox Multilingual, in its version for Mexican and Latin
+American Spanish, by Resemble AI, under the MIT license:
+https://huggingface.co/ResembleAI/Chatterbox-Multilingual-es-mx-latam
+See docs/licenses/Chatterbox.txt.
+Nobody lent or lost their voice for them. Every voice was invented from a description
+in words with Qwen3-TTS VoiceDesign, by the Qwen team, Apache License 2.0:
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+The descriptions are in tools/audio/cast.json. The words are original.
+Made by tools/audio/make_voices.py. The files carry an inaudible mark (Perth) that says
+that a computer spoke them.

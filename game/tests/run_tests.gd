@@ -74,6 +74,8 @@ func _run() -> void:
 		_test_shortcut_data()
 		_test_dj_lines()
 		await _test_vecinos()
+	if runs.call("room"):
+		await _test_room()
 	if runs.call("rain"):
 		_test_rain_data()
 		await _test_rain()
@@ -855,6 +857,21 @@ func _test_gearbox() -> void:
 
 
 ## The dial goes through every station, then off, and then to the first one again.
+## The vehicles dance on the beat of each song.
+func _test_groove(radio: Radio) -> void:
+	for station: Dictionary in Radio.stations():
+		for song: String in station.songs:
+			_check(radio._beats.has(song) and radio._beats[song][0] >= 60 and radio._beats[song][1] in [1, 2, 3], "%s has its beats" % song)
+	var beat: Array = radio._beats[radio.current_song().get_file().get_basename()]
+	radio._playing_song = true
+	radio._music.play()
+	radio._heard = 60.0 / float(beat[0]) * float(beat[1]) * 5.0
+	_check(absf(radio.groove() - 5.0) < 0.01, "five bounces after five beats (%.2f)" % radio.groove())
+	radio.hushed = true
+	_check(radio.groove() < 0.0, "nobody dances without music")
+	radio.hushed = false
+
+
 func _test_radio() -> void:
 	var was := [GameSettings.radio, GameSettings.station]
 	GameSettings.radio = true
@@ -879,6 +896,7 @@ func _test_radio() -> void:
 			_check(radio._music.stream.get_length() > 50.0, "%s is a whole song" % radio.current_song())
 	_check(heard == ["banqueta", "azotea", "barda", "estrobo", "comadre", "fuelle", "", "polvareda"] or heard == ["banqueta", "azotea", "barda", "estrobo", "comadre", "fuelle", ""], "the dial goes around: %s" % [heard])
 	_check(GameSettings.radio and GameSettings.station == "polvareda", "after the silence comes the first station")
+	_test_groove(radio)
 	radio.queue_free()
 	GameSettings.radio = was[0]
 	GameSettings.station = was[1]
@@ -887,7 +905,7 @@ func _test_radio() -> void:
 func _test_voices() -> void:
 	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FareGame.DATA_PATH))
 	for kind: String in rules.passengers:
-		_check(rules.voices.has(kind), "%s has a voice" % kind)
+		_check(rules.voices.has(kind) and rules.voices[kind][0] in ["hombre", "mujer", "don", "dona"], "%s has a voice" % kind)
 	for wish: Dictionary in rules.wishes:
 		var key := "WISH_" + str(wish.trick).trim_prefix("STYLE_")
 		_check(tr(key) != key, "%s has a text" % key)
@@ -898,7 +916,7 @@ func _test_voices() -> void:
 		_check(ResourceLoader.exists(Radio.VOICE_PATH % key.to_lower()), "the host speaks %s" % key)
 	for kind: String in ["NEAR", "DRIFT", "CRASH", "SHORTCUT", "HURRY", "LATE", "FAST", "BYE", "FLY", "HIT", "WISH_DONE"]:
 		for key in Speech.keys("LINE_" + kind):
-			for voice: String in ["m", "f"]:
+			for voice: String in ["hombre", "mujer", "don", "dona"]:
 				_check(ResourceLoader.exists(PassengerVoice.PATH % [key.to_lower(), voice]), "%s in the voice %s" % [key, voice])
 
 
@@ -1314,6 +1332,71 @@ func _longest(graph: RoadGraph, market: Tianguis.Market) -> int:
 		if graph.length[edge] > graph.length[best] and graph.width[edge] > 6.0:
 			best = edge
 	return best
+
+
+## Cars must not go through each other, and not through cones either. The streets of the second
+## place are so narrow that both directions share one lane.
+func _test_room() -> void:
+	GameSettings.practice = false
+	seed(3)
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	while not main.ready_to_play:
+		await process_frame
+	var traffic: Traffic = main.traffic
+	var graph: RoadGraph = main.fares.graph
+	var clutter: Clutter = main.clutter
+	traffic._rng.seed = 3
+	var together := 0
+	var through := 0
+	var stuck := 0
+	var looks := 0
+	var driven := 0.0
+	for place: Vector2 in [Vector2(2200, -2400), Vector2(600, 900), Vector2(1200, -900)]:
+		var spot := graph.nearest(place, 300.0)
+		await main.move_to(Transform3D(Basis(Vector3.UP, atan2(-spot.direction.x, -spot.direction.y)), Vector3(spot.point.x, 0.5, spot.point.y)))
+		main.set_physics_process(false)
+		# Above the street, so that it is not in the way.
+		main._vehicle.freeze = true
+		main._vehicle.global_position.y = 6.0
+		for i in 60 * 40:
+			await physics_frame
+			if i % 6 != 0:
+				continue
+			for a in traffic.cars.size():
+				var car := traffic.cars[a]
+				if car.dazed > 0.0:
+					continue
+				looks += 1
+				driven += car.speed
+				if car.stuck > 4.0:
+					stuck += 1
+				for b in range(a + 1, traffic.cars.size()):
+					var other := traffic.cars[b]
+					if car.at.distance_squared_to(other.at) < 100.0 and Traffic._overlap(other.at - car.at, car.facing, car.model.half, other.facing, other.model.half).length() > 0.15:
+						together += 1
+				for item in clutter.items:
+					var away := Vector2(item.at.x, item.at.z) - car.at
+					if not item.flying and absf(away.dot(car.facing)) < car.model.half.y and absf(away.cross(car.facing)) < car.model.half.x:
+						through += 1
+	_check(looks > 3000, "there is traffic to look at (%d)" % looks)
+	# A tenth of a second is one look. Before 0.15.0 there were 54 and 83.
+	_check(together <= 5, "cars do not go through each other (%d of %d looks)" % [together, looks])
+	_check(through <= 8, "cars do not go through cones (%d of %d looks)" % [through, looks])
+	_check(stuck < looks * 0.05, "nobody waits forever (%d of %d looks)" % [stuck, looks])
+	_check(driven / looks > 5.0, "the traffic flows (%.1f m/s)" % (driven / looks))
+	# The cars dance to the radio of the player, but only on the spot: they stay in their lane.
+	main.set_process(false)
+	var dancer := traffic.cars[0]
+	dancer.at = Vector2(main._vehicle.global_position.x, main._vehicle.global_position.z)
+	traffic.groove = 3.5
+	traffic._show(dancer)
+	var up := dancer.node.global_position.y
+	traffic.groove = 4.0
+	traffic._show(dancer)
+	_check(up > dancer.node.global_position.y + 0.02, "the cars bounce to the beat")
+	main.queue_free()
+	await process_frame
 
 
 func _test_barrio() -> void:

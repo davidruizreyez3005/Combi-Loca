@@ -9,7 +9,7 @@ const CUMBIA: AudioStreamOggVorbis = preload("res://assets/audio/radio/speaker_w
 const DOG: AudioStreamWAV = preload("res://assets/audio/placeholder_dog.wav")
 const CAMOTES: AudioStreamWAV = preload("res://assets/audio/placeholder_camotes.wav")
 const PALETAS: AudioStreamWAV = preload("res://assets/audio/placeholder_paletas.wav")
-const GAS: AudioStreamOggVorbis = preload("res://assets/audio/voices/story_gas_shout_m.ogg")
+const GAS: AudioStreamOggVorbis = preload("res://assets/audio/voices/story_gas_shout_gasero.ogg")
 const CHURCH: AudioStreamWAV = preload("res://assets/audio/placeholder_church.wav")
 ## Things of the map that make a sound, by the name of their model.
 const SOURCES := ["sound_wall", "paletas_cart"]
