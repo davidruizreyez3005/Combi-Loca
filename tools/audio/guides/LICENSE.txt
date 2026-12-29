@@ -1,0 +1,8 @@
+ald.ogg and ald_high.ogg
+The first seconds of the sample of the computer voice "ald" (es_MX, medium) of Piper:
+https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_MX/ald/medium
+That voice was made from the recordings of Aldo, which were given to the public domain (The Unlicense):
+https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset
+ald_high.ogg is the same recording at a higher pitch.
+They only show the rhythm and the melody of Mexican Spanish. The voices of the characters are others,
+and these files are not in the game.

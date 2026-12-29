@@ -7,7 +7,8 @@ there, run this again and the voice says the new words.
 The voices are Chatterbox Multilingual, in its version for Mexican and Latin American Spanish
 (Resemble AI, MIT license). Everybody in the game has a voice of their own, which nobody has in real
 life: design_voices.py invented it from the description in cast.json, and the sample of it is in
-tools/audio/cast. These are computer voices. Only the finished sound files are in the game.
+tools/audio/cast. Most of them follow a guide for the Mexican accent, see tools/audio/guides. These are
+computer voices. Only the finished sound files are in the game.
 
 Like in a studio, there are several takes of every line. A speech recognizer (Whisper, small)
 listens to them, and the clearest one stays.
@@ -61,6 +62,7 @@ SHOUTS = {
 }
 CAST = json.loads((Path(__file__).resolve().parent / "cast.json").read_text(encoding="utf8"))["voices"]
 SAMPLES = Path(__file__).resolve().parent / "cast"
+GUIDES = Path(__file__).resolve().parent / "guides"
 HOSTS = {"polvareda": "bafles", "banqueta": "grenas", "azotea": "chinche", "barda": "tope", "estrobo": "laser", "comadre": "chayo", "fuelle": "chuy"}
 # The names in lyrics.json. "gang" is a crowd.
 SINGERS = {"rockero": "grenas", "punk": "chinche", "rapero": "tope", "rapera": "trini", "reina": "laser", "dona": "chayo", "norteno": "chuy", "gang": "hombre"}
@@ -138,12 +140,21 @@ class Studio:
         self.torch, folder = torch, models / "cb"
         ear, talker, sound = code.VoiceEncoder(), T3(code.T3Config.multilingual()), code.S3Gen()
         ear.load_state_dict(torch.load(folder / "ve.pt", map_location="cpu", weights_only=True))
-        talker.load_state_dict(load_file(folder / "t3_es_mx_latam.safetensors"))
-        sound.load_state_dict(load_file(folder / "s3gen_v3.safetensors"), strict=False)
+        # "assign" uses the numbers right in the file, so several programs share them in the memory.
+        talker.load_state_dict(load_file(folder / "t3_es_mx_latam.safetensors"), assign=True)
+        sound.load_state_dict(load_file(folder / "s3gen_v3.safetensors"), strict=False, assign=True)
         words = code.MTLTokenizer(str(folder / "grapheme_mtl_merged_expanded_v1.json"))
         self.engine = code.ChatterboxMultilingualTTS(talker.eval(), sound.eval(), ear.eval(), words, "cpu")
-        # Half precision (bfloat16) is faster on a new processor and speaks as well as full precision.
-        # Eight bit numbers are faster still, but they swallow sounds and make up words: do not use them.
+        # Half precision (bfloat16) speaks as well as full precision. It is faster on a processor that
+        # knows it, and much slower on one that does not. Eight bit numbers are faster still, but they
+        # swallow sounds and make up words: do not use them.
+        info = Path("/proc/cpuinfo")
+        if info.exists() and re.search("avx512_bf16|amx_bf16", info.read_text()):
+            self.halve(talker, sound)
+        self.known = {}
+
+    def halve(self, talker, sound):
+        torch = self.torch
         model = talker.tfmr.to(torch.bfloat16)
         think = model.forward
 
@@ -163,15 +174,23 @@ class Studio:
             return done[0].float(), *done[1:]
 
         sound.flow.inference = fast
-        self.known = {}
+
+    def example(self, path, life):
+        with tempfile.NamedTemporaryFile(suffix=".wav") as short:
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(path), "-f", "wav", "-ac", "1", "-ar", "24000", "-af", f"atrim=end={pause(path):.2f},apad=pad_dur=0.3", short.name], check=True)
+            self.engine.prepare_conditionals(short.name, exaggeration=life)
+        return self.engine.conds
 
     def say(self, name, text, path, take):
         life = CAST[name]["life"]
         if name not in self.known:
-            with tempfile.NamedTemporaryFile(suffix=".wav") as short:
-                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(SAMPLES / f"{name}.ogg"), "-f", "wav", "-ac", "1", "-ar", "24000", "-af", f"atrim=end={pause(SAMPLES / f'{name}.ogg'):.2f},apad=pad_dur=0.3", short.name], check=True)
-                self.engine.prepare_conditionals(short.name, exaggeration=life)
-            self.known[name] = self.engine.conds
+            # The engine has two halves. The first one decides how the words are spoken, and takes the
+            # accent from its example. The second one makes the sound of the voice. So everybody can
+            # speak like in Mexico and still have a voice of their own.
+            voice = self.example(SAMPLES / f"{name}.ogg", life)
+            if "guide" in CAST[name]:
+                voice.t3 = self.example(GUIDES / f"{CAST[name]['guide']}.ogg", life).t3
+            self.known[name] = voice
         self.engine.conds = self.known[name]
         # The engine forgets to take away its listeners after each line, and they eat the memory.
         for layer in self.engine.t3.tfmr.layers:

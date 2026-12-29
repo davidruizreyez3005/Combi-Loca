@@ -9,6 +9,7 @@ See docs/licenses/Chatterbox.txt.
 Nobody lent or lost their voice for them. Every voice was invented from a description
 in words with Qwen3-TTS VoiceDesign, by the Qwen team, Apache License 2.0:
 https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
-The descriptions are in tools/audio/cast.json. The words are original.
+The accent follows a sample of "ald", a Mexican computer voice of Piper made from public
+domain recordings (see tools/audio/guides). The descriptions are in tools/audio/cast.json. The words are original.
 Made by tools/audio/make_voices.py. The files carry an inaudible mark (Perth) that says
 that a computer spoke them.
