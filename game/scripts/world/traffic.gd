@@ -19,6 +19,7 @@ const THINK_TIME := 0.13
 ## Half the width of a vehicle that does not fit well into a street with one lane for both directions.
 const TOO_WIDE := 1.0
 const TURN_RATE := 2.4
+const SQUEEZE_SPEED := 1.8
 const NEAR_MISS := 1.25
 const NEAR_MISS_SPEED := 8.0
 const LAMPS := 8
@@ -71,6 +72,10 @@ class Car:
 	var next_stop := 20.0
 	var stuck := 0.0
 	var pushy := 0.0
+	## Nose to nose with somebody: how long it still creeps past them, on its right.
+	var squeeze := 0.0
+	## Meters that are missing to the place on the side where it wants to be.
+	var short_of_side := 0.0
 	var red := false
 	## Steps to one side to pass somebody who stands in the way.
 	var aside := 0.0
@@ -568,6 +573,7 @@ func _think(car: Car) -> void:
 		car.stuck = maxf(car.stuck - THINK_TIME * 0.5, 0.0)
 	car.pushy = maxf(car.pushy - THINK_TIME, 0.0 if not car.reckless else 0.5)
 	car.aside_time = maxf(car.aside_time - THINK_TIME, 0.0)
+	car.squeeze = maxf(car.squeeze - THINK_TIME, 0.0)
 	if car.aside_time <= 0.0:
 		car.aside_wanted = 0.0
 
@@ -738,6 +744,17 @@ func _room_ahead(car: Car) -> float:
 			car.aside_time = 1.2
 		if free < 0.5 and free < out:
 			car.blocker = other
+		# Nose to nose in a narrow street, and nobody moves: both ease over and creep past each other.
+		if other.facing.dot(car.facing) < -0.6 and free < SQUEEZE_SPEED and (car.squeeze > 0.0 or car.stuck > 0.8):
+			var space := graph.width[here / 2] * 0.5 - car.model.half.x
+			car.squeeze = 1.5
+			car.aside_wanted = maxf(car.aside_wanted, minf(car.model.half.x + 0.35, space))
+			car.aside_time = 1.5
+			# First to the side, and forward when there is room, or when there is no more street.
+			var apart := absf(away.dot(car.facing.orthogonal()))
+			var ready := car.aside > car.aside_wanted - 0.05 and car.short_of_side < 0.15
+			if apart > car.model.half.x + other.model.half.x + 0.12 or ready:
+				free = SQUEEZE_SPEED
 		out = minf(out, free)
 	if _player.global_position.y > 3.0:
 		return out
@@ -784,6 +801,11 @@ func _follow(car: Car, delta: float) -> void:
 	var goal := car.point
 	if car.aside != 0.0:
 		goal += car.path[car.index].direction_to(car.path[car.index + 1]).orthogonal() * -car.aside
+	if car.squeeze > 0.0:
+		# So slowly that steering does not help.
+		var right := car.facing.orthogonal() * -1.0
+		car.short_of_side = (goal - car.at).dot(right)
+		car.at += right * clampf(car.short_of_side, -delta, delta)
 	var turn := car.facing.angle_to(goal - car.at)
 	var most := TURN_RATE * delta * clampf(car.speed / 3.0, 0.0, 1.0)
 	car.facing = car.facing.rotated(clampf(turn, -most, most)).normalized()

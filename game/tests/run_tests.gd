@@ -1390,6 +1390,7 @@ func _test_room() -> void:
 	_check(through <= 8, "cars do not go through cones (%d of %d looks)" % [through, looks])
 	_check(stuck < looks * 0.05, "nobody waits forever (%d of %d looks)" % [stuck, looks])
 	_check(driven / looks > 5.0, "the traffic flows (%.1f m/s)" % (driven / looks))
+	await _test_nose_to_nose(main)
 	# The cars dance to the radio of the player, but only on the spot: they stay in their lane.
 	main.set_process(false)
 	var dancer := traffic.cars[0]
@@ -1402,6 +1403,43 @@ func _test_room() -> void:
 	_check(up > dancer.node.global_position.y + 0.02, "the cars bounce to the beat")
 	main.queue_free()
 	await process_frame
+
+
+## Two cars that stand nose to nose in a street with one lane for both directions get past each
+## other. They used to wait forever, and the player behind them too.
+func _test_nose_to_nose(main: Node) -> void:
+	var traffic: Traffic = main.traffic
+	var graph: RoadGraph = main.fares.graph
+	var here := Vector2(main._vehicle.global_position.x, main._vehicle.global_position.z)
+	var streets: Array[int] = []
+	for edge in graph.length.size():
+		var line := graph.line_of(edge * 2)
+		if graph.is_shared(edge) and line.size() == 2 and graph.length[edge] > 60.0 and line[0].distance_to(here) < 900.0:
+			streets.append(edge)
+	var passed := 0
+	var touching := 0
+	var tried := mini(12, streets.size())
+	for i in tried:
+		var line := graph.line_of(streets[i * streets.size() / tried] * 2)
+		var course := line[0].direction_to(line[1])
+		var spot := graph.nearest(line[0].lerp(line[1], 0.5))
+		for car in traffic.cars.duplicate():
+			traffic._remove(car)
+		var one := traffic.add_guest("taxi", spot, graph.trip_to(line[1] - course * 4.0), 1.0, false)
+		var two := traffic.add_guest("microbus", spot, graph.trip_to(line[0] + course * 4.0), 1.0, i % 2 == 0)
+		# They stand already, with a meter between them.
+		one.at = line[0].lerp(line[1], 0.5) - course * (one.model.half.y + 0.5)
+		two.at = line[0].lerp(line[1], 0.5) + course * (two.model.half.y + 0.5)
+		for k in 60 * 12:
+			await physics_frame
+			if Traffic._overlap(two.at - one.at, one.facing, one.model.half, two.facing, two.model.half).length() > 0.25:
+				touching += 1
+			if (two.at - one.at).dot(course) < -3.0:
+				passed += 1
+				break
+	_check(tried == 12 and passed == tried, "nose to nose in a narrow street, both get past (%d of %d)" % [passed, tried])
+	_check(touching <= 3, "and not through each other (%d frames)" % touching)
+	traffic.refill()
 
 
 func _test_barrio() -> void:
@@ -1809,6 +1847,7 @@ func _test_story(ids: Array, part: int) -> void:
 			if won:
 				break
 		story.ended.disconnect(note)
+		print("  %s: try %d of 6, %s" % [id, tries.size(), tries])
 		var item := story.find(id)
 		_check(won and id in SaveGame.story, "a careful driver finishes %s %s" % [id, "" if won else str(tries)])
 		_check(SaveGame.money > money - int(item.get("cost", 0)) + int(item.pay) * 0.4, "%s pays" % id)
