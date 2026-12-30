@@ -107,7 +107,7 @@
 			"id": "banderas", "giver": "nacho", "at": "nacho", "vehicle": "combi", "pay": 1300, "respeto": 90, "stars": 12, "stage": 2, "builds": 3,
 			"intro": [["nacho", "STORY_BANDERAS_1"], ["nacho", "STORY_BANDERAS_2"]],
 			"steps": [
-				{"kind": "gather", "goal": "STORY_BANDERAS_GOAL_1", "respected": 3, "slack": 1.2, "keep": true, "riders": ["rotulista"],
+				{"kind": "gather", "goal": "STORY_BANDERAS_GOAL_1", "respected": 3, "slack": 1.4, "keep": true, "riders": ["rotulista"],
 					"people": ["luchador", "estudiante", "enfermera"],
 					"stack": [
 						{"model": "flag", "at": [-0.75, 1.9, 1.7], "size": 0.46, "leans": 0.9, "turn": 0},

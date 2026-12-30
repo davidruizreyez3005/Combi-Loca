@@ -144,7 +144,7 @@
 			"id": "permiso", "giver": "cuca", "at": "home", "vehicle": "combi", "pay": 1000, "respeto": 80, "stars": 4, "cost": 2500, "last": true,
 			"intro": [["trini", "STORY_PERMISO_1"], ["trini", "STORY_PERMISO_2"], ["cuca", "STORY_PERMISO_3"]],
 			"steps": [
-				{"kind": "gather", "goal": "STORY_PERMISO_GOAL_1", "places": ["copies", "photo", "birth"], "slack": 1.05, "keep": true, "riders": ["abuelita"],
+				{"kind": "gather", "goal": "STORY_PERMISO_GOAL_1", "places": ["copies", "photo", "birth"], "slack": 1.2, "keep": true, "riders": ["abuelita"],
 					"people": ["estudiante", "senora", "policia"]},
 				{"kind": "go", "goal": "STORY_PERMISO_GOAL_2", "places": ["window"], "slack": 1.3, "people": ["senora", "chava", "policia"],
 					"lines": [["trini", "STORY_PERMISO_4"]]}

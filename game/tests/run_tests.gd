@@ -1833,7 +1833,8 @@ func _test_story(ids: Array, part: int) -> void:
 			await main._start_mission(id)
 			main.set_physics_process(false)
 			var bot := StoryBot.new(main)
-			for i in 60 * 400:
+			# Longer than the clocks of all the steps together, so only the game ends a mission.
+			for i in 60 * 1200:
 				await physics_frame
 				bot.step(1.0 / 60.0)
 				if i % 8 == 0:
